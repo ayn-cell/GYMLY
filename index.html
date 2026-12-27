@@ -5,73 +5,135 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
 <title>Gymly — Gym OS</title>
 <style>
   :root {
-    --bg: #090E0C;
-    --bar-bg: rgba(9, 14, 12, 0.84);
-    --surface: #0E1512;
-    --card: #111916;
-    --card-2: #17221E;
-    --border: #22332C;
-    --text: #F0FDF4;
-    --muted: #94A3B8;
-    --accent: #10B981;
-    --accent-ink: #042117;
-    --accent-soft: rgba(16, 185, 129, 0.15);
+    /* Master v4.0 — Volt & Obsidian Glassmorphism (Dark Default · WCAG AA) */
+    --void: #050506;
+    --base: #0A0A0A;
+    --card: #141416;
+    --e1: #1E1E22;
+    --e2: #2A2A30;
+    --steel: #6F7780;
+    --muted: #868E97;
+    --mist: #C9D0D6;
+    --text: #F7F7F1;
+    --accent: #C7FF2E;
+    --on-accent: #0A0A0A;
+    --ink: #C7FF2E;
+    --a20: rgba(199, 255, 46, 0.20);
+    --a12: rgba(199, 255, 46, 0.12);
+    --a6: rgba(199, 255, 46, 0.06);
+    --ok: #22C55E;
+    --ok-soft: rgba(34, 197, 94, 0.15);
+    --ok-text: #4ADE80;
     --warn: #F59E0B;
     --warn-soft: rgba(245, 158, 11, 0.16);
     --warn-text: #FCD34D;
+    --bad: #EF4444;
     --danger: #EF4444;
     --danger-soft: rgba(239, 68, 68, 0.16);
     --danger-text: #FCA5A5;
     --cyan: #06B6D4;
     --cyan-soft: rgba(6, 182, 212, 0.16);
     --cyan-text: #67E8F9;
-    --radius: 16px;
+    --idle: #64748B;
+    --r8: 8px;
+    --r12: 12px;
+    --r16: 16px;
+    --r24: 24px;
+    --pill: 9999px;
+    --rim: 1px solid rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.09);
+    --spec-top: rgba(255, 255, 255, 0.16);
+    --frost-bg: rgba(20, 20, 22, 0.78);
+    --bar-bg: rgba(10, 10, 10, 0.76);
+    --dock-bg: rgba(20, 20, 22, 0.80);
+    --scrim: rgba(5, 5, 6, 0.72);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
+    --font: 'Inter', 'Helvetica Neue', -apple-system, BlinkMacSystemFont, sans-serif;
+
+    /* Semantic aliases for Pass 1-2 compatibility */
+    --bg: var(--base);
+    --surface: var(--card);
+    --card-2: var(--e1);
+    --accent-ink: var(--on-accent);
+    --accent-soft: var(--a12);
+    --radius: var(--r16);
   }
+
   [data-theme="light"] {
-    --bg: #F4F7F5;
-    --bar-bg: rgba(244, 247, 245, 0.88);
-    --surface: #FFFFFF;
+    /* Master v4.0 — Bright Gym Lights (WCAG AA) */
+    --void: #DDE1D5;
+    --base: #EEF0E9;
     --card: #FFFFFF;
-    --card-2: #EBF1EE;
-    --border: #CBD5E1;
-    --text: #0F172A;
-    --muted: #475569;
-    --accent: #047857;
-    --accent-ink: #FFFFFF;
-    --accent-soft: rgba(4, 120, 87, 0.12);
+    --e1: #E6E9E0;
+    --e2: #D3D8CB;
+    --steel: #6F7780;
+    --muted: #59616A;
+    --mist: #343A41;
+    --text: #0A0A0A;
+    --accent: #C7FF2E;
+    --on-accent: #0A0A0A;
+    --ink: #466000;
+    --a20: rgba(70, 96, 0, 0.22);
+    --a12: rgba(70, 96, 0, 0.12);
+    --a6: rgba(70, 96, 0, 0.06);
+    --ok: #15803D;
+    --ok-soft: rgba(21, 128, 61, 0.12);
+    --ok-text: #166534;
     --warn: #B45309;
     --warn-soft: rgba(180, 83, 9, 0.14);
     --warn-text: #92400E;
-    --danger: #B91C1C;
-    --danger-soft: rgba(185, 28, 28, 0.12);
+    --bad: #DC2626;
+    --danger: #DC2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
     --danger-text: #991B1B;
     --cyan: #0369A1;
     --cyan-soft: rgba(3, 105, 161, 0.12);
     --cyan-text: #075985;
+    --rim: 1px solid rgba(10, 10, 10, 0.10);
+    --border: rgba(10, 10, 10, 0.10);
+    --spec-top: rgba(255, 255, 255, 0.85);
+    --frost-bg: rgba(255, 255, 255, 0.84);
+    --bar-bg: rgba(238, 240, 233, 0.82);
+    --dock-bg: rgba(255, 255, 255, 0.84);
+    --scrim: rgba(10, 10, 10, 0.48);
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 14px; line-height: 1.4; overscroll-behavior-y: none;
+    margin: 0; padding: 0; background: var(--void); color: var(--text);
+    font-family: var(--font); font-size: 14px; line-height: 1.42;
+    font-variant-numeric: tabular-nums;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
   }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; border: none; background: none; padding: 0; touch-action: manipulation; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  /* Reusable ONYX 1.5px Inline SVG Icon */
+  .ico {
+    display: inline-block; vertical-align: -2px; flex-shrink: 0;
+    fill: none; stroke: currentColor; stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
 
   #fatal-banner {
     display: none; position: fixed; inset: 0; z-index: 100000;
     background: #140808; color: #FCA5A5; padding: 24px; overflow: auto;
   }
 
+  /* App Shell — Obsidian canvas + subtle static top-right ambient glow (60fps safe) */
   .app-shell {
     max-width: 480px; margin: 0 auto; min-height: 100dvh;
-    background: var(--bg); position: relative; display: flex; flex-direction: column;
-    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    background-color: var(--base);
+    background-image: radial-gradient(ellipse 75% 28% at 92% 0%, var(--a6), transparent 72%);
+    background-repeat: no-repeat;
+    position: relative; display: flex; flex-direction: column;
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
 
   .demo-bar {
@@ -81,81 +143,93 @@
     border-bottom: 1px solid rgba(245, 158, 11, 0.25);
   }
   .demo-bar button {
-    background: var(--warn); color: #1A1200; font-size: 11px; font-weight: 800;
-    padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+    background: var(--warn); color: #0A0A0A; font-size: 11px; font-weight: 800;
+    padding: 5px 11px; border-radius: var(--pill); white-space: nowrap;
   }
 
-  /* Sticky Top Header — Native iOS Glass */
+  /* Frosted Surface Utility (18px blur + 3% grain + crisp top specular rim) */
+  .topbar, .bnav, .modal-sheet {
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+  .topbar::before, .bnav::before, .modal-sheet::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: var(--grain); opacity: 0.42; border-radius: inherit; z-index: 0;
+  }
+  .topbar > *, .bnav > *, .modal-sheet > * { position: relative; z-index: 1; }
+
+  /* Sticky Topbar — Frosted Obsidian Glass */
   .topbar {
     position: sticky; top: 0; z-index: 30;
     background: var(--bar-bg);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
     padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: var(--rim);
+    box-shadow: inset 0 1px 0 var(--spec-top);
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .brand-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .brand-name {
-    font-size: 15.5px; font-weight: 800; letter-spacing: -0.015em;
+    font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em;
     min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .gymly-pill {
-    font-size: 9px; font-weight: 900; letter-spacing: 0.06em; padding: 2px 6px;
-    border-radius: 6px; background: var(--accent-soft); color: var(--accent); flex-shrink: 0;
+    font-size: 11px; font-weight: 900; letter-spacing: 0.05em; padding: 2px 7px;
+    border-radius: var(--r8); background: var(--a12); color: var(--ink);
+    border: 1px solid var(--a20); flex-shrink: 0;
   }
   .active-pill {
-    font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
-    background: var(--card-2); color: var(--accent); border: 1px solid var(--border);
+    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: var(--pill);
+    background: var(--e1); color: var(--ink); border: var(--rim);
     white-space: nowrap; flex-shrink: 0;
   }
   .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
   .header-add-btn {
-    width: 34px; height: 34px; border-radius: 99px;
-    background: var(--accent); color: var(--accent-ink);
-    font-size: 21px; font-weight: 700; line-height: 1;
+    width: 38px; height: 38px; border-radius: var(--pill);
+    background: var(--accent); color: var(--on-accent);
+    box-shadow: 0 0 16px var(--a20);
     display: inline-flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: transform 0.1s ease, opacity 0.1s ease;
+    flex-shrink: 0; transition: transform 0.12s ease, opacity 0.12s ease;
   }
   .header-add-btn:active { transform: scale(0.92); opacity: 0.9; }
   .role-pill {
-    height: 34px; padding: 0 11px; border-radius: 99px; font-size: 11px; font-weight: 800;
-    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
-    white-space: nowrap; flex-shrink: 0;
+    height: 38px; padding: 0 12px; border-radius: var(--pill); font-size: 11.5px; font-weight: 800;
+    background: var(--e1); color: var(--mist); border: var(--rim);
+    white-space: nowrap; flex-shrink: 0; gap: 5px;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: transform 0.1s ease;
+    transition: transform 0.12s ease;
   }
   .role-pill:active { transform: scale(0.96); }
-  .role-pill.owner { background: var(--accent-soft); color: var(--accent); border-color: rgba(16,185,129,0.35); }
+  .role-pill.owner { background: var(--a12); color: var(--ink); border-color: var(--a20); }
   .role-pill.staff { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.35); }
 
   .main { padding: 14px 16px; flex: 1; }
 
-  /* Cards */
+  /* Cards — Flat Matte #141416 with 1px Hairline Rim (60 FPS budget Android scrolling) */
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    background: var(--card); border: var(--rim);
+    border-radius: var(--r16); padding: 14px; margin-bottom: 12px;
   }
   .rich-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 15px; padding: 12px 14px; margin-bottom: 10px;
+    background: var(--card); border: var(--rim);
+    border-radius: var(--r16); padding: 13px 14px; margin-bottom: 10px;
   }
   .rich-card.tappable {
     cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    transition: transform 0.12s ease, border-color 0.15s ease;
   }
   .rich-card.tappable:active {
     transform: scale(0.985);
-    border-color: var(--accent);
+    border-color: var(--ink);
   }
   .rich-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-  .rich-title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rich-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rich-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .rich-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
   .nowrap-date { white-space: nowrap; }
 
   .section-head {
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--muted); margin: 14px 2px 8px;
   }
   .row { display: flex; align-items: center; gap: 8px; }
@@ -164,72 +238,94 @@
   .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .sub-txt { font-size: 12px; color: var(--muted); }
   .empty-state {
-    text-align: center; padding: 26px 16px; color: var(--muted); font-size: 13px;
+    text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13px;
   }
-  .empty-ico { font-size: 26px; margin-bottom: 6px; line-height: 1; }
-  .empty-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .empty-ico {
+    width: 48px; height: 48px; border-radius: var(--pill);
+    background: var(--e1); border: var(--rim); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 auto 10px;
+  }
+  .empty-title { font-size: 14.5px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
 
-  /* Pills & Badges */
+  /* Clear Hairline Pills & Status Badges */
   .pill {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap;
+    padding: 4px 9px; border-radius: var(--pill); font-size: 11px; font-weight: 800;
+    white-space: nowrap; border: var(--rim);
   }
-  .pill-green { background: var(--accent-soft); color: var(--accent); }
-  .pill-warn { background: var(--warn-soft); color: var(--warn-text); }
-  .pill-danger { background: var(--danger-soft); color: var(--danger-text); }
-  .pill-cyan { background: var(--cyan-soft); color: var(--cyan-text); }
-  .pill-muted { background: var(--card-2); color: var(--muted); border: 1px solid var(--border); }
+  .pill-green { background: var(--ok-soft); color: var(--ok-text); border-color: rgba(34,197,94,0.28); }
+  .pill-volt { background: var(--a12); color: var(--ink); border-color: var(--a20); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn-text); border-color: rgba(245,158,11,0.30); }
+  .pill-danger { background: var(--danger-soft); color: var(--danger-text); border-color: rgba(239,68,68,0.30); }
+  .pill-cyan { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.30); }
+  .pill-muted { background: var(--e1); color: var(--muted); border: var(--rim); }
 
-  /* Buttons */
+  /* Buttons — 44px Min Tap Targets & Volt Lime Primary CTA */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 40px; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 800;
-    transition: transform 0.1s ease, opacity 0.1s ease; white-space: nowrap;
+    min-height: 44px; padding: 10px 14px; border-radius: var(--r12); font-size: 13px; font-weight: 800;
+    transition: transform 0.1s ease, opacity 0.1s ease, border-color 0.15s ease; white-space: nowrap;
   }
   .btn:active:not(:disabled) { transform: scale(0.97); opacity: 0.92; }
-  .btn-primary { background: var(--accent); color: var(--accent-ink); }
-  .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-  .btn-warn { background: var(--warn); color: #1A1200; }
-  .btn-danger { background: var(--danger-soft); color: var(--danger-text); border: 1px solid rgba(239,68,68,0.3); }
+  .btn-primary {
+    background: var(--accent); color: var(--on-accent);
+    box-shadow: 0 2px 14px var(--a12);
+  }
+  .btn-secondary { background: var(--e1); color: var(--text); border: var(--rim); }
+  .btn-warn { background: var(--warn); color: #0A0A0A; }
+  .btn-danger { background: var(--danger-soft); color: var(--danger-text); border: 1px solid rgba(239,68,68,0.32); }
   .btn-info { background: var(--cyan-soft); color: var(--cyan-text); border: 1px solid rgba(6,182,212,0.35); }
-  .btn-sm { min-height: 36px; padding: 7px 11px; font-size: 12px; border-radius: 10px; }
-  .btn-xs { min-height: 30px; padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+  .btn-sm { min-height: 40px; padding: 8px 12px; font-size: 12.5px; border-radius: var(--r12); }
+  .btn-xs { min-height: 34px; padding: 6px 10px; font-size: 11.5px; border-radius: var(--r8); }
   .btn-full { width: 100%; }
 
   /* Inputs — 16px prevents iOS Safari auto-zoom */
   .input, .select, .textarea {
-    width: 100%; background: var(--card-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 12px;
-    padding: 10px 12px; font-size: 16px; outline: none;
+    width: 100%; background: var(--e1); color: var(--text);
+    border: var(--rim); border-radius: var(--r12);
+    padding: 11px 13px; font-size: 16px; outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
-  .input.is-valid { border-color: var(--accent); }
-  .input.is-invalid { border-color: var(--danger); }
+  .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 0.85; }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--a12);
+  }
+  .input.is-valid { border-color: var(--ink); }
+  .input.is-invalid { border-color: var(--bad); }
+
   .phone-wrap { position: relative; display: flex; align-items: center; }
   .phone-prefix {
-    position: absolute; left: 12px; font-size: 14px; font-weight: 800;
+    position: absolute; left: 13px; font-size: 14px; font-weight: 800;
     color: var(--muted); pointer-events: none; user-select: none;
   }
-  .phone-wrap .input { padding-left: 46px; padding-right: 36px; }
+  .phone-wrap .input { padding-left: 48px; padding-right: 38px; }
   .phone-badge {
-    position: absolute; right: 11px; font-size: 13px; font-weight: 900;
+    position: absolute; right: 12px; font-size: 13px; font-weight: 900;
     pointer-events: none; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  .phone-badge.ok { color: var(--accent); }
+  .phone-badge.ok { color: var(--ink); }
   .phone-badge.err { color: var(--danger-text); }
-  .phone-hint { font-size: 11.5px; margin-top: 4px; font-weight: 700; min-height: 16px; }
-  .phone-hint.ok { color: var(--accent); }
+  .phone-hint { font-size: 11.5px; margin-top: 5px; font-weight: 700; min-height: 16px; }
+  .phone-hint.ok { color: var(--ink); }
   .phone-hint.err { color: var(--danger-text); }
   .phone-hint.muted { color: var(--muted); font-weight: 600; }
 
   .search-wrap { position: relative; }
-  .search-wrap .input { padding-right: 38px; }
+  .search-ico {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none; display: inline-flex;
+  }
+  .search-wrap .input {
+    border-radius: var(--pill); padding-left: 40px; padding-right: 40px;
+    background: var(--card);
+  }
   .search-clear {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    width: 24px; height: 24px; border-radius: 99px;
-    background: var(--border); color: var(--text);
-    font-size: 15px; font-weight: 700; line-height: 1;
+    position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+    width: 26px; height: 26px; border-radius: var(--pill);
+    background: var(--e2); color: var(--text);
     display: inline-flex; align-items: center; justify-content: center;
   }
   .search-clear.hidden { display: none; }
@@ -237,98 +333,122 @@
   .field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
   .field-err { font-size: 12px; color: var(--danger-text); margin-top: 5px; font-weight: 700; }
 
-  /* Horizontal Filter Chips */
-  .h-scroll-wrap { position: relative; margin-bottom: 8px; }
+  /* Horizontal Clear Filter Chips */
+  .h-scroll-wrap { position: relative; margin-bottom: 10px; }
   .h-scroll-wrap::after {
-    content: ""; position: absolute; top: 0; right: 0; bottom: 4px; width: 24px;
-    background: linear-gradient(90deg, transparent, var(--bg)); pointer-events: none;
+    content: ""; position: absolute; top: 0; right: 0; bottom: 4px; width: 26px;
+    background: linear-gradient(90deg, transparent, var(--base)); pointer-events: none;
   }
   .h-scroll {
-    display: flex; gap: 7px; overflow-x: auto; padding: 2px 24px 4px 0;
+    display: flex; gap: 7px; overflow-x: auto; padding: 2px 26px 4px 0;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .h-scroll::-webkit-scrollbar { display: none; }
   .chip {
-    min-height: 34px; padding: 7px 13px; border-radius: 99px; font-size: 12px; font-weight: 700;
-    background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    white-space: nowrap; flex-shrink: 0; transition: transform 0.1s ease, background 0.15s ease;
+    min-height: 36px; padding: 7px 14px; border-radius: var(--pill); font-size: 12px; font-weight: 700;
+    background: var(--card); border: var(--rim); color: var(--muted);
+    white-space: nowrap; flex-shrink: 0; transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
   }
-  .chip:active { transform: scale(0.96); }
-  .chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .chip:active { transform: scale(0.95); }
+  .chip.active {
+    background: var(--accent); color: var(--on-accent); border-color: var(--accent);
+    box-shadow: 0 0 12px var(--a12);
+  }
 
-  /* Segmented Sub-tabs */
+  /* Segmented Controls with Springy Sliding Pill Indicator (.ind) */
   .seg {
-    display: flex; gap: 5px; background: var(--card); padding: 4px;
-    border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px;
+    position: relative; display: flex; gap: 4px; background: var(--card);
+    padding: 4px; border-radius: var(--r12); border: var(--rim); margin-bottom: 12px;
+  }
+  .seg-ind {
+    position: absolute; top: 4px; bottom: 4px; left: 0;
+    border-radius: 9px; background: var(--accent);
+    box-shadow: 0 2px 10px var(--a20);
+    transition: transform 0.34s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.38, 0.64, 1);
+    pointer-events: none; z-index: 0; opacity: 0;
   }
   .seg button {
-    flex: 1; min-height: 34px; padding: 7px 6px; border-radius: 9px;
-    font-size: 12px; font-weight: 800; color: var(--muted);
-    transition: background 0.15s ease, color 0.15s ease;
+    position: relative; z-index: 1; flex: 1; min-height: 38px; padding: 7px 6px;
+    border-radius: 9px; font-size: 12px; font-weight: 800; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: color 0.18s ease;
   }
-  .seg button.active { background: var(--accent); color: var(--accent-ink); }
+  .seg button.active { color: var(--on-accent); }
+  .seg.no-ind button.active { background: var(--accent); }
 
-  /* Bottom Navigation — Native iOS Glass */
+  /* Floating 4-Tab Frosted Bottom Dock with Sliding Pill (.ind) */
   .bnav {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: 100%; max-width: 480px; z-index: 35;
-    background: var(--bar-bg);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-    border-top: 1px solid var(--border);
+    position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px); max-width: 456px; z-index: 35;
+    background: var(--dock-bg);
+    border: var(--rim); border-radius: var(--r24);
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 10px 30px rgba(0, 0, 0, 0.38);
     display: grid; grid-template-columns: repeat(4, 1fr);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px; overflow: hidden;
+  }
+  .dock-ind {
+    position: absolute; top: 6px; bottom: 6px; left: 0;
+    border-radius: 18px;
+    background: var(--a12); border: 1px solid var(--a20);
+    transition: transform 0.36s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.36s cubic-bezier(0.34, 1.38, 0.64, 1);
+    pointer-events: none; z-index: 0; opacity: 0;
   }
   .bnav button {
-    min-height: 44px;
+    position: relative; z-index: 1; min-height: 50px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    font-size: 11px; font-weight: 700; color: var(--muted); position: relative; padding: 4px 0;
-    transition: color 0.15s ease, transform 0.1s ease;
+    font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 0;
+    border-radius: 18px; transition: color 0.18s ease, transform 0.1s ease;
   }
   .bnav button:active { transform: scale(0.94); }
-  .bnav button.active { color: var(--accent); }
-  .bnav-ico { font-size: 18px; line-height: 1; }
+  .bnav button.active { color: var(--ink); }
+  .bnav-ico { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
   .nav-badge {
-    position: absolute; top: 2px; right: 22%;
-    min-width: 17px; height: 17px; border-radius: 99px; padding: 0 4px;
-    background: var(--danger); color: #fff; font-size: 10px; font-weight: 900;
+    position: absolute; top: 4px; right: 20%;
+    min-width: 18px; height: 18px; border-radius: var(--pill); padding: 0 5px;
+    background: var(--bad); color: #FFFFFF; font-size: 11px; font-weight: 900;
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Modals — Smooth Native iOS Stacked Sheet Transitions */
-  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  /* Stacked Modals — Satin Blur (32px) Backdrop + Frosted Glass Sheets */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
   #modal-host {
     display: none; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   }
   #modal-host.open { display: block; pointer-events: auto; }
   .modal-layer {
     position: fixed; inset: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: rgba(5, 5, 6, 0);
+    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
     display: flex; align-items: flex-end; justify-content: center;
-    transition: background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1), backdrop-filter 0.28s ease, -webkit-backdrop-filter 0.28s ease;
     will-change: background-color;
   }
-  .modal-layer.is-open { background-color: rgba(0, 0, 0, 0.72); }
+  .modal-layer.is-open {
+    background-color: var(--scrim);
+    -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px);
+  }
   .modal-layer.is-closing {
-    background-color: rgba(0, 0, 0, 0);
+    background-color: rgba(5, 5, 6, 0);
+    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
     pointer-events: none;
   }
   .modal-layer.is-under {
     pointer-events: none;
-    background-color: rgba(0, 0, 0, 0.36);
+    background-color: rgba(5, 5, 6, 0.36);
+    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
   }
   .modal-sheet {
-    width: 100%; max-width: 480px; max-height: 90dvh;
-    background: var(--surface); border-top: 1px solid var(--border);
-    border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    position: relative; width: 100%; max-width: 480px; max-height: 90dvh;
+    background: var(--frost-bg); border-top: var(--rim);
+    border-radius: var(--r24) var(--r24) 0 0;
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 -14px 40px rgba(0, 0, 0, 0.45);
+    display: flex; flex-direction: column; overflow: hidden;
     transform: translate3d(0, 102%, 0);
-    opacity: 1;
     transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), filter 0.26s ease;
     will-change: transform;
   }
-  .modal-layer.is-open .modal-sheet {
-    transform: translate3d(0, 0, 0);
-    filter: brightness(1);
-  }
+  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); filter: brightness(1); }
   .modal-layer.is-closing .modal-sheet {
     transform: translate3d(0, 102%, 0);
     transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
@@ -338,17 +458,17 @@
     filter: brightness(0.72);
   }
   .sheet-handle {
-    width: 38px; height: 4px; border-radius: 99px;
-    background: var(--border); margin: 8px auto 0; flex-shrink: 0;
+    width: 40px; height: 4px; border-radius: var(--pill);
+    background: var(--e2); margin: 9px auto 0; flex-shrink: 0;
   }
   .modal-head {
-    padding: 12px 16px 14px; border-bottom: 1px solid var(--border);
+    padding: 12px 16px 14px; border-bottom: var(--rim);
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
   }
-  .modal-head h3 { margin: 0; font-size: 16.5px; font-weight: 900; letter-spacing: -0.01em; }
+  .modal-head h3 { margin: 0; font-size: 16.5px; font-weight: 900; letter-spacing: -0.015em; }
   .icon-btn {
-    width: 34px; height: 34px; border-radius: 99px; background: var(--card-2);
-    color: var(--text); font-size: 19px; flex-shrink: 0;
+    width: 38px; height: 38px; border-radius: var(--pill); background: var(--e1);
+    border: var(--rim); color: var(--text); flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.1s ease;
   }
@@ -358,93 +478,132 @@
   }
   .modal-foot {
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+    border-top: var(--rim); background: transparent; flex-shrink: 0;
   }
+
+  /* Animated SVG Payment Checkmark (.done) */
+  @keyframes donePop {
+    0% { transform: scale(0.6); opacity: 0; }
+    65% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes doneDraw {
+    from { stroke-dashoffset: 48; }
+    to { stroke-dashoffset: 0; }
+  }
+  .done {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px 0 14px; text-align: center;
+  }
+  .done-circle {
+    width: 60px; height: 60px; border-radius: var(--pill);
+    background: var(--a12); border: 1.5px solid var(--ink);
+    color: var(--ink); display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 24px var(--a20);
+    animation: donePop 0.42s cubic-bezier(0.34, 1.5, 0.64, 1) forwards;
+    margin-bottom: 10px;
+  }
+  .done-svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .done-path { stroke-dasharray: 48; stroke-dashoffset: 48; animation: doneDraw 0.45s 0.18s ease-out forwards; }
+  .done-amt { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+  .done-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
   /* Banners & QR */
   .banner {
-    padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; margin-bottom: 10px;
+    padding: 10px 12px; border-radius: var(--r12); font-size: 12px; font-weight: 700; margin-bottom: 10px;
   }
-  .banner.ok { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(16,185,129,0.3); }
-  .banner.warn { background: var(--warn-soft); color: var(--warn-text); border: 1px solid rgba(245,158,11,0.35); }
-  .banner.danger { background: var(--danger-soft); color: var(--danger-text); border: 1px solid rgba(239,68,68,0.35); }
+  .banner.ok { background: var(--a12); color: var(--ink); border: 1px solid var(--a20); }
+  .banner.warn { background: var(--warn-soft); color: var(--warn-text); border: 1px solid rgba(245,158,11,0.32); }
+  .banner.danger { background: var(--danger-soft); color: var(--danger-text); border: 1px solid rgba(239,68,68,0.32); }
 
   .qr-wrap {
-    background: #FFFFFF; padding: 14px; border-radius: 16px;
+    background: #FFFFFF; padding: 14px; border-radius: var(--r16);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     margin: 10px auto; max-width: 220px; transition: opacity 0.15s ease;
   }
   .qr-wrap.locked { opacity: 0.2; filter: grayscale(1); pointer-events: none; }
-  .qr-wrap img, .card-img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+  .qr-wrap img, .card-img { display: block; max-width: 100%; height: auto; border-radius: var(--r12); }
   .inline-qr-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 12px; margin-bottom: 12px; text-align: center;
+    background: var(--card); border: var(--rim);
+    border-radius: var(--r16); padding: 12px; margin-bottom: 12px; text-align: center;
   }
 
-  /* PIN Pad */
-  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 18px 0 22px; }
+  /* Custom On-Screen PIN Pad (Obsidian & Volt) */
+  .pin-lock-ico {
+    width: 52px; height: 52px; border-radius: var(--pill);
+    background: var(--a12); border: 1px solid var(--a20); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+  }
+  .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 18px 0 22px; }
   .pin-dot {
     width: 14px; height: 14px; border-radius: 50%;
     border: 2px solid var(--muted); background: transparent;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
   }
-  .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
-  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 270px; margin: 0 auto; }
+  .pin-dot.filled {
+    background: var(--accent); border-color: var(--ink);
+    box-shadow: 0 0 12px var(--a20);
+  }
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 276px; margin: 0 auto; }
   .pin-key {
-    height: 54px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
-    font-size: 20px; font-weight: 800; color: var(--text); transition: transform 0.08s ease;
+    height: 56px; border-radius: var(--r16); background: var(--e1); border: var(--rim);
+    font-size: 20px; font-weight: 800; color: var(--text); transition: transform 0.08s ease, background 0.12s ease;
   }
-  .pin-key:active { background: var(--card-2); transform: scale(0.95); }
+  .pin-key:active { background: var(--e2); transform: scale(0.95); }
 
   /* 6-Month Chart */
   .chart-bars {
     display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
-    align-items: end; height: 136px; padding-top: 22px; margin-top: 8px;
+    align-items: end; height: 138px; padding-top: 22px; margin-top: 8px;
   }
   .bar-col {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     height: 100%; gap: 5px; cursor: pointer;
   }
-  .bar-val { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .bar-val { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
   .bar-fill {
     width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px;
     background: var(--accent); min-height: 3px;
+    border: 1px solid var(--a20);
   }
-  .bar-fill.zero { background: var(--card-2); min-height: 4px; }
+  .bar-fill.zero { background: var(--e1); border-color: transparent; min-height: 4px; }
   .bar-col.sel .bar-fill { box-shadow: 0 0 0 2px var(--text); }
   .bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
 
   .stat-tile {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 12px;
+    background: var(--card); border: var(--rim);
+    border-radius: var(--r16); padding: 12px;
   }
-  .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
-  .stat-val { font-size: 18px; font-weight: 900; margin-top: 3px; }
+  .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-val { font-size: 18px; font-weight: 900; margin-top: 4px; letter-spacing: -0.02em; }
 
   .version-footer {
     text-align: center; padding: 18px 10px 8px; font-size: 12px; font-weight: 700;
     color: var(--muted); user-select: none; cursor: pointer;
   }
 
-  /* Toast Host — strictly pointer-events:none so it NEVER blocks taps */
+  /* Frosted Toast Host — strictly pointer-events:none so it NEVER blocks taps */
   #toast-host {
     position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%;
     transform: translateX(-50%); z-index: 99999; width: calc(100% - 28px); max-width: 440px;
     pointer-events: none;
   }
   .toast {
-    background: #14221C; color: #F0FDF4; border: 1px solid rgba(16,185,129,0.45);
-    padding: 11px 14px; border-radius: 14px; font-size: 13px; font-weight: 800;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.45); text-align: center; pointer-events: auto;
+    background: var(--frost-bg); color: var(--text); border: 1px solid var(--a20);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    padding: 11px 14px; border-radius: var(--r16); font-size: 13px; font-weight: 800;
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 12px 30px rgba(0,0,0,0.42);
+    text-align: center; pointer-events: auto;
     display: flex; align-items: center; justify-content: center; gap: 10px;
-    animation: fadeIn 0.15s ease-out;
+    animation: fadeIn 0.16s ease-out;
   }
   .toast-undo {
-    background: var(--accent); color: var(--accent-ink); padding: 4px 10px;
-    border-radius: 8px; font-size: 11.5px; font-weight: 900; pointer-events: auto;
+    background: var(--accent); color: var(--on-accent); padding: 5px 11px;
+    border-radius: var(--r8); font-size: 11.5px; font-weight: 900; pointer-events: auto;
   }
-  .toast.warn { border-color: rgba(245,158,11,0.55); color: #FCD34D; }
-  .toast.danger { border-color: rgba(239,68,68,0.55); color: #FCA5A5; }
+  .toast.warn { border-color: rgba(245,158,11,0.55); color: var(--warn-text); }
+  .toast.danger { border-color: rgba(239,68,68,0.55); color: var(--danger-text); }
 </style>
 </head>
 <body>
@@ -718,6 +877,42 @@
       return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
     });
   }
+  var ONYX_PATHS = {
+    desk: 'M3 11h18M5 11v9h14v-9M8 11V7h8v4',
+    members: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-7 12-7 12 0M16 5a3 3 0 010 6M18 15c2 .7 3 2.5 3 5',
+    engage: 'M4 5h12v9H9l-5 4zM19 9h1v11l-4-3h-5',
+    owner: 'M12 3l8 3v5c0 5-4 9-8 10-4-1-8-5-8-10V6zM9 12l2 2 4-4',
+    search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5',
+    qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z',
+    plus: 'M12 5v14M5 12h14',
+    lock: 'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',
+    whatsapp: 'M4 20l1.5-4A8.5 8.5 0 119 19zM9 8c0 4 3 7 7 7',
+    checkin: 'M20 11v1a8 8 0 11-5-7M8 11l4 4 8-9',
+    freeze: 'M12 2v20M3 7l18 10M21 7L3 17M9 4l3 2 3-2M9 20l3-2 3 2',
+    settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    warn: 'M12 3L2 20h20L12 3zM12 9v5M12 17h.01',
+    check: 'M5 13l4 4L19 7',
+    receipt: 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3zM9 8h6M9 12h6M9 16h4',
+    sun: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+    moon: 'M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z',
+    edit: 'M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3zM13.5 6.5l4 4',
+    archive: 'M3 6h18v4H3zM5 10v10h14V10M10 14h4',
+    close: 'M6 6l12 12M18 6L6 18',
+    chevron: 'M6 9l6 6 6-6',
+    sparkle: 'M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z'
+  };
+  function ico(name, sz) {
+    var s = sz || 16;
+    return '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ONYX_PATHS[name] || '') + '"/></svg>';
+  }
+  function isValidIndianMobile(norm) { return /^[6-9]\d{9}$/.test(String(norm || '')); }
+  function buildDoneHero(amountText, subText) {
+    return '<div class="done">' +
+      '<div class="done-circle"><svg class="done-svg" viewBox="0 0 24 24" aria-hidden="true"><path class="done-path" d="M5 13l4 4L19 7"/></svg></div>' +
+      '<div class="done-amt">' + esc(amountText) + '</div>' +
+      '<div class="done-sub">' + esc(subText) + '</div>' +
+    '</div>';
+  }
   function normalizePhone(raw) {
     var d = String(raw || '').replace(/\D/g, '');
     if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
@@ -826,8 +1021,53 @@
     versionTaps: 0,
     versionTapTimer: null,
     toastTimer: null,
-    undoFn: null
+    undoFn: null,
+    prevSegIdx: {},
+    dockBuilt: false
   };
+
+  function syncSegIndicator(segEl, animate) {
+    if (!segEl) return;
+    var ind = segEl.querySelector('.seg-ind');
+    var btns = Array.prototype.slice.call(segEl.querySelectorAll('button'));
+    var activeIdx = -1;
+    btns.forEach(function(b, i) { if (b.classList.contains('active')) activeIdx = i; });
+    if (!ind || activeIdx < 0) return;
+    var activeBtn = btns[activeIdx];
+    var key = segEl.dataset.segKey;
+    var prevIdx = key != null && ui.prevSegIdx[key] != null ? ui.prevSegIdx[key] : null;
+
+    if (animate === 'from-prev' && prevIdx !== null && prevIdx !== activeIdx && btns[prevIdx]) {
+      var prevBtn = btns[prevIdx];
+      ind.style.transition = 'none';
+      ind.style.opacity = '1';
+      ind.style.width = prevBtn.offsetWidth + 'px';
+      ind.style.transform = 'translate3d(' + prevBtn.offsetLeft + 'px, 0, 0)';
+      void ind.offsetWidth;
+      ind.style.transition = '';
+      ind.style.width = activeBtn.offsetWidth + 'px';
+      ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
+    } else {
+      if (animate === false) ind.style.transition = 'none';
+      ind.style.opacity = '1';
+      ind.style.width = activeBtn.offsetWidth + 'px';
+      ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
+      if (animate === false) { void ind.offsetWidth; ind.style.transition = ''; }
+    }
+    if (key != null) ui.prevSegIdx[key] = activeIdx;
+  }
+
+  function syncAllSegs(root, animateMode) {
+    var scope = root || document;
+    scope.querySelectorAll('.seg').forEach(function(s) {
+      if (!s.querySelector('.seg-ind')) {
+        var ind = document.createElement('span');
+        ind.className = 'seg-ind';
+        s.insertBefore(ind, s.firstChild);
+      }
+      syncSegIndicator(s, animateMode);
+    });
+  }
 
   /* ---------- 7. TOAST, STACKED MODAL ENGINE & SHARE HELPERS ---------- */
   function showToast(msg, kind, undoFn) {
@@ -873,6 +1113,7 @@
     var nextBody = sheet.querySelector('.modal-body');
     if (nextBody && prevScroll) nextBody.scrollTop = prevScroll;
     if (typeof item.onMount === 'function') item.onMount();
+    requestAnimationFrame(function() { syncAllSegs(sheet, false); });
   }
 
   function pushModal(opts) {
@@ -910,6 +1151,7 @@
     document.body.style.overflow = 'hidden';
 
     if (typeof item.onMount === 'function') item.onMount();
+    requestAnimationFrame(function() { syncAllSegs(layer, false); });
 
     syncModalStackClasses();
     requestAnimationFrame(function() {
@@ -1094,6 +1336,15 @@
       }
       return false;
     }
+    if (!isValidIndianMobile(norm)) {
+      inp.classList.add('is-invalid');
+      if (badge) { badge.textContent = '!'; badge.classList.add('err'); }
+      if (hint) {
+        hint.className = 'phone-hint err';
+        hint.textContent = 'Indian mobile numbers must start with 6, 7, 8, or 9';
+      }
+      return false;
+    }
 
     if (opts.checkMemberDup) {
       var dup = state.members.filter(function(m) {
@@ -1111,7 +1362,7 @@
     }
 
     inp.classList.add('is-valid');
-    if (badge) { badge.textContent = '\u2713'; badge.classList.add('ok'); }
+    if (badge) { badge.innerHTML = ico('check', 15); badge.classList.add('ok'); }
     if (hint) {
       hint.className = 'phone-hint ok';
       hint.textContent = 'Valid · +91 ' + norm.slice(0, 5) + ' ' + norm.slice(5);
@@ -1190,21 +1441,21 @@
   function buildReceiptPNG(tx, member) {
     var c = document.createElement('canvas'); c.width = 720; c.height = 960;
     var ctx = c.getContext('2d');
-    ctx.fillStyle = '#090E0C'; ctx.fillRect(0, 0, 720, 960);
-    ctx.fillStyle = '#111916'; ctx.strokeStyle = '#22332C'; ctx.lineWidth = 3;
+    ctx.fillStyle = '#0A0A0A'; ctx.fillRect(0, 0, 720, 960);
+    ctx.fillStyle = '#141416'; ctx.strokeStyle = '#2A2A30'; ctx.lineWidth = 3;
     ctx.fillRect(28, 28, 664, 904); ctx.strokeRect(28, 28, 664, 904);
 
-    ctx.fillStyle = '#10B981'; ctx.font = '800 22px -apple-system, sans-serif';
+    ctx.fillStyle = '#C7FF2E'; ctx.font = '800 22px -apple-system, sans-serif';
     ctx.fillText('GYMLY · OFFICIAL RECEIPT', 60, 86);
-    ctx.fillStyle = '#F0FDF4'; ctx.font = '900 34px -apple-system, sans-serif';
+    ctx.fillStyle = '#F7F7F1'; ctx.font = '900 34px -apple-system, sans-serif';
     ctx.fillText(state.settings.gymName, 60, 132);
-    ctx.fillStyle = '#94A3B8'; ctx.font = '600 20px -apple-system, sans-serif';
+    ctx.fillStyle = '#868E97'; ctx.font = '600 20px -apple-system, sans-serif';
     ctx.fillText('UPI: ' + state.settings.upiId + '  ·  ' + formatPhone91(state.settings.gymPhone), 60, 166);
 
     var isPartial = Number(tx.balanceAfter || 0) > 0;
-    ctx.fillStyle = isPartial ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)';
+    ctx.fillStyle = isPartial ? 'rgba(245,158,11,0.2)' : 'rgba(199,255,46,0.16)';
     ctx.fillRect(60, 194, 600, 48);
-    ctx.fillStyle = isPartial ? '#FCD34D' : '#10B981';
+    ctx.fillStyle = isPartial ? '#FCD34D' : '#C7FF2E';
     ctx.font = '800 22px -apple-system, sans-serif';
     ctx.fillText(isPartial ? ('PARTIAL PAYMENT · BAL ' + fmtINR(tx.balanceAfter)) : 'PAID IN FULL · VERIFIED LEDGER', 80, 226);
 
@@ -1248,36 +1499,36 @@
     var st = getMemberStatus(m);
     var c = document.createElement('canvas'); c.width = 720; c.height = 920;
     var ctx = c.getContext('2d');
-    ctx.fillStyle = '#090E0C'; ctx.fillRect(0, 0, 720, 920);
-    ctx.fillStyle = '#111916'; ctx.strokeStyle = '#22332C'; ctx.lineWidth = 3;
+    ctx.fillStyle = '#0A0A0A'; ctx.fillRect(0, 0, 720, 920);
+    ctx.fillStyle = '#141416'; ctx.strokeStyle = '#2A2A30'; ctx.lineWidth = 3;
     ctx.fillRect(28, 28, 664, 864); ctx.strokeRect(28, 28, 664, 864);
 
-    var banBg = '#10B981', banInk = '#042117', banTxt = '\u2713 ACTIVE MEMBER';
+    var banBg = '#C7FF2E', banInk = '#0A0A0A', banTxt = '\u2713 ACTIVE MEMBER';
     if (st.code === 'expired') { banBg = '#EF4444'; banInk = '#FFFFFF'; banTxt = '\u2715 EXPIRED \u00B7 RENEWAL REQUIRED'; }
-    else if (st.code === 'frozen') { banBg = '#06B6D4'; banInk = '#042117'; banTxt = '\u2744 PLAN FROZEN'; }
-    else if (m.balanceDue > 0) { banBg = '#F59E0B'; banInk = '#1A1200'; banTxt = '\u26A0 ACTIVE \u00B7 ' + fmtINR(m.balanceDue) + ' BALANCE DUE'; }
+    else if (st.code === 'frozen') { banBg = '#06B6D4'; banInk = '#0A0A0A'; banTxt = '\u2744 PLAN FROZEN'; }
+    else if (m.balanceDue > 0) { banBg = '#F59E0B'; banInk = '#0A0A0A'; banTxt = '\u26A0 ACTIVE \u00B7 ' + fmtINR(m.balanceDue) + ' BALANCE DUE'; }
 
     ctx.fillStyle = banBg; ctx.fillRect(28, 28, 664, 78);
     ctx.fillStyle = banInk; ctx.font = '900 24px -apple-system, sans-serif';
     ctx.textAlign = 'center'; ctx.fillText(banTxt, 360, 76);
 
-    ctx.fillStyle = '#F0FDF4'; ctx.font = '900 34px -apple-system, sans-serif';
+    ctx.fillStyle = '#F7F7F1'; ctx.font = '900 34px -apple-system, sans-serif';
     ctx.fillText(state.settings.gymName, 360, 162);
-    ctx.fillStyle = '#94A3B8'; ctx.font = '700 20px -apple-system, sans-serif';
+    ctx.fillStyle = '#868E97'; ctx.font = '700 20px -apple-system, sans-serif';
     ctx.fillText('GYMLY MEMBER PASS', 360, 196);
 
     var payload = 'GYMLY:MEMBER:' + m.id;
     var mat = QRGen.encode(payload), n = mat.length, sc = Math.floor(310 / n), dim = n * sc;
     var qx = Math.round((720 - dim) / 2), qy = 234;
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(qx - 18, qy - 18, dim + 36, dim + 36);
-    ctx.fillStyle = '#090E0C';
+    ctx.fillStyle = '#0A0A0A';
     for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) {
       if (mat[r][col]) ctx.fillRect(qx + col * sc, qy + r * sc, sc, sc);
     }
 
-    ctx.fillStyle = '#F0FDF4'; ctx.font = '900 34px -apple-system, sans-serif';
+    ctx.fillStyle = '#F7F7F1'; ctx.font = '900 34px -apple-system, sans-serif';
     ctx.fillText(m.name, 360, 636);
-    ctx.fillStyle = '#10B981'; ctx.font = '800 24px -apple-system, sans-serif';
+    ctx.fillStyle = '#C7FF2E'; ctx.font = '800 24px -apple-system, sans-serif';
     ctx.fillText(m.id + '  \u00B7  ' + planLabel(m.planKey), 360, 678);
     ctx.fillStyle = '#94A3B8'; ctx.font = '700 22px -apple-system, sans-serif';
     ctx.fillText('Valid Till: ' + fmtDate(m.expiryDate), 360, 724);
@@ -1289,18 +1540,61 @@
   }
 
   /* ---------- 10. RENDER SHELL ---------- */
+  function updateBottomDock(unsent) {
+    var bnav = document.getElementById('bnav');
+    if (!bnav) return;
+    var navItems = [
+      ['desk', 'desk', 'Desk'],
+      ['members', 'members', 'Members'],
+      ['engage', 'engage', 'Engage'],
+      ['owner', 'owner', 'Owner']
+    ];
+    if (!ui.dockBuilt) {
+      bnav.innerHTML = '<span class="dock-ind" aria-hidden="true"></span>' + navItems.map(function(it) {
+        return '<button data-action="nav" data-tab="' + it[0] + '">' +
+          '<span class="bnav-ico">' + ico(it[1], 20) + '</span><span>' + it[2] + '</span>' +
+          (it[0] === 'engage' ? '<span id="engage-nav-badge" class="nav-badge" style="display:none;">0</span>' : '') +
+        '</button>';
+      }).join('');
+      ui.dockBuilt = true;
+    }
+    var badge = document.getElementById('engage-nav-badge');
+    if (badge) {
+      badge.textContent = String(unsent);
+      badge.style.display = unsent > 0 ? 'inline-flex' : 'none';
+    }
+    var activeBtn = null;
+    bnav.querySelectorAll('button[data-tab]').forEach(function(b) {
+      var isAct = b.dataset.tab === ui.tab;
+      b.classList.toggle('active', isAct);
+      if (isAct) activeBtn = b;
+    });
+    var ind = bnav.querySelector('.dock-ind');
+    if (ind && activeBtn) {
+      requestAnimationFrame(function() {
+        ind.style.opacity = '1';
+        ind.style.width = activeBtn.offsetWidth + 'px';
+        ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
+      });
+    }
+  }
+
   function render() {
     try {
-      document.documentElement.setAttribute('data-theme', state.meta.theme || 'dark');
+      var th = state.meta.theme || 'dark';
+      document.documentElement.setAttribute('data-theme', th);
+      var mtc = document.getElementById('meta-theme-color');
+      if (mtc) mtc.setAttribute('content', th === 'light' ? '#EEF0E9' : '#0A0A0A');
+
       document.getElementById('demo-bar-host').innerHTML = state.meta.isDemo ? (
         '<div class="demo-bar"><span>Demo Mode · Sample Gym</span><button data-action="reset-demo">Reset Demo</button></div>'
       ) : '';
 
       var roleBtn = ui.role === 'owner'
-        ? '<button class="role-pill owner" data-action="lock-session">Owner · Lock</button>'
+        ? '<button class="role-pill owner" data-action="lock-session">' + ico('owner', 14) + '<span>Owner · Lock</span></button>'
         : ui.role === 'staff'
-        ? '<button class="role-pill staff" data-action="lock-session">Staff · Lock</button>'
-        : '<button class="role-pill" data-action="nav" data-tab="owner">&#x1F512; Locked</button>';
+        ? '<button class="role-pill staff" data-action="lock-session">' + ico('lock', 13) + '<span>Staff · Lock</span></button>'
+        : '<button class="role-pill" data-action="nav" data-tab="owner">' + ico('lock', 13) + '<span>Locked</span></button>';
 
       document.getElementById('topbar').innerHTML =
         '<div class="brand-left">' +
@@ -1309,7 +1603,7 @@
           '<span class="active-pill">' + getActiveMemberCount() + ' Active</span>' +
         '</div>' +
         '<div class="topbar-right">' +
-          '<button id="header-add-btn" class="header-add-btn" data-action="open-fast-add" aria-label="Add Member" title="Add Member">+</button>' +
+          '<button id="header-add-btn" class="header-add-btn" data-action="open-fast-add" aria-label="Add Member" title="Add Member">' + ico('plus', 19) + '</button>' +
           roleBtn +
         '</div>';
 
@@ -1319,19 +1613,10 @@
       else if (ui.tab === 'engage') main.innerHTML = renderEngage();
       else main.innerHTML = renderOwner();
 
+      requestAnimationFrame(function() { syncAllSegs(main, 'from-prev'); });
+
       var unsent = getPriorityAlerts().filter(function(a) { return !isSentToday('rem:' + a.member.id + ':' + a.primaryKind); }).length;
-      var navItems = [
-        ['desk', '&#x1F3E0;', 'Desk'],
-        ['members', '&#x1F465;', 'Members'],
-        ['engage', '&#x1F4AC;', 'Engage'],
-        ['owner', '&#x1F4CA;', 'Owner']
-      ];
-      document.getElementById('bnav').innerHTML = navItems.map(function(it) {
-        return '<button class="' + (ui.tab === it[0] ? 'active' : '') + '" data-action="nav" data-tab="' + it[0] + '">' +
-          '<span class="bnav-ico">' + it[1] + '</span><span>' + it[2] + '</span>' +
-          (it[0] === 'engage' && unsent > 0 ? '<span class="nav-badge">' + unsent + '</span>' : '') +
-        '</button>';
-      }).join('');
+      updateBottomDock(unsent);
     } catch (e) {
       showFatal(e && e.message ? e.message : String(e));
     }
@@ -1348,13 +1633,13 @@
     } else if (m.balanceDue > 0) {
       primaryBtn = '<button class="btn btn-warn btn-sm" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>';
     } else if (st.code === 'expired') {
-      primaryBtn = '<button class="btn btn-danger btn-sm" data-action="override-checkin" data-id="' + esc(m.id) + '">&#x26A0; Override</button>';
+      primaryBtn = '<button class="btn btn-danger btn-sm" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override</span></button>';
     } else if (st.code === 'expiring') {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="open-renew" data-id="' + esc(m.id) + '">Renew</button>';
     } else if (st.code === 'frozen') {
-      primaryBtn = '<button class="btn btn-info btn-sm" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">&#x2744; Unfreeze</button>';
+      primaryBtn = '<button class="btn btn-info btn-sm" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze</span></button>';
     } else {
-      primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">&#x2713; Check In</button>';
+      primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
     }
     return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(m.id) + '">' +
       '<div class="rich-top">' +
@@ -1379,12 +1664,13 @@
       return !m.archived && (m.name.toLowerCase().indexOf(q) !== -1 || m.id.toLowerCase().indexOf(q) !== -1 || m.phone.indexOf(q) !== -1);
     })).slice(0, 8);
     if (!hits.length) {
-      return '<div class="card empty-state" style="padding:18px 14px;">' +
-        '<div class="empty-title">No member found for "' + esc(ui.deskSearch) + '"</div>' +
-        '<div class="sub-txt" style="margin-bottom:10px;">Check the spelling or add them as a new member.</div>' +
+      return '<div class="card empty-state" style="padding:20px 14px;">' +
+        '<div class="empty-ico">' + ico('search', 22) + '</div>' +
+        '<div class="empty-title">No results for "' + esc(ui.deskSearch) + '"</div>' +
+        '<div class="sub-txt" style="margin-bottom:12px;">Check the spelling or add them as a new member.</div>' +
         '<div class="row" style="justify-content:center;">' +
           '<button class="btn btn-secondary btn-sm" data-action="clear-desk-search">Clear Search</button>' +
-          '<button class="btn btn-primary btn-sm" data-action="open-fast-add">+ Add Member</button>' +
+          '<button class="btn btn-primary btn-sm" data-action="open-fast-add">' + ico('plus', 15) + '<span>Add Member</span></button>' +
         '</div>' +
       '</div>';
     }
@@ -1406,8 +1692,9 @@
     var pills = [['all','All'],['expiring','Expiring'],['expired','Expired'],['dues','Dues'],['freeze','Freeze Ending']];
     var clearDeskCls = ui.deskSearch ? '' : 'hidden';
     return '<div class="search-wrap" style="margin-bottom:12px;">' +
+      '<span class="search-ico">' + ico('search', 16) + '</span>' +
       '<input id="desk-search-input" class="input" placeholder="Search name, phone, ID, or QR..." value="' + esc(ui.deskSearch) + '" />' +
-      '<button id="desk-search-clear" class="search-clear ' + clearDeskCls + '" data-action="clear-desk-search" aria-label="Clear search">&times;</button>' +
+      '<button id="desk-search-clear" class="search-clear ' + clearDeskCls + '" data-action="clear-desk-search" aria-label="Clear search">' + ico('close', 14) + '</button>' +
     '</div>' +
     '<div id="desk-search-results">' + renderDeskSearchHTML() + '</div>' +
     '<div class="card" style="padding:12px 14px;">' +
@@ -1424,7 +1711,7 @@
     '<div class="section-head"><span>Action Queue</span><span>' + filtered.length + '</span></div>' +
     (filtered.length
       ? filtered.map(function(a) { return renderMemberCard(a.member, today); }).join('')
-      : '<div class="card empty-state"><div class="empty-ico">&#x2705;</div><div class="empty-title">All clear in this queue</div><div>No pending dues or renewals right now.</div></div>');
+      : '<div class="card empty-state"><div class="empty-ico">' + ico('checkin', 22) + '</div><div class="empty-title">All clear in this queue</div><div>No pending dues or renewals right now.</div></div>');
   }
 
   /* ---------- 13. TAB 2 — MEMBERS ---------- */
@@ -1452,13 +1739,13 @@
     if (!list.length) {
       var hasAny = state.members.length > 0;
       return '<div class="card empty-state">' +
-        '<div class="empty-ico">&#x1F465;</div>' +
+        '<div class="empty-ico">' + ico('members', 22) + '</div>' +
         '<div class="empty-title">' + (hasAny ? 'No members match this filter' : 'No members added yet') + '</div>' +
         '<div>' + (hasAny ? 'Try a different search or clear your active filters.' : 'Tap the + button in the top bar to add your first member.') + '</div>' +
         '<div style="margin-top:12px;">' +
           (hasAny
             ? '<button class="btn btn-secondary btn-sm" data-action="reset-member-filters">Reset Filters</button>'
-            : '<button class="btn btn-primary btn-sm" data-action="open-fast-add">+ Add First Member</button>') +
+            : '<button class="btn btn-primary btn-sm" data-action="open-fast-add">' + ico('plus', 15) + '<span>Add First Member</span></button>') +
         '</div>' +
       '</div>';
     }
@@ -1474,8 +1761,9 @@
       (isFilt ? '<button class="btn btn-secondary btn-xs" data-action="reset-member-filters">Reset Filters</button>' : '<span class="sub-txt">' + state.members.filter(function(m){return !m.archived;}).length + ' total</span>') +
     '</div>' +
     '<div class="search-wrap" style="margin-bottom:10px;">' +
+      '<span class="search-ico">' + ico('search', 16) + '</span>' +
       '<input id="member-search-input" class="input" placeholder="Search name, phone, or ID..." value="' + esc(ui.memberSearch) + '" />' +
-      '<button id="member-search-clear" class="search-clear ' + clearMemCls + '" data-action="clear-member-search" aria-label="Clear search">&times;</button>' +
+      '<button id="member-search-clear" class="search-clear ' + clearMemCls + '" data-action="clear-member-search" aria-label="Clear search">' + ico('close', 14) + '</button>' +
     '</div>' +
     '<div class="h-scroll-wrap"><div class="h-scroll">' +
       pills.map(function(p) { return '<button class="chip ' + (ui.memberStatus === p[0] ? 'active' : '') + '" data-action="set-m-status" data-val="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
@@ -1493,7 +1781,7 @@
   }
 
   function renderEngage() {
-    var seg = '<div class="seg">' +
+    var seg = '<div class="seg" data-seg-key="engage"><span class="seg-ind"></span>' +
       '<button class="' + (ui.engageSub === 'reminders' ? 'active' : '') + '" data-action="set-engage" data-val="reminders">Reminders</button>' +
       '<button class="' + (ui.engageSub === 'leads' ? 'active' : '') + '" data-action="set-engage" data-val="leads">Leads</button>' +
       '<button class="' + (ui.engageSub === 'group' ? 'active' : '') + '" data-action="set-engage" data-val="group">Group Post</button>' +
@@ -1502,18 +1790,18 @@
     if (ui.engageSub === 'reminders') {
       var alerts = getPriorityAlerts();
       if (!alerts.length) {
-        return seg + '<div class="card empty-state"><div class="empty-ico">&#x1F389;</div><div class="empty-title">All caught up!</div><div>No pending balance or expiry reminders today.</div></div>';
+        return seg + '<div class="card empty-state"><div class="empty-ico">' + ico('sparkle', 22) + '</div><div class="empty-title">All caught up!</div><div>No pending balance or expiry reminders today.</div></div>';
       }
       return seg + alerts.map(function(a) {
         var key = 'rem:' + a.member.id + ':' + a.primaryKind, sent = isSentToday(key), txt = buildReminderText(a);
         return '<div class="rich-card">' +
           '<div class="rich-top">' +
             '<div><div class="rich-title">' + esc(a.member.name) + '</div><div class="rich-meta">' + esc(a.member.id) + ' · ' + esc(formatPhone91(a.member.phone)) + '</div></div>' +
-            (sent ? '<span class="pill pill-green">&#x2713; Sent</span>' : '<span class="pill ' + a.status.cls + '">' + esc(a.status.label) + '</span>') +
+            (sent ? '<span class="pill pill-green">' + ico('check', 12) + '<span>Sent</span></span>' : '<span class="pill ' + a.status.cls + '">' + esc(a.status.label) + '</span>') +
           '</div>' +
-          '<div class="sub-txt" style="background:var(--card-2);padding:9px 10px;border-radius:10px;margin:8px 0;">' + esc(txt) + '</div>' +
+          '<div class="sub-txt" style="background:var(--e1);padding:9px 10px;border-radius:10px;margin:8px 0;color:var(--mist);">' + esc(txt) + '</div>' +
           '<div class="grid-2">' +
-            '<button class="btn btn-primary btn-sm" data-action="send-rem-wa" data-id="' + esc(a.member.id) + '" data-kind="' + esc(a.primaryKind) + '">Send WA</button>' +
+            '<button class="btn btn-primary btn-sm" data-action="send-rem-wa" data-id="' + esc(a.member.id) + '" data-kind="' + esc(a.primaryKind) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button>' +
             '<button class="btn btn-secondary btn-sm" data-action="share-rem-ios" data-id="' + esc(a.member.id) + '" data-kind="' + esc(a.primaryKind) + '">Share / Copy (iOS)</button>' +
           '</div>' +
         '</div>';
@@ -1533,13 +1821,13 @@
             '</div>' +
             '<div class="row" style="flex-wrap:wrap;margin-top:8px;">' +
               (l.stage === 'New' ? '<button class="btn btn-info btn-xs" data-action="lead-trial" data-id="' + esc(l.id) + '">Mark Trial Done</button>' : '') +
-              '<button class="btn btn-secondary btn-xs" data-action="lead-wa" data-id="' + esc(l.id) + '">WA Follow-Up</button>' +
+              '<button class="btn btn-secondary btn-xs" data-action="lead-wa" data-id="' + esc(l.id) + '">' + ico('whatsapp', 13) + '<span>WA Follow-Up</span></button>' +
               '<button class="btn btn-secondary btn-xs" data-action="open-edit-lead" data-id="' + esc(l.id) + '">Edit</button>' +
               (l.stage !== 'Lost' ? '<button class="btn btn-danger btn-xs" data-action="lead-lost" data-id="' + esc(l.id) + '">Lost</button>' : '') +
-              '<button class="btn btn-primary btn-xs" data-action="lead-convert" data-id="' + esc(l.id) + '">&#x2713; Convert</button>' +
+              '<button class="btn btn-primary btn-xs" data-action="lead-convert" data-id="' + esc(l.id) + '">' + ico('check', 13) + '<span>Convert</span></button>' +
             '</div>' +
           '</div>';
-        }).join('') : '<div class="card empty-state"><div class="empty-ico">&#x1F4DD;</div><div class="empty-title">No walk-in leads yet</div><div style="margin-bottom:12px;">Track trial visitors and follow up on WhatsApp.</div><button class="btn btn-primary btn-sm" data-action="open-add-lead">+ Add Walk-In Lead</button></div>');
+        }).join('') : '<div class="card empty-state"><div class="empty-ico">' + ico('engage', 22) + '</div><div class="empty-title">No walk-in leads yet</div><div style="margin-bottom:12px;">Track trial visitors and follow up on WhatsApp.</div><button class="btn btn-primary btn-sm" data-action="open-add-lead">' + ico('plus', 15) + '<span>Add Walk-In Lead</span></button></div>');
     }
 
     var gName = state.settings.waGroupName || 'Gym Members Group';
@@ -1555,7 +1843,7 @@
       '</div></div>' +
       '<div class="field"><label>Group Message</label><textarea id="gp-msg" class="textarea" rows="4">' + esc(defMsg) + '</textarea></div>' +
       '<div class="grid-2">' +
-        '<button class="btn btn-primary" data-action="gp-post-wa">Post to Group (WA)</button>' +
+        '<button class="btn btn-primary" data-action="gp-post-wa">' + ico('whatsapp', 16) + '<span>Post to Group (WA)</span></button>' +
         '<button class="btn btn-secondary" data-action="gp-share-ios">Share / Copy (iOS)</button>' +
       '</div>' +
       (gLink ? '<div class="sub-txt" style="margin-top:10px;word-break:break-all;">Saved Group Link: ' + esc(gLink) + '</div>' : '') +
@@ -1568,7 +1856,7 @@
     for (var i = 0; i < 4; i++) dots += '<span class="pin-dot ' + (i < ui.pinBuf.length ? 'filled' : '') + '"></span>';
     var keys = ['1','2','3','4','5','6','7','8','9','C','0','\u232B'];
     return '<div class="card" style="text-align:center;padding:24px 16px;">' +
-      '<div style="font-size:28px;margin-bottom:6px;">&#x1F512;</div>' +
+      '<div class="pin-lock-ico">' + ico('lock', 24) + '</div>' +
       '<h2 style="margin:0;font-size:18px;font-weight:900;">Gymly Security PIN</h2>' +
       '<div class="sub-txt" style="margin-top:4px;">' + (state.meta.isDemo ? 'Demo PINs: Owner <b>1234</b> · Staff <b>0000</b>' : 'Enter Owner or Staff 4-digit PIN') + '</div>' +
       '<div class="pin-dots">' + dots + '</div>' +
@@ -1594,10 +1882,10 @@
       '<div class="grid-2">' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Check-Ins</div><div class="stat-val">' + cis.length + '</div></div>' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Cash</div><div class="stat-val">' + fmtINR(tCash) + '</div></div>' +
-        '<div class="stat-tile"><div class="stat-lbl">Today\'s UPI</div><div class="stat-val" style="color:var(--accent);">' + fmtINR(tUpi) + '</div></div>' +
+        '<div class="stat-tile"><div class="stat-lbl">Today\'s UPI</div><div class="stat-val" style="color:var(--ink);">' + fmtINR(tUpi) + '</div></div>' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Card</div><div class="stat-val">' + fmtINR(tCard) + '</div></div>' +
       '</div>' +
-      '<button class="btn btn-secondary btn-full" style="margin-top:12px;" data-action="lock-session">&#x1F512; Lock Desk</button>' +
+      '<button class="btn btn-secondary btn-full" style="margin-top:12px;" data-action="lock-session">' + ico('lock', 15) + '<span>Lock Desk</span></button>' +
     '</div>';
   }
 
@@ -1619,7 +1907,7 @@
     if (!ui.role) return renderPinPad();
     if (ui.role === 'staff') return renderStaffSummary();
 
-    var seg = '<div class="seg">' +
+    var seg = '<div class="seg" data-seg-key="owner"><span class="seg-ind"></span>' +
       [['overview','Overview'],['expenses','Expenses'],['settings','Settings']].map(function(s) {
         return '<button class="' + (ui.ownerSub === s[0] ? 'active' : '') + '" data-action="set-owner" data-val="' + s[0] + '">' + s[1] + '</button>';
       }).join('') +
@@ -1643,9 +1931,9 @@
 
       return seg +
         '<div class="grid-3" style="margin-bottom:10px;">' +
-          '<div class="stat-tile"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--accent);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
+          '<div class="stat-tile"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
           '<div class="stat-tile"><div class="stat-lbl">Expenses</div><div class="stat-val" style="font-size:16px;">' + fmtINR(exp) + '</div></div>' +
-          '<div class="stat-tile"><div class="stat-lbl">Net Profit</div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--accent)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></div>' +
+          '<div class="stat-tile"><div class="stat-lbl">Net Profit</div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--ink)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></div>' +
         '</div>' +
         '<div class="card" style="padding:10px 14px;font-size:12px;">' +
           '<div class="row-between"><span class="sub-txt">UPI: <b>' + fmtINR(upiT) + '</b></span><span class="sub-txt">Cash: <b>' + fmtINR(cashT) + '</b></span><span class="sub-txt">Card: <b>' + fmtINR(cardT) + '</b></span></div>' +
@@ -1670,14 +1958,14 @@
           return '<div class="rich-card" style="' + (t.reversed ? 'opacity:0.55;' : '') + '">' +
             '<div class="row-between">' +
               '<div><b style="' + (t.reversed ? 'text-decoration:line-through;' : '') + '">' + esc(t.memberName) + '</b>' + (t.reversed ? ' <span class="pill pill-danger">Reversed</span>' : '') + '</div>' +
-              '<b style="color:' + (t.reversed ? 'var(--muted)' : 'var(--accent)') + ';">' + fmtINR(t.amount) + '</b>' +
+              '<b style="color:' + (t.reversed ? 'var(--muted)' : 'var(--ink)') + ';">' + fmtINR(t.amount) + '</b>' +
             '</div>' +
             '<div class="row-between" style="margin-top:4px;">' +
               '<div class="rich-meta" style="margin:0;">' + esc(t.receiptNo) + ' · ' + fmtDate(t.date) + ' · ' + esc(formatModeRef(t)) + '</div>' +
               (!t.reversed ? '<button class="btn btn-danger btn-xs" data-action="void-ledger" data-id="' + esc(t.id) + '">Reverse</button>' : '') +
             '</div>' +
           '</div>';
-        }).join('') : '<div class="card empty-state"><div class="empty-ico">&#x1F4C4;</div><div class="empty-title">No ledger entries yet</div><div>Verified payments appear here automatically.</div></div>');
+        }).join('') : '<div class="card empty-state"><div class="empty-ico">' + ico('receipt', 22) + '</div><div class="empty-title">No ledger entries yet</div><div>Verified payments appear here automatically.</div></div>');
     }
 
     if (ui.ownerSub === 'expenses') {
@@ -1691,7 +1979,7 @@
             '</div>' +
             (!e.voided ? '<div class="row" style="margin-top:8px;justify-content:flex-end;"><button class="btn btn-secondary btn-xs" data-action="open-edit-expense" data-id="' + esc(e.id) + '">Edit</button><button class="btn btn-danger btn-xs" data-action="void-expense" data-id="' + esc(e.id) + '">Void</button></div>' : '') +
           '</div>';
-        }).join('') : '<div class="card empty-state"><div class="empty-ico">&#x1F9FE;</div><div class="empty-title">No expenses logged</div><div>Track rent, electricity, or trainer payouts here.</div></div>');
+        }).join('') : '<div class="card empty-state"><div class="empty-ico">' + ico('receipt', 22) + '</div><div class="empty-title">No expenses logged</div><div>Track rent, electricity, or trainer payouts here.</div></div>');
     }
 
     return seg + '<div class="card">' +
@@ -1713,10 +2001,10 @@
       '<button class="btn btn-primary btn-full" data-action="save-settings">Save Settings</button>' +
     '</div>' +
     '<div class="card">' +
-      '<div class="section-head" style="margin:0 0 10px;"><span>Theme &amp; Backups</span></div>' +
-      '<div class="grid-2" style="margin-bottom:10px;">' +
-        '<button class="btn ' + (state.meta.theme === 'dark' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-action="set-theme" data-val="dark">Dark Pine</button>' +
-        '<button class="btn ' + (state.meta.theme === 'light' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-action="set-theme" data-val="light">Light High Contrast</button>' +
+      '<div class="section-head" style="margin:0 0 10px;"><span>Theme &amp; Backups</span><span>' + ico('settings', 13) + '</span></div>' +
+      '<div class="seg" data-seg-key="theme" style="margin-bottom:12px;"><span class="seg-ind"></span>' +
+        '<button class="' + (state.meta.theme !== 'light' ? 'active' : '') + '" data-action="set-theme" data-val="dark">' + ico('moon', 14) + '<span>Dark Obsidian</span></button>' +
+        '<button class="' + (state.meta.theme === 'light' ? 'active' : '') + '" data-action="set-theme" data-val="light">' + ico('sun', 14) + '<span>Light Contrast</span></button>' +
       '</div>' +
       '<div class="grid-2" style="margin-bottom:10px;">' +
         '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export Backup File</button>' +
@@ -1738,17 +2026,17 @@
     var st = getMemberStatus(m), isOwner = ui.role === 'owner', vCnt = (m.visits || []).length;
     var txs = state.ledger.filter(function(t) { return t.memberId === m.id; }).reverse();
     var checkBtn = st.code === 'frozen'
-      ? '<button class="btn btn-info" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">&#x2744; Unfreeze &amp; Check In</button>'
+      ? '<button class="btn btn-info" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze &amp; In</span></button>'
       : st.code === 'expired'
-      ? '<button class="btn btn-danger" data-action="override-checkin" data-id="' + esc(m.id) + '">&#x26A0; Override Check-In</button>'
-      : '<button class="btn btn-primary" data-action="quick-checkin" data-id="' + esc(m.id) + '">&#x2713; Check In</button>';
+      ? '<button class="btn btn-danger" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override In</span></button>'
+      : '<button class="btn btn-primary" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
 
-    return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + esc(formatPhone91(m.phone)) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+    return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + esc(formatPhone91(m.phone)) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
           '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
           '<span class="pill pill-muted">' + esc(planLabel(m.planKey)) + '</span>' +
-          '<button class="pill pill-muted" data-action="toggle-visits">' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + ' &#x25BE;</button>' +
+          '<button class="pill pill-muted" data-action="toggle-visits"><span>' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + '</span>' + ico('chevron', 13) + '</button>' +
           (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
         '</div>' +
         '<div id="visit-history-box" class="card" style="display:none;padding:10px 12px;">' +
@@ -1765,23 +2053,23 @@
           (m.balanceDue > 0 ? '<div class="row-between" style="margin-top:5px;"><span class="sub-txt">Balance Due</span><b style="color:var(--warn-text);">' + fmtINR(m.balanceDue) + '</b></div>' : '') +
         '</div>' +
         (m.archived
-          ? '<div class="banner warn">Archived member (past payments preserved).</div>' + (isOwner ? '<button class="btn btn-primary btn-full" data-action="restore-member" data-id="' + esc(m.id) + '">Restore Member</button>' : '<div class="sub-txt" style="text-align:center;">&#x1F512; Owner PIN required to restore.</div>')
+          ? '<div class="banner warn">Archived member (past payments preserved).</div>' + (isOwner ? '<button class="btn btn-primary btn-full" data-action="restore-member" data-id="' + esc(m.id) + '">Restore Member</button>' : '<div class="sub-txt" style="text-align:center;">' + ico('lock', 13) + ' Owner PIN required to restore.</div>')
           : '<div class="grid-2" style="margin-bottom:12px;">' +
               checkBtn +
               (m.balanceDue > 0 ? '<button class="btn btn-warn" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>' : '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>') +
               (m.balanceDue > 0 ? '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>' : '') +
-              '<button class="btn btn-secondary" data-action="open-smart-upi" data-id="' + esc(m.id) + '">Smart UPI QR</button>' +
-              '<button class="btn btn-secondary" data-action="open-receipt" data-id="' + esc(m.id) + '">Receipt PNG</button>' +
-              '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">QR Pass</button>' +
-              '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">WA Reminder</button>' +
-              '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="open-freeze-confirm" data-id="' + esc(m.id) + '">' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</button>' +
-              '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? 'Edit Member' : '&#x1F512; Edit') + '</button>' +
-              '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? 'Archive' : '&#x1F512; Archive') + '</button>' +
+              '<button class="btn btn-secondary" data-action="open-smart-upi" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>Smart UPI QR</span></button>' +
+              '<button class="btn btn-secondary" data-action="open-receipt" data-id="' + esc(m.id) + '">' + ico('receipt', 15) + '<span>Receipt PNG</span></button>' +
+              '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>QR Pass</span></button>' +
+              '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">' + ico('whatsapp', 15) + '<span>WA Reminder</span></button>' +
+              '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="open-freeze-confirm" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</span></button>' +
+              '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? ico('edit', 14) + '<span>Edit Member</span>' : ico('lock', 13) + '<span>Edit</span>') + '</button>' +
+              '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>' +
             '</div>'
         ) +
         '<div class="section-head"><span>Payment History</span><span>' + txs.length + '</span></div>' +
         (txs.length ? txs.map(function(t) {
-          return '<div class="rich-card"><div class="row-between"><b>' + esc(t.receiptNo) + '</b><b style="color:var(--accent);">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
+          return '<div class="rich-card"><div class="row-between"><b>' + esc(t.receiptNo) + '</b><b style="color:var(--ink);">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
         }).join('') : '<div class="sub-txt">No paid receipts recorded yet.</div>') +
       '</div>';
   }
@@ -1841,7 +2129,7 @@
     pushModal({
       key: 'collect:' + id,
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Collect Balance Due</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + ' (unchanged)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>Collect Balance Due</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + ' (unchanged)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="banner warn">Balance collection only — plan expiry date will NOT be extended.</div>' +
             '<div class="field"><label>Amount Received (\u20B9) · Max ' + fmtINR(m.balanceDue) + '</label><input id="col-amt" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" data-max="' + m.balanceDue + '" /><div id="col-err" class="field-err"></div></div>' +
@@ -1953,7 +2241,7 @@
     var cfg = {
       key: 'renew:' + id,
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Renew Plan</h3><div class="sub-txt">' + esc(m.name) + ' · Current: ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>Renew Plan</h3><div class="sub-txt">' + esc(m.name) + ' · Current: ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             (m.balanceDue > 0 ? (
               '<div class="banner warn">Unpaid balance: ' + fmtINR(m.balanceDue) + '. Choose how to handle it:</div>' +
@@ -2011,7 +2299,7 @@
       pushModal({
         key: 'unfreeze-confirm:' + id,
         buildHtml: function() {
-          return '<div class="modal-head"><div><h3>Unfreeze Plan?</h3><div class="sub-txt">' + esc(m.name) + ' · Currently frozen till ' + fmtDate(m.frozenUntil) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><div><h3>Unfreeze Plan?</h3><div class="sub-txt">' + esc(m.name) + ' · Currently frozen till ' + fmtDate(m.frozenUntil) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="banner ok">Paused for ' + paused + (paused === 1 ? ' day' : ' days') + '. New Valid Till: <b>' + fmtDate(newExp) + '</b></div>' +
               '<div class="sub-txt">Membership resumes immediately and paused days are credited back to the expiry date.</div>' +
@@ -2030,7 +2318,7 @@
       key: 'freeze-confirm:' + id,
       buildHtml: function() {
         var until = addDaysIST(today, ui.freezeDays);
-        return '<div class="modal-head"><div><h3>Freeze Plan?</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>Freeze Plan?</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="field"><label>Pause Duration</label>' +
               '<div class="seg" style="margin-bottom:0;">' +
@@ -2056,7 +2344,7 @@
     pushModal({
       key: 'archive-confirm:' + id,
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Archive Member?</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(m.id) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>Archive Member?</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(m.id) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="banner danger">This hides ' + esc(m.name) + ' from Desk and active lists. Past receipts and ledger history remain preserved.</div>' +
             '<div class="sub-txt">You can restore them anytime under Members &rarr; Archived.</div>' +
@@ -2076,7 +2364,7 @@
     pushModal({
       key: 'smart-upi:' + id,
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Smart UPI QR</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(state.settings.upiId) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>Smart UPI QR</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(state.settings.upiId) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="field"><label>Payable Amount (\u20B9)' + (maxDue ? ' · Max ' + fmtINR(maxDue) : '') + '</label><input id="upi-amt" class="input" type="number" inputmode="numeric" value="' + defAmt + '" data-max="' + maxDue + '" data-id="' + esc(m.id) + '" /><div id="upi-err" class="field-err"></div></div>' +
             '<div id="upi-npci"></div>' +
@@ -2124,7 +2412,7 @@
       return pushModal({
         key: 'receipt-empty:' + id,
         buildHtml: function() {
-          return '<div class="modal-head"><h3>No Paid Receipt Found</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>No Paid Receipt Found</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body"><div class="banner danger">Gymly only generates receipts backed by verified payments. ' + esc(m.name) + ' has no paid receipts yet.</div>' +
             '<button class="btn btn-primary btn-full" data-action="open-renew" data-id="' + esc(m.id) + '">Renew &amp; Record Payment</button></div>';
         }
@@ -2134,7 +2422,7 @@
     pushModal({
       key: 'receipt:' + id,
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Receipt · ' + esc(tx.receiptNo) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>Receipt · ' + esc(tx.receiptNo) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body"><img id="rcpt-img" class="card-img" src="' + dataURL + '" alt="Official Receipt" /></div>' +
           '<div class="modal-foot"><div class="grid-2">' +
             '<button class="btn btn-primary" data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
@@ -2150,7 +2438,7 @@
     pushModal({
       key: 'qr-pass:' + id,
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>QR Pass · ' + esc(m.id) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><div><h3>QR Pass · ' + esc(m.id) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body"><img id="pass-img" class="card-img" src="' + dataURL + '" alt="Member QR Pass" /></div>' +
           '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>';
       }
@@ -2161,7 +2449,7 @@
     pushModal({
       key: 'fast-add',
       buildHtml: function() {
-        return '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+        return '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" placeholder="e.g. Aarav Joshi" /></div>' +
             '<div class="field"><label>10-Digit Phone *</label>' +
@@ -2264,7 +2552,7 @@
 
     var passed = results.filter(function(r) { return r.pass; }).length;
     openModal(
-      '<div class="modal-head"><div><h3>45-Point QA &amp; 500-Member Stress</h3><div class="sub-txt" style="color:var(--accent);font-weight:800;">' + passed + '/' + results.length + ' PASSED · ' + totalMs + 'ms (Sandboxed)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+      '<div class="modal-head"><div><h3>45-Point QA &amp; 500-Member Stress</h3><div class="sub-txt" style="color:var(--ink);font-weight:800;">' + passed + '/' + results.length + ' PASSED · ' + totalMs + 'ms (Sandboxed)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
         results.map(function(r, idx) {
           return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;">' +
@@ -2324,6 +2612,7 @@
     // Collect Balance Modal — Mode Picker & Inline UPI QR
     if (act === 'col-set-mode') {
       document.querySelectorAll('[data-action="col-set-mode"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      syncSegIndicator(btn.closest('.seg'), true);
       var modeEl = document.getElementById('col-mode');
       if (modeEl) modeEl.value = val;
       var splitBox = document.getElementById('col-split-box');
@@ -2351,6 +2640,7 @@
     // Renew Plan Modal — Duration Pills, Mode Picker & Inline UPI QR
     if (act === 'ren-set-plan') {
       document.querySelectorAll('[data-action="ren-set-plan"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      syncSegIndicator(btn.closest('.seg'), true);
       var pkEl = document.getElementById('ren-plan');
       if (pkEl) pkEl.value = val;
       updateRenewRecalc(true);
@@ -2358,6 +2648,7 @@
     }
     if (act === 'ren-set-mode') {
       document.querySelectorAll('[data-action="ren-set-mode"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      syncSegIndicator(btn.closest('.seg'), true);
       var rModeEl = document.getElementById('ren-mode');
       if (rModeEl) rModeEl.value = val;
       var rSplitBox = document.getElementById('ren-split-box');
@@ -2386,6 +2677,7 @@
     if (act === 'frz-set-days') {
       ui.freezeDays = Number(val) || 7;
       document.querySelectorAll('[data-action="frz-set-days"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      syncSegIndicator(btn.closest('.seg'), true);
       var fp = document.getElementById('frz-preview');
       if (fp) fp.textContent = fmtDate(addDaysIST(getISTDate(), ui.freezeDays));
       return;
@@ -2426,7 +2718,7 @@
         buildHtml: function() {
           var all = getTodayCheckIns();
           var list = sh === 'all' ? all : all.filter(function(x) { return x.bucket === sh; });
-          return '<div class="modal-head"><h3>' + title + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>' + title + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' + (list.length ? list.map(function(x) {
               return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(x.time) + ' IST</div></div>' +
                 (x.override ? '<span class="pill pill-danger">Override</span>' : '<span class="pill pill-green">Present</span>') +
@@ -2443,7 +2735,7 @@
       pushModal({
         key: 'override:' + om.id,
         buildHtml: function() {
-          return '<div class="modal-head"><h3>Expired Plan Override</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>Expired Plan Override</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body"><div class="banner danger">' + esc(om.name) + '\'s membership expired on ' + fmtDate(om.expiryDate) + '. Allow a one-time desk check-in?</div>' +
             '<div class="sub-txt">This logs an <b>Override</b> visit in history without marking fees paid or extending the plan.</div></div>' +
             '<div class="modal-foot"><div class="grid-2"><button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(om.id) + '">Renew Instead</button><button class="btn btn-danger" data-action="confirm-override-checkin" data-id="' + esc(om.id) + '">Allow Check-In</button></div></div>';
@@ -2505,10 +2797,12 @@
       replaceTopModal({
         key: 'payment-recorded:' + cm.id,
         buildHtml: function() {
-          return '<div class="modal-head"><h3>Payment Recorded</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-            '<div class="modal-body"><div class="banner ok">Collected ' + fmtINR(amt) + ' · Receipt ' + esc(rNo) + '</div>' +
-            '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">Send Receipt (WA)</button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share Sheet (iOS)</button></div>' +
-            '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(cm.id) + '">View Official Receipt PNG</button></div>';
+          return '<div class="modal-head"><h3>Payment Recorded</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              buildDoneHero(fmtINR(amt), 'Receipt ' + rNo + ' · ' + mode) +
+              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share Sheet (iOS)</button></div>' +
+              '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(cm.id) + '">' + ico('receipt', 15) + '<span>View Official Receipt PNG</span></button>' +
+            '</div>';
         }
       });
       showToast('Collected ' + fmtINR(amt));
@@ -2559,12 +2853,12 @@
       replaceTopModal({
         key: 'payment-recorded:' + rm.id,
         buildHtml: function() {
-          return '<div class="modal-head"><h3>Plan Renewed</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>Plan Renewed</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
-              '<div class="banner ok">Paid ' + fmtINR(amt) + ' · Valid till ' + fmtDate(newExp) + ' · Receipt ' + esc(rNo) + '</div>' +
+              buildDoneHero(fmtINR(amt), 'Valid till ' + fmtDate(newExp) + ' · ' + rNo) +
               (newBal > 0 ? '<div class="banner warn">Remaining Balance Due: ' + fmtINR(newBal) + '</div>' : '') +
-              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(rm.phone) + '" data-msg="' + esc(waRenMsg) + '">Send Receipt (WA)</button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waRenMsg) + '">Share Sheet (iOS)</button></div>' +
-              '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(rm.id) + '">View Official Receipt PNG</button>' +
+              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(rm.phone) + '" data-msg="' + esc(waRenMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waRenMsg) + '">Share Sheet (iOS)</button></div>' +
+              '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(rm.id) + '">' + ico('receipt', 15) + '<span>View Official Receipt PNG</span></button>' +
             '</div>';
         }
       });
@@ -2624,7 +2918,7 @@
       var errEl = document.getElementById('fa-err');
 
       if (!name) { errEl.textContent = 'Enter member full name.'; return; }
-      if (!phoneOk || phone.length !== 10) { errEl.textContent = 'Enter a valid, unique 10-digit Indian phone number.'; return; }
+      if (!phoneOk || !isValidIndianMobile(phone)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === phone; })[0];
       if (dup) { errEl.textContent = 'Phone already registered to ' + dup.name + ' (' + dup.id + ').'; return; }
       if (paidRaw === '' || isNaN(paid) || paid < 0) { errEl.textContent = 'Paid amount cannot be blank or negative.'; return; }
@@ -2650,7 +2944,7 @@
       pushModal({
         key: 'edit-member:' + m.id,
         buildHtml: function() {
-          return '<div class="modal-head"><h3>Edit Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>Edit Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="field"><label>Name *</label><input id="em-name" class="input" value="' + esc(m.name) + '" /></div>' +
               '<div class="field"><label>10-Digit Phone *</label>' +
@@ -2678,7 +2972,7 @@
       var ex = document.getElementById('em-exp').value.trim();
       var errEl = document.getElementById('em-err');
       if (!nm) { errEl.textContent = 'Name cannot be blank.'; return; }
-      if (!phOk || ph.length !== 10) { errEl.textContent = 'Enter a valid, unique 10-digit phone number.'; return; }
+      if (!phOk || !isValidIndianMobile(ph)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
       if (!isValidYMD(ex)) { errEl.textContent = 'Enter a valid date in YYYY-MM-DD format.'; return; }
       m.name = nm; m.phone = ph; m.expiryDate = ex;
       saveState(); popModal(true); render(); showToast('Member updated');
@@ -2703,7 +2997,7 @@
       pushModal({
         key: l ? ('edit-lead:' + l.id) : 'add-lead',
         buildHtml: function() {
-          return '<div class="modal-head"><h3>' + (l ? 'Edit Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>' + (l ? 'Edit Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="field"><label>Name *</label><input id="ld-name" class="input" value="' + esc(l ? l.name : '') + '" /></div>' +
               '<div class="field"><label>10-Digit Phone *</label>' +
@@ -2733,7 +3027,7 @@
       var lp = normalizePhone(document.getElementById('ld-phone').value), lpk = document.getElementById('ld-plan').value;
       var errEl = document.getElementById('ld-err');
       if (!ln) { errEl.textContent = 'Enter lead name.'; return; }
-      if (!lpOk || lp.length !== 10) { errEl.textContent = 'Enter a valid 10-digit phone number.'; return; }
+      if (!lpOk || !isValidIndianMobile(lp)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
       if (id) {
         var ex = state.leads.filter(function(x) { return x.id === id; })[0];
         if (ex) { ex.name = ln; ex.phone = lp; ex.planKey = lpk; }
@@ -2805,7 +3099,7 @@
       pushModal({
         key: 'pin-recovery',
         buildHtml: function() {
-          return '<div class="modal-head"><h3>Reset Owner PIN</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>Reset Owner PIN</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="banner ok">Demo Recovery Code: <b>' + esc(state.meta.recoveryCode) + '</b></div>' +
               '<div class="field"><label>Recovery Code</label><input id="rec-code" class="input" placeholder="GYM-4829-K7" autocapitalize="characters" /></div>' +
@@ -2832,7 +3126,7 @@
       pushModal({
         key: ex ? ('edit-expense:' + ex.id) : 'add-expense',
         buildHtml: function() {
-          return '<div class="modal-head"><h3>' + (ex ? 'Edit Expense' : 'Add Expense') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>' + (ex ? 'Edit Expense' : 'Add Expense') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="field"><label>Title *</label><input id="ex-title" class="input" value="' + esc(ex ? ex.title : '') + '" placeholder="e.g. Water Tanker" /></div>' +
               '<div class="field"><label>Amount (\u20B9) *</label><input id="ex-amt" class="input" type="number" inputmode="numeric" value="' + esc(ex ? ex.amount : '') + '" /></div>' +
@@ -2939,7 +3233,7 @@
       pushModal({
         key: 'setup-wizard',
         buildHtml: function() {
-          return '<div class="modal-head"><h3>Launch My Gym · Setup</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          return '<div class="modal-head"><h3>Launch My Gym · Setup</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="banner ok">Switch from Demo Mode to your real gym workspace in 30 seconds.</div>' +
               '<div class="field"><label>Your Gym Name *</label><input id="wiz-name" class="input" placeholder="e.g. Apex Fitness Studio" /></div>' +
@@ -3031,6 +3325,19 @@
       updateRenewRecalc(true);
     } else if (ch === 'fa-plan-change') {
       document.getElementById('fa-paid').value = state.settings.prices[e.target.value] || 1500;
+    }
+  });
+
+  window.addEventListener('resize', function() {
+    syncAllSegs(document, false);
+    var bnav = document.getElementById('bnav');
+    if (bnav) {
+      var actBtn = bnav.querySelector('button.active');
+      var ind = bnav.querySelector('.dock-ind');
+      if (actBtn && ind) {
+        ind.style.width = actBtn.offsetWidth + 'px';
+        ind.style.transform = 'translate3d(' + actBtn.offsetLeft + 'px, 0, 0)';
+      }
     }
   });
 
