@@ -139,6 +139,14 @@
     background: var(--card); border: 1px solid var(--border);
     border-radius: 15px; padding: 12px 14px; margin-bottom: 10px;
   }
+  .rich-card.tappable {
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .rich-card.tappable:active {
+    transform: scale(0.985);
+    border-color: var(--accent);
+  }
   .rich-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .rich-title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rich-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
@@ -193,9 +201,28 @@
     width: 100%; background: var(--card-2); color: var(--text);
     border: 1px solid var(--border); border-radius: 12px;
     padding: 10px 12px; font-size: 16px; outline: none;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+  .input.is-valid { border-color: var(--accent); }
+  .input.is-invalid { border-color: var(--danger); }
+  .phone-wrap { position: relative; display: flex; align-items: center; }
+  .phone-prefix {
+    position: absolute; left: 12px; font-size: 14px; font-weight: 800;
+    color: var(--muted); pointer-events: none; user-select: none;
+  }
+  .phone-wrap .input { padding-left: 46px; padding-right: 36px; }
+  .phone-badge {
+    position: absolute; right: 11px; font-size: 13px; font-weight: 900;
+    pointer-events: none; line-height: 1;
+  }
+  .phone-badge.ok { color: var(--accent); }
+  .phone-badge.err { color: var(--danger-text); }
+  .phone-hint { font-size: 11.5px; margin-top: 4px; font-weight: 700; min-height: 16px; }
+  .phone-hint.ok { color: var(--accent); }
+  .phone-hint.err { color: var(--danger-text); }
+  .phone-hint.muted { color: var(--muted); font-weight: 600; }
+
   .search-wrap { position: relative; }
   .search-wrap .input { padding-right: 38px; }
   .search-clear {
@@ -267,7 +294,7 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Modals — Stacked GPU-Accelerated iOS Sheet Transitions */
+  /* Modals — Smooth Native iOS Stacked Sheet Transitions */
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   #modal-host {
     display: none; position: fixed; inset: 0; z-index: 80; pointer-events: none;
@@ -275,31 +302,40 @@
   #modal-host.open { display: block; pointer-events: auto; }
   .modal-layer {
     position: fixed; inset: 0;
-    background: rgba(0, 0, 0, 0.72);
+    background-color: rgba(0, 0, 0, 0);
     display: flex; align-items: flex-end; justify-content: center;
-    opacity: 0;
-    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
-    will-change: opacity;
+    transition: background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: background-color;
   }
-  .modal-layer.is-open { opacity: 1; }
-  .modal-layer.is-closing { opacity: 0; pointer-events: none; }
-  .modal-layer.is-under { pointer-events: none; background: rgba(0, 0, 0, 0.42); }
+  .modal-layer.is-open { background-color: rgba(0, 0, 0, 0.72); }
+  .modal-layer.is-closing {
+    background-color: rgba(0, 0, 0, 0);
+    pointer-events: none;
+  }
+  .modal-layer.is-under {
+    pointer-events: none;
+    background-color: rgba(0, 0, 0, 0.36);
+  }
   .modal-sheet {
     width: 100%; max-width: 480px; max-height: 90dvh;
     background: var(--surface); border-top: 1px solid var(--border);
     border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden;
-    transform: translate3d(0, 100%, 0);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-    will-change: transform, opacity;
+    transform: translate3d(0, 102%, 0);
+    opacity: 1;
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), filter 0.26s ease;
+    will-change: transform;
   }
-  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); opacity: 1; }
+  .modal-layer.is-open .modal-sheet {
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
   .modal-layer.is-closing .modal-sheet {
-    transform: translate3d(0, 100%, 0);
-    transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
+    transform: translate3d(0, 102%, 0);
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .modal-layer.is-under .modal-sheet {
     transform: translate3d(0, -10px, 0) scale(0.95);
-    opacity: 0.72;
+    filter: brightness(0.72);
   }
   .sheet-handle {
     width: 38px; height: 4px; border-radius: 99px;
@@ -693,6 +729,9 @@
   function planLabel(k) {
     return ({ monthly:'Monthly', quarterly:'Quarterly', halfyearly:'Half-Yearly', annual:'Yearly' })[k] || 'Monthly';
   }
+  function planShort(k) {
+    return ({ monthly:'1M', quarterly:'3M', halfyearly:'6M', annual:'12M' })[k] || '1M';
+  }
   function planMonths(k) {
     return ({ monthly:1, quarterly:3, halfyearly:6, annual:12 })[k] || 1;
   }
@@ -782,6 +821,8 @@
     pinBuf: '',
     chartSel: null,
     collectQROpen: false,
+    renewQROpen: false,
+    freezeDays: 7,
     versionTaps: 0,
     versionTapTimer: null,
     toastTimer: null,
@@ -801,7 +842,7 @@
   }
 
   var modalStack = [];
-  var MODAL_CLOSE_MS = 230;
+  var MODAL_CLOSE_MS = 320;
 
   function getActiveModals() {
     return modalStack.filter(function(item) { return !item.closing; });
@@ -870,9 +911,12 @@
 
     if (typeof item.onMount === 'function') item.onMount();
 
-    void layer.offsetWidth;
-    layer.classList.add('is-open');
     syncModalStackClasses();
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        if (!item.closing) layer.classList.add('is-open');
+      });
+    });
   }
 
   function replaceTopModal(opts) {
@@ -890,6 +934,21 @@
     syncModalStackClasses();
   }
 
+  function finalizeRemovedModal(item) {
+    if (item._removed) return;
+    item._removed = true;
+    if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+    var idx = modalStack.indexOf(item);
+    if (idx !== -1) modalStack.splice(idx, 1);
+    if (modalStack.length === 0) {
+      var host = document.getElementById('modal-host');
+      if (host) host.classList.remove('open');
+      document.body.style.overflow = '';
+    } else {
+      syncModalStackClasses();
+    }
+  }
+
   function popModal(refreshRevealed) {
     var active = getActiveModals();
     var top = active.length ? active[active.length - 1] : null;
@@ -897,8 +956,6 @@
 
     top.closing = true;
     if (typeof top.onClose === 'function') top.onClose();
-    top.el.classList.remove('is-open', 'is-top', 'is-under');
-    top.el.classList.add('is-closing');
 
     var revealed = active.length >= 2 ? active[active.length - 2] : null;
     if (revealed) {
@@ -906,18 +963,22 @@
       syncModalStackClasses();
     }
 
-    setTimeout(function() {
-      if (top.el && top.el.parentNode) top.el.parentNode.removeChild(top.el);
-      var idx = modalStack.indexOf(top);
-      if (idx !== -1) modalStack.splice(idx, 1);
-      if (modalStack.length === 0) {
-        var host = document.getElementById('modal-host');
-        if (host) host.classList.remove('open');
-        document.body.style.overflow = '';
-      } else {
-        syncModalStackClasses();
-      }
-    }, MODAL_CLOSE_MS);
+    var sheet = top.el.querySelector('.modal-sheet');
+    if (sheet) {
+      var onEnd = function(ev) {
+        if (ev.target !== sheet || ev.propertyName !== 'transform') return;
+        sheet.removeEventListener('transitionend', onEnd);
+        finalizeRemovedModal(top);
+      };
+      sheet.addEventListener('transitionend', onEnd);
+    }
+
+    requestAnimationFrame(function() {
+      top.el.classList.remove('is-open', 'is-top', 'is-under');
+      top.el.classList.add('is-closing');
+    });
+
+    setTimeout(function() { finalizeRemovedModal(top); }, MODAL_CLOSE_MS + 60);
   }
 
   function closeAllModals() {
@@ -927,6 +988,7 @@
       if (host) { host.classList.remove('open'); host.innerHTML = ''; }
       document.body.style.overflow = '';
       ui.collectQROpen = false;
+      ui.renewQROpen = false;
       return;
     }
     snapshot.forEach(function(item) {
@@ -937,17 +999,10 @@
       item.el.classList.add('is-closing');
     });
     setTimeout(function() {
-      snapshot.forEach(function(item) {
-        if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
-        var idx = modalStack.indexOf(item);
-        if (idx !== -1) modalStack.splice(idx, 1);
-      });
-      if (modalStack.length === 0 && host) {
-        host.classList.remove('open');
-        document.body.style.overflow = '';
-      }
+      snapshot.forEach(function(item) { finalizeRemovedModal(item); });
       ui.collectQROpen = false;
-    }, MODAL_CLOSE_MS);
+      ui.renewQROpen = false;
+    }, MODAL_CLOSE_MS + 20);
   }
 
   function openModal(html, key) {
@@ -1009,6 +1064,61 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   }
 
+  /* ---------- 7B. LIVE +91 PHONE VALIDATION HELPER ---------- */
+  function validatePhoneField(inputId, badgeId, hintId, opts) {
+    var inp = document.getElementById(inputId);
+    if (!inp) return false;
+    var badge = document.getElementById(badgeId);
+    var hint = document.getElementById(hintId);
+    var raw = inp.value.trim();
+    var digits = raw.replace(/\D/g, '');
+    var norm = normalizePhone(raw);
+    opts = opts || {};
+
+    inp.classList.remove('is-valid', 'is-invalid');
+    if (badge) { badge.textContent = ''; badge.className = 'phone-badge'; }
+    if (hint) { hint.textContent = ''; hint.className = 'phone-hint muted'; }
+
+    if (!raw) {
+      if (hint) hint.textContent = 'Enter 10-digit Indian mobile number';
+      return false;
+    }
+
+    var tooMany = digits.length > 10 && !(digits.length === 12 && digits.indexOf('91') === 0) && !(digits.length === 11 && digits.indexOf('0') === 0);
+    if (norm.length !== 10 || tooMany) {
+      inp.classList.add('is-invalid');
+      if (badge) { badge.textContent = '!'; badge.classList.add('err'); }
+      if (hint) {
+        hint.className = 'phone-hint err';
+        hint.textContent = tooMany ? 'Too many digits — enter 10 digits' : (norm.length + '/10 digits entered');
+      }
+      return false;
+    }
+
+    if (opts.checkMemberDup) {
+      var dup = state.members.filter(function(m) {
+        return !m.archived && m.phone === norm && (!opts.ignoreMemberId || m.id !== opts.ignoreMemberId);
+      })[0];
+      if (dup) {
+        inp.classList.add('is-invalid');
+        if (badge) { badge.textContent = '!'; badge.classList.add('err'); }
+        if (hint) {
+          hint.className = 'phone-hint err';
+          hint.textContent = 'Already registered to ' + dup.name + ' (' + dup.id + ')';
+        }
+        return false;
+      }
+    }
+
+    inp.classList.add('is-valid');
+    if (badge) { badge.textContent = '\u2713'; badge.classList.add('ok'); }
+    if (hint) {
+      hint.className = 'phone-hint ok';
+      hint.textContent = 'Valid · +91 ' + norm.slice(0, 5) + ' ' + norm.slice(5);
+    }
+    return true;
+  }
+
   /* ---------- 8. DOMAIN LOGIC ---------- */
   function getMemberStatus(m, today) {
     today = today || getISTDate();
@@ -1039,7 +1149,7 @@
       (m.visits || []).forEach(function(v) {
         if (v.date === today) {
           var hr = Number(String(v.time || '07:00').split(':')[0]);
-          list.push({ member: m, time: v.time, bucket: hr < 13 ? 'morning' : 'evening' });
+          list.push({ member: m, time: v.time, override: !!v.override, bucket: hr < 13 ? 'morning' : 'evening' });
         }
       });
     });
@@ -1227,14 +1337,14 @@
     }
   }
 
-  /* ---------- 11. MEMBER CARD ---------- */
+  /* ---------- 11. MEMBER CARD (FULL-CARD TAP OPENS PROFILE) ---------- */
   function renderMemberCard(m, today) {
     today = today || getISTDate();
     var st = getMemberStatus(m, today), primaryBtn = '';
     if (m.archived) {
       primaryBtn = ui.role === 'owner'
         ? '<button class="btn btn-primary btn-sm" data-action="restore-member" data-id="' + esc(m.id) + '">Restore</button>'
-        : '<button class="btn btn-secondary btn-sm" data-action="open-member" data-id="' + esc(m.id) + '">Open</button>';
+        : '<span class="sub-txt">Tap for profile</span>';
     } else if (m.balanceDue > 0) {
       primaryBtn = '<button class="btn btn-warn btn-sm" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>';
     } else if (st.code === 'expired') {
@@ -1246,7 +1356,7 @@
     } else {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">&#x2713; Check In</button>';
     }
-    return '<div class="rich-card">' +
+    return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(m.id) + '">' +
       '<div class="rich-top">' +
         '<div style="min-width:0;flex:1;">' +
           '<div class="rich-title">' + esc(m.name) + '</div>' +
@@ -1256,10 +1366,7 @@
       '</div>' +
       '<div class="rich-actions">' +
         '<div>' + (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '<span class="sub-txt">' + esc(m.batch.toUpperCase()) + '</span>') + '</div>' +
-        '<div class="row">' +
-          (!m.archived ? '<button class="btn btn-secondary btn-sm" data-action="open-member" data-id="' + esc(m.id) + '">Open</button>' : '') +
-          primaryBtn +
-        '</div>' +
+        '<div class="row">' + primaryBtn + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -1645,11 +1752,16 @@
           (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
         '</div>' +
         '<div id="visit-history-box" class="card" style="display:none;padding:10px 12px;">' +
-          '<div class="sub-txt" style="margin-bottom:4px;"><b>Check-In History (IST)</b></div>' +
-          (vCnt ? m.visits.slice().reverse().slice(0, 8).map(function(v) { return '<div class="sub-txt">&bull; ' + fmtDate(v.date) + ' at ' + esc(v.time) + ' IST</div>'; }).join('') : '<div class="sub-txt">No check-ins recorded yet.</div>') +
+          '<div class="sub-txt" style="margin-bottom:6px;"><b>Check-In History (IST)</b></div>' +
+          (vCnt ? m.visits.slice().reverse().slice(0, 8).map(function(v) {
+            return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' at ' + esc(v.time) + ' IST</span>' +
+              (v.override ? '<span class="pill pill-danger" style="font-size:10px;padding:1px 6px;">Override</span>' : '') +
+            '</div>';
+          }).join('') : '<div class="sub-txt">No check-ins recorded yet.</div>') +
         '</div>' +
         '<div class="card" style="padding:10px 12px;">' +
           '<div class="row-between"><span class="sub-txt">Valid Till</span><b class="nowrap-date">' + fmtDate(m.expiryDate) + '</b></div>' +
+          (st.code === 'frozen' && m.frozenUntil ? '<div class="row-between" style="margin-top:5px;"><span class="sub-txt">Frozen Until</span><b style="color:var(--cyan-text);">' + fmtDate(m.frozenUntil) + '</b></div>' : '') +
           (m.balanceDue > 0 ? '<div class="row-between" style="margin-top:5px;"><span class="sub-txt">Balance Due</span><b style="color:var(--warn-text);">' + fmtINR(m.balanceDue) + '</b></div>' : '') +
         '</div>' +
         (m.archived
@@ -1662,9 +1774,9 @@
               '<button class="btn btn-secondary" data-action="open-receipt" data-id="' + esc(m.id) + '">Receipt PNG</button>' +
               '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">QR Pass</button>' +
               '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">WA Reminder</button>' +
-              '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="toggle-freeze" data-id="' + esc(m.id) + '">' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</button>' +
+              '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="open-freeze-confirm" data-id="' + esc(m.id) + '">' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</button>' +
               '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? 'Edit Member' : '&#x1F512; Edit') + '</button>' +
-              '<button class="btn btn-danger" data-action="archive-member" data-id="' + esc(m.id) + '">' + (isOwner ? 'Archive' : '&#x1F512; Archive') + '</button>' +
+              '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? 'Archive' : '&#x1F512; Archive') + '</button>' +
             '</div>'
         ) +
         '<div class="section-head"><span>Payment History</span><span>' + txs.length + '</span></div>' +
@@ -1756,10 +1868,88 @@
     });
   }
 
+  function updateRenewQR() {
+    var modeEl = document.getElementById('ren-mode');
+    var amtEl = document.getElementById('ren-amt');
+    if (!modeEl || !amtEl) return;
+    var mode = modeEl.value;
+    var maxPay = Number(amtEl.dataset.max || 0);
+    var qrSec = document.getElementById('ren-qr-section');
+    var toggleBtn = document.getElementById('ren-qr-toggle');
+    var panel = document.getElementById('ren-qr-panel');
+    var qrAmt = mode === 'Split' ? Number((document.getElementById('ren-upi') || {}).value || 0) : Number(amtEl.value || 0);
+    var showMode = mode === 'UPI' || mode === 'Split';
+
+    if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
+    if (!showMode) return;
+
+    var validQR = qrAmt > 0 && (!maxPay || qrAmt <= maxPay);
+    if (toggleBtn) {
+      toggleBtn.textContent = ui.renewQROpen
+        ? 'Hide UPI QR'
+        : ('Show UPI QR' + (validQR ? ' for ' + fmtINR(qrAmt) : ''));
+    }
+    if (!panel) return;
+    panel.style.display = ui.renewQROpen ? 'block' : 'none';
+    if (!ui.renewQROpen) return;
+
+    if (!validQR) {
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(maxPay || 99999) + ' to generate QR.</div>';
+      return;
+    }
+    var npciHtml = qrAmt > 2000
+      ? '<div class="banner warn" style="text-align:left;">NPCI &gt; \u20B92,000: Scan live at desk or copy UPI ID.</div>'
+      : '';
+    var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + qrAmt + '&cu=INR';
+    var dataURL = QRGen.toDataURL(upiURI, 6);
+    panel.innerHTML = npciHtml +
+      '<div class="qr-wrap" style="margin-top:4px;"><img src="' + dataURL + '" alt="Renew UPI QR" /></div>' +
+      '<div style="font-size:13px;font-weight:800;">Scan to pay ' + fmtINR(qrAmt) + '</div>' +
+      '<div class="sub-txt" style="margin-bottom:8px;">' + esc(state.settings.upiId) + '</div>' +
+      '<button class="btn btn-secondary btn-xs" data-action="ren-copy-upi">Copy UPI ID &amp; Amount</button>';
+  }
+
+  function updateRenewRecalc(resetAmount) {
+    var btn = document.querySelector('[data-action="confirm-renew"]'); if (!btn) return;
+    var m = state.members.filter(function(x) { return x.id === btn.dataset.id; })[0]; if (!m) return;
+    var pkEl = document.getElementById('ren-plan'); if (!pkEl) return;
+    var pk = pkEl.value;
+    var bdEl = document.getElementById('ren-backdate');
+    var bd = bdEl ? bdEl.checked : false;
+    var today = getISTDate(), base = (bd || m.expiryDate >= today) ? m.expiryDate : today;
+    var prevEl = document.getElementById('ren-preview');
+    if (prevEl) prevEl.textContent = fmtDate(addMonthsIST(base, planMonths(pk)));
+
+    var balOptEl = document.getElementById('ren-bal-opt');
+    var extra = (balOptEl && balOptEl.value === 'clear') ? m.balanceDue : 0;
+    var planFee = state.settings.prices[pk] || 1500;
+    var totalPayable = planFee + extra;
+
+    var planMeta = document.getElementById('ren-plan-meta');
+    if (planMeta) planMeta.textContent = planLabel(pk) + ' · ' + fmtINR(planFee) + (extra > 0 ? (' + ' + fmtINR(extra) + ' due') : '');
+
+    var amtEl = document.getElementById('ren-amt');
+    if (amtEl) {
+      amtEl.dataset.max = String(totalPayable);
+      if (resetAmount) {
+        amtEl.value = String(totalPayable);
+        var uEl = document.getElementById('ren-upi');
+        var cEl = document.getElementById('ren-cash');
+        if (uEl) uEl.value = String(totalPayable);
+        if (cEl) cEl.value = '0';
+      }
+    }
+    var amtLbl = document.getElementById('ren-amt-lbl');
+    if (amtLbl) amtLbl.textContent = 'Amount Paid (\u20B9) · Total ' + fmtINR(totalPayable);
+
+    updateRenewQR();
+  }
+
   function openRenewModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var today = getISTDate(), base = m.expiryDate >= today ? m.expiryDate : today;
     var preview = addMonthsIST(base, planMonths(m.planKey)), price = state.settings.prices[m.planKey] || 1500;
+    ui.renewQROpen = false;
     var cfg = {
       key: 'renew:' + id,
       buildHtml: function() {
@@ -1767,32 +1957,116 @@
           '<div class="modal-body">' +
             (m.balanceDue > 0 ? (
               '<div class="banner warn">Unpaid balance: ' + fmtINR(m.balanceDue) + '. Choose how to handle it:</div>' +
-              '<div class="field"><select id="ren-bal-opt" class="select" data-change="ren-recalc">' +
+              '<div class="field"><select id="ren-bal-opt" class="select" data-change="ren-recalc-amt">' +
                 '<option value="carry">Carry ' + fmtINR(m.balanceDue) + ' forward</option>' +
                 '<option value="clear">Include &amp; clear ' + fmtINR(m.balanceDue) + ' now</option>' +
               '</select></div>'
             ) : '') +
-            '<div class="field"><label>Plan Duration</label><select id="ren-plan" class="select" data-change="ren-recalc">' +
-              ['monthly','quarterly','halfyearly','annual'].map(function(k) {
-                return '<option value="' + k + '" ' + (m.planKey === k ? 'selected' : '') + '>' + planLabel(k) + ' (' + fmtINR(state.settings.prices[k]) + ')</option>';
-              }).join('') +
-            '</select></div>' +
+            '<div class="field">' +
+              '<div class="row-between" style="margin-bottom:5px;"><label style="margin:0;">Plan Duration</label><span id="ren-plan-meta" class="sub-txt" style="font-weight:800;">' + esc(planLabel(m.planKey)) + ' · ' + fmtINR(price) + '</span></div>' +
+              '<input id="ren-plan" type="hidden" value="' + esc(m.planKey) + '" />' +
+              '<div class="seg" style="margin-bottom:0;">' +
+                ['monthly','quarterly','halfyearly','annual'].map(function(k) {
+                  return '<button class="' + (m.planKey === k ? 'active' : '') + '" data-action="ren-set-plan" data-val="' + k + '">' + planShort(k) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
             '<div class="banner ok">New Valid Till: <b id="ren-preview">' + fmtDate(preview) + '</b></div>' +
             '<div class="row-between" style="margin-bottom:12px;"><span class="sub-txt">Backdate from old expiry?</span><input id="ren-backdate" type="checkbox" data-change="ren-recalc" style="width:18px;height:18px;" /></div>' +
-            '<div class="grid-2">' +
-              '<div class="field"><label>Amount Paid (\u20B9)</label><input id="ren-amt" class="input" type="number" inputmode="numeric" value="' + price + '" /></div>' +
-              '<div class="field"><label>Mode</label><select id="ren-mode" class="select" data-change="ren-mode-change"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Split">Split (Cash + UPI)</option></select></div>' +
+            '<div class="field"><label id="ren-amt-lbl">Amount Paid (\u20B9) · Total ' + fmtINR(price) + '</label><input id="ren-amt" class="input" type="number" inputmode="numeric" value="' + price + '" data-max="' + price + '" /></div>' +
+            '<div class="field"><label>Payment Mode</label>' +
+              '<input id="ren-mode" type="hidden" value="UPI" />' +
+              '<div class="seg" style="margin-bottom:0;">' +
+                '<button class="active" data-action="ren-set-mode" data-val="UPI">UPI</button>' +
+                '<button data-action="ren-set-mode" data-val="Cash">Cash</button>' +
+                '<button data-action="ren-set-mode" data-val="Card">Card</button>' +
+                '<button data-action="ren-set-mode" data-val="Split">Split</button>' +
+              '</div>' +
             '</div>' +
             '<div id="ren-split-box" style="display:none;" class="grid-2"><div class="field"><label>Cash (\u20B9)</label><input id="ren-cash" class="input" type="number" inputmode="numeric" value="0" /></div><div class="field"><label>UPI (\u20B9)</label><input id="ren-upi" class="input" type="number" inputmode="numeric" value="' + price + '" /></div></div>' +
-            '<div class="field"><label id="ren-ref-lbl">UPI UTR (Optional)</label><input id="ren-ref" class="input" placeholder="Last 4 digits" /></div>' +
+            '<div id="ren-qr-section" style="margin-bottom:12px;">' +
+              '<button id="ren-qr-toggle" class="btn btn-secondary btn-sm btn-full" data-action="ren-toggle-qr">Show UPI QR for ' + fmtINR(price) + '</button>' +
+              '<div id="ren-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
+            '</div>' +
+            '<div id="ren-ref-wrap" class="field"><label id="ren-ref-lbl">UPI UTR (Optional)</label><input id="ren-ref" class="input" placeholder="Last 4 digits" /></div>' +
             '<div id="ren-err" class="field-err"></div>' +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-renew" data-id="' + esc(m.id) + '">Confirm Renewal</button></div>';
-      }
+      },
+      onMount: function() { updateRenewQR(); },
+      onClose: function() { ui.renewQROpen = false; }
     };
     var top = getTopModal();
     if (top && (top.key === 'override:' + id || top.key === 'receipt-empty:' + id)) replaceTopModal(cfg);
     else pushModal(cfg);
+  }
+
+  function openFreezeConfirmModal(id) {
+    var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
+    var today = getISTDate();
+    var isFrozen = !!(m.frozenUntil && m.frozenUntil >= today);
+    if (isFrozen) {
+      var paused = Math.max(0, diffDays(m.frozenAt || today, today));
+      var newExp = paused > 0 ? addDaysIST(m.expiryDate, paused) : m.expiryDate;
+      pushModal({
+        key: 'unfreeze-confirm:' + id,
+        buildHtml: function() {
+          return '<div class="modal-head"><div><h3>Unfreeze Plan?</h3><div class="sub-txt">' + esc(m.name) + ' · Currently frozen till ' + fmtDate(m.frozenUntil) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner ok">Paused for ' + paused + (paused === 1 ? ' day' : ' days') + '. New Valid Till: <b>' + fmtDate(newExp) + '</b></div>' +
+              '<div class="sub-txt">Membership resumes immediately and paused days are credited back to the expiry date.</div>' +
+            '</div>' +
+            '<div class="modal-foot"><div class="grid-2">' +
+              '<button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+              '<button class="btn btn-primary" data-action="confirm-unfreeze" data-id="' + esc(m.id) + '">Confirm Unfreeze</button>' +
+            '</div></div>';
+        }
+      });
+      return;
+    }
+
+    ui.freezeDays = 7;
+    pushModal({
+      key: 'freeze-confirm:' + id,
+      buildHtml: function() {
+        var until = addDaysIST(today, ui.freezeDays);
+        return '<div class="modal-head"><div><h3>Freeze Plan?</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="field"><label>Pause Duration</label>' +
+              '<div class="seg" style="margin-bottom:0;">' +
+                [7, 14, 30].map(function(d) {
+                  return '<button class="' + (ui.freezeDays === d ? 'active' : '') + '" data-action="frz-set-days" data-val="' + d + '">' + d + ' Days</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="banner ok">Frozen Until: <b id="frz-preview">' + fmtDate(until) + '</b></div>' +
+            '<div class="sub-txt">Paused days will automatically extend the expiry date when the member unfreezes.</div>' +
+          '</div>' +
+          '<div class="modal-foot"><div class="grid-2">' +
+            '<button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+            '<button class="btn btn-primary" data-action="confirm-freeze" data-id="' + esc(m.id) + '">Confirm Freeze</button>' +
+          '</div></div>';
+      }
+    });
+  }
+
+  function openArchiveConfirmModal(id) {
+    if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
+    var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
+    pushModal({
+      key: 'archive-confirm:' + id,
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Archive Member?</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(m.id) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="banner danger">This hides ' + esc(m.name) + ' from Desk and active lists. Past receipts and ledger history remain preserved.</div>' +
+            '<div class="sub-txt">You can restore them anytime under Members &rarr; Archived.</div>' +
+          '</div>' +
+          '<div class="modal-foot"><div class="grid-2">' +
+            '<button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+            '<button class="btn btn-danger" data-action="confirm-archive" data-id="' + esc(m.id) + '">Confirm Archive</button>' +
+          '</div></div>';
+      }
+    });
   }
 
   function openSmartUPIModal(id) {
@@ -1890,7 +2164,14 @@
         return '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
           '<div class="modal-body">' +
             '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" placeholder="e.g. Aarav Joshi" /></div>' +
-            '<div class="field"><label>10-Digit Phone *</label><input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" /></div>' +
+            '<div class="field"><label>10-Digit Phone *</label>' +
+              '<div class="phone-wrap">' +
+                '<span class="phone-prefix">+91</span>' +
+                '<input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" />' +
+                '<span id="fa-phone-badge" class="phone-badge"></span>' +
+              '</div>' +
+              '<div id="fa-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
+            '</div>' +
             '<div class="grid-2">' +
               '<div class="field"><label>Plan</label><select id="fa-plan" class="select" data-change="fa-plan-change"><option value="monthly">Monthly (' + fmtINR(state.settings.prices.monthly) + ')</option><option value="quarterly">Quarterly (' + fmtINR(state.settings.prices.quarterly) + ')</option><option value="halfyearly">Half-Yearly (' + fmtINR(state.settings.prices.halfyearly) + ')</option><option value="annual">Yearly (' + fmtINR(state.settings.prices.annual) + ')</option></select></div>' +
               '<div class="field"><label>Batch</label><select id="fa-batch" class="select"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></div>' +
@@ -1903,7 +2184,8 @@
             '<div id="fa-err" class="field-err"></div>' +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>';
-      }
+      },
+      onMount: function() { validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true }); }
     });
   }
 
@@ -1998,6 +2280,7 @@
 
   /* ---------- 18. COMPLETE DOCUMENT-LEVEL EVENT DELEGATION ---------- */
   document.addEventListener('click', function(e) {
+    if (e.target.closest('button:disabled')) return;
     var btn = e.target.closest('[data-action]');
     if (!btn) return;
     var act = btn.dataset.action, id = btn.dataset.id, val = btn.dataset.val;
@@ -2030,6 +2313,8 @@
     if (act === 'open-smart-upi') { openSmartUPIModal(id); return; }
     if (act === 'open-receipt') { openReceiptModal(id); return; }
     if (act === 'open-qr-pass') { openQRPassModal(id); return; }
+    if (act === 'open-freeze-confirm') { openFreezeConfirmModal(id); return; }
+    if (act === 'open-archive-confirm') { openArchiveConfirmModal(id); return; }
     if (act === 'toggle-visits') {
       var vb = document.getElementById('visit-history-box');
       if (vb) vb.style.display = vb.style.display === 'none' ? 'block' : 'none';
@@ -2063,6 +2348,68 @@
       return;
     }
 
+    // Renew Plan Modal — Duration Pills, Mode Picker & Inline UPI QR
+    if (act === 'ren-set-plan') {
+      document.querySelectorAll('[data-action="ren-set-plan"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      var pkEl = document.getElementById('ren-plan');
+      if (pkEl) pkEl.value = val;
+      updateRenewRecalc(true);
+      return;
+    }
+    if (act === 'ren-set-mode') {
+      document.querySelectorAll('[data-action="ren-set-mode"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      var rModeEl = document.getElementById('ren-mode');
+      if (rModeEl) rModeEl.value = val;
+      var rSplitBox = document.getElementById('ren-split-box');
+      if (rSplitBox) rSplitBox.style.display = val === 'Split' ? 'grid' : 'none';
+      var rRefWrap = document.getElementById('ren-ref-wrap');
+      if (rRefWrap) rRefWrap.style.display = val === 'Cash' ? 'none' : 'block';
+      var rRefLbl = document.getElementById('ren-ref-lbl');
+      if (rRefLbl) rRefLbl.textContent = val === 'Card' ? 'Card Ref (Optional)' : 'UPI UTR (Optional)';
+      if (val !== 'UPI' && val !== 'Split') ui.renewQROpen = false;
+      updateRenewQR();
+      return;
+    }
+    if (act === 'ren-toggle-qr') {
+      ui.renewQROpen = !ui.renewQROpen;
+      updateRenewQR();
+      return;
+    }
+    if (act === 'ren-copy-upi') {
+      var rMode = (document.getElementById('ren-mode') || {}).value;
+      var rAmt = rMode === 'Split' ? (document.getElementById('ren-upi') || {}).value : (document.getElementById('ren-amt') || {}).value;
+      copyText('UPI ID: ' + state.settings.upiId + ' | Amount: \u20B9' + rAmt + ' (' + state.settings.gymName + ')', 'UPI ID + Amount copied');
+      return;
+    }
+
+    // Freeze / Unfreeze Confirmation Controls
+    if (act === 'frz-set-days') {
+      ui.freezeDays = Number(val) || 7;
+      document.querySelectorAll('[data-action="frz-set-days"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      var fp = document.getElementById('frz-preview');
+      if (fp) fp.textContent = fmtDate(addDaysIST(getISTDate(), ui.freezeDays));
+      return;
+    }
+    if (act === 'confirm-freeze') {
+      var fm = state.members.filter(function(x) { return x.id === id; })[0]; if (!fm) return;
+      var today = getISTDate();
+      fm.frozenAt = today;
+      fm.frozenUntil = addDaysIST(today, ui.freezeDays || 7);
+      saveState(); popModal(true); render();
+      showToast('Plan frozen for ' + (ui.freezeDays || 7) + ' days');
+      return;
+    }
+    if (act === 'confirm-unfreeze') {
+      var ufm = state.members.filter(function(x) { return x.id === id; })[0]; if (!ufm) return;
+      var today = getISTDate();
+      var paused = Math.max(0, diffDays(ufm.frozenAt || today, today));
+      if (paused > 0) ufm.expiryDate = addDaysIST(ufm.expiryDate, paused);
+      ufm.frozenUntil = null; ufm.frozenAt = null;
+      saveState(); popModal(true); render();
+      showToast(paused > 0 ? ('Plan unfrozen (+' + paused + 'd extended)') : 'Plan unfrozen');
+      return;
+    }
+
     // Toast Undo
     if (act === 'toast-undo') {
       if (ui.undoFn) { var fn = ui.undoFn; ui.undoFn = null; fn(); }
@@ -2081,7 +2428,9 @@
           var list = sh === 'all' ? all : all.filter(function(x) { return x.bucket === sh; });
           return '<div class="modal-head"><h3>' + title + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
             '<div class="modal-body">' + (list.length ? list.map(function(x) {
-              return '<div class="rich-card" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(x.time) + ' IST</div></div><span class="pill pill-green">Present</span></div></div>';
+              return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(x.time) + ' IST</div></div>' +
+                (x.override ? '<span class="pill pill-danger">Override</span>' : '<span class="pill pill-green">Present</span>') +
+              '</div></div>';
             }).join('') : '<div class="empty-state">No check-ins recorded in this shift yet.</div>') + '</div>';
         }
       });
@@ -2095,7 +2444,8 @@
         key: 'override:' + om.id,
         buildHtml: function() {
           return '<div class="modal-head"><h3>Expired Plan Override</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-            '<div class="modal-body"><div class="banner danger">' + esc(om.name) + '\'s membership expired on ' + fmtDate(om.expiryDate) + '. Allow a one-time desk check-in?</div></div>' +
+            '<div class="modal-body"><div class="banner danger">' + esc(om.name) + '\'s membership expired on ' + fmtDate(om.expiryDate) + '. Allow a one-time desk check-in?</div>' +
+            '<div class="sub-txt">This logs an <b>Override</b> visit in history without marking fees paid or extending the plan.</div></div>' +
             '<div class="modal-foot"><div class="grid-2"><button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(om.id) + '">Renew Instead</button><button class="btn btn-danger" data-action="confirm-override-checkin" data-id="' + esc(om.id) + '">Allow Check-In</button></div></div>';
         }
       });
@@ -2110,9 +2460,11 @@
         m.frozenUntil = null; m.frozenAt = null;
       }
       m.visits = m.visits || [];
-      m.visits.push({ date: today, time: getISTTime() });
+      var visitEntry = { date: today, time: getISTTime() };
+      if (act === 'confirm-override-checkin') visitEntry.override = true;
+      m.visits.push(visitEntry);
       saveState(); popModal(true); render();
-      showToast(m.name + ' checked in at ' + getISTTime() + ' IST');
+      showToast(m.name + (act === 'confirm-override-checkin' ? ' override check-in logged' : (' checked in at ' + getISTTime() + ' IST')), act === 'confirm-override-checkin' ? 'warn' : '');
       return;
     }
 
@@ -2121,21 +2473,6 @@
       var wst = getMemberStatus(wm);
       var kind = wm.balanceDue > 0 ? 'due' : (wst.code === 'expired' ? 'expired' : (wst.code === 'frozen' ? 'freeze' : 'expiring'));
       openWhatsApp(wm.phone, buildReminderText({ member: wm, primaryKind: kind }));
-      return;
-    }
-
-    if (act === 'toggle-freeze') {
-      var fm = state.members.filter(function(x) { return x.id === id; })[0]; if (!fm) return;
-      var today = getISTDate();
-      if (fm.frozenUntil && fm.frozenUntil >= today) {
-        var paused = Math.max(0, diffDays(fm.frozenAt || today, today));
-        if (paused > 0) fm.expiryDate = addDaysIST(fm.expiryDate, paused);
-        fm.frozenUntil = null; fm.frozenAt = null;
-        saveState(); openMemberModal(id); render(); showToast('Plan unfrozen');
-      } else {
-        fm.frozenAt = today; fm.frozenUntil = addDaysIST(today, 7);
-        saveState(); openMemberModal(id); render(); showToast('Plan frozen for 7 days');
-      }
       return;
     }
 
@@ -2178,14 +2515,14 @@
       return;
     }
 
-    // Confirm Renewal (Strict Validation)
+    // Confirm Renewal (Strict Validation + Post-Renewal Receipt Sheet)
     if (act === 'confirm-renew') {
       var rm = state.members.filter(function(x) { return x.id === id; })[0]; if (!rm) return;
       var pk = document.getElementById('ren-plan').value;
       var rawAmt = document.getElementById('ren-amt').value.trim();
       var amt = Number(rawAmt);
       var mode = document.getElementById('ren-mode').value;
-      var ref = document.getElementById('ren-ref').value.trim();
+      var ref = mode === 'Cash' ? '' : document.getElementById('ren-ref').value.trim();
       var backdate = document.getElementById('ren-backdate').checked;
       var balOptEl = document.getElementById('ren-bal-opt'), balOpt = balOptEl ? balOptEl.value : 'carry';
       var errEl = document.getElementById('ren-err');
@@ -2216,7 +2553,21 @@
       rm.planKey = pk; rm.expiryDate = newExp; rm.balanceDue = newBal; rm.frozenUntil = null; rm.frozenAt = null;
       var rNo = nextReceiptNo(today);
       state.ledger.push({ id:'tx-' + Date.now(), receiptNo:rNo, memberId:rm.id, memberName:rm.name, type:'renewal', planLabel:planLabel(pk), amount:amt, balanceAfter:newBal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:newExp, reversed:false });
-      saveState(); popModal(true); render();
+      saveState(); render();
+
+      var waRenMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Renewed ' + planLabel(pk) + ' plan. Paid ' + fmtINR(amt) + ' (' + mode + '). Balance Due: ' + fmtINR(newBal) + '. Valid till ' + fmtDate(newExp) + '.';
+      replaceTopModal({
+        key: 'payment-recorded:' + rm.id,
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Plan Renewed</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner ok">Paid ' + fmtINR(amt) + ' · Valid till ' + fmtDate(newExp) + ' · Receipt ' + esc(rNo) + '</div>' +
+              (newBal > 0 ? '<div class="banner warn">Remaining Balance Due: ' + fmtINR(newBal) + '</div>' : '') +
+              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(rm.phone) + '" data-msg="' + esc(waRenMsg) + '">Send Receipt (WA)</button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waRenMsg) + '">Share Sheet (iOS)</button></div>' +
+              '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(rm.id) + '">View Official Receipt PNG</button>' +
+            '</div>';
+        }
+      });
       showToast('Renewed ' + rm.name + ' till ' + fmtDate(newExp));
       return;
     }
@@ -2264,6 +2615,7 @@
     // Fast Add Member (Strict Validation + Duplicate Guard)
     if (act === 'confirm-fast-add') {
       var name = document.getElementById('fa-name').value.trim();
+      var phoneOk = validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
       var phone = normalizePhone(document.getElementById('fa-phone').value);
       var pk = document.getElementById('fa-plan').value, batch = document.getElementById('fa-batch').value;
       var paidRaw = document.getElementById('fa-paid').value.trim();
@@ -2272,7 +2624,7 @@
       var errEl = document.getElementById('fa-err');
 
       if (!name) { errEl.textContent = 'Enter member full name.'; return; }
-      if (phone.length !== 10) { errEl.textContent = 'Enter a valid 10-digit Indian phone number.'; return; }
+      if (!phoneOk || phone.length !== 10) { errEl.textContent = 'Enter a valid, unique 10-digit Indian phone number.'; return; }
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === phone; })[0];
       if (dup) { errEl.textContent = 'Phone already registered to ' + dup.name + ' (' + dup.id + ').'; return; }
       if (paidRaw === '' || isNaN(paid) || paid < 0) { errEl.textContent = 'Paid amount cannot be blank or negative.'; return; }
@@ -2290,10 +2642,10 @@
     }
 
     // Owner-Gated Edit / Archive / Restore
-    if (act === 'open-edit-member' || act === 'archive-member' || act === 'restore-member') {
+    if (act === 'open-edit-member' || act === 'confirm-archive' || act === 'restore-member') {
       if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
       var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
-      if (act === 'archive-member') { m.archived = true; saveState(); closeAllModals(); render(); showToast(m.name + ' archived'); return; }
+      if (act === 'confirm-archive') { m.archived = true; saveState(); closeAllModals(); render(); showToast(m.name + ' archived'); return; }
       if (act === 'restore-member') { m.archived = false; saveState(); closeAllModals(); render(); showToast(m.name + ' restored'); return; }
       pushModal({
         key: 'edit-member:' + m.id,
@@ -2301,23 +2653,32 @@
           return '<div class="modal-head"><h3>Edit Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
             '<div class="modal-body">' +
               '<div class="field"><label>Name *</label><input id="em-name" class="input" value="' + esc(m.name) + '" /></div>' +
-              '<div class="field"><label>10-Digit Phone *</label><input id="em-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(m.phone) + '" /></div>' +
+              '<div class="field"><label>10-Digit Phone *</label>' +
+                '<div class="phone-wrap">' +
+                  '<span class="phone-prefix">+91</span>' +
+                  '<input id="em-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(m.phone) + '" data-ignore-id="' + esc(m.id) + '" />' +
+                  '<span id="em-phone-badge" class="phone-badge"></span>' +
+                '</div>' +
+                '<div id="em-phone-hint" class="phone-hint muted"></div>' +
+              '</div>' +
               '<div class="field"><label>Valid Till (YYYY-MM-DD) *</label><input id="em-exp" class="input" value="' + esc(m.expiryDate) + '" /></div>' +
               '<div id="em-err" class="field-err"></div>' +
             '</div>' +
             '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-edit-member" data-id="' + esc(m.id) + '">Save Changes</button></div>';
-        }
+        },
+        onMount: function() { validatePhoneField('em-phone', 'em-phone-badge', 'em-phone-hint', { checkMemberDup: true, ignoreMemberId: m.id }); }
       });
       return;
     }
     if (act === 'save-edit-member') {
       var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
       var nm = document.getElementById('em-name').value.trim();
+      var phOk = validatePhoneField('em-phone', 'em-phone-badge', 'em-phone-hint', { checkMemberDup: true, ignoreMemberId: m.id });
       var ph = normalizePhone(document.getElementById('em-phone').value);
       var ex = document.getElementById('em-exp').value.trim();
       var errEl = document.getElementById('em-err');
       if (!nm) { errEl.textContent = 'Name cannot be blank.'; return; }
-      if (ph.length !== 10) { errEl.textContent = 'Enter a valid 10-digit phone number.'; return; }
+      if (!phOk || ph.length !== 10) { errEl.textContent = 'Enter a valid, unique 10-digit phone number.'; return; }
       if (!isValidYMD(ex)) { errEl.textContent = 'Enter a valid date in YYYY-MM-DD format.'; return; }
       m.name = nm; m.phone = ph; m.expiryDate = ex;
       saveState(); popModal(true); render(); showToast('Member updated');
@@ -2345,7 +2706,14 @@
           return '<div class="modal-head"><h3>' + (l ? 'Edit Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
             '<div class="modal-body">' +
               '<div class="field"><label>Name *</label><input id="ld-name" class="input" value="' + esc(l ? l.name : '') + '" /></div>' +
-              '<div class="field"><label>10-Digit Phone *</label><input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(l ? l.phone : '') + '" /></div>' +
+              '<div class="field"><label>10-Digit Phone *</label>' +
+                '<div class="phone-wrap">' +
+                  '<span class="phone-prefix">+91</span>' +
+                  '<input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(l ? l.phone : '') + '" placeholder="9876543210" />' +
+                  '<span id="ld-phone-badge" class="phone-badge"></span>' +
+                '</div>' +
+                '<div id="ld-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
+              '</div>' +
               '<div class="field"><label>Interested Plan</label><select id="ld-plan" class="select">' +
                 ['monthly','quarterly','halfyearly','annual'].map(function(k) {
                   return '<option value="' + k + '" ' + (curPlan === k ? 'selected' : '') + '>' + planLabel(k) + '</option>';
@@ -2354,15 +2722,18 @@
               '<div id="ld-err" class="field-err"></div>' +
             '</div>' +
             '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-lead" data-id="' + esc(l ? l.id : '') + '">Save Lead</button></div>';
-        }
+        },
+        onMount: function() { validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint'); }
       });
       return;
     }
     if (act === 'save-lead') {
-      var ln = document.getElementById('ld-name').value.trim(), lp = normalizePhone(document.getElementById('ld-phone').value), lpk = document.getElementById('ld-plan').value;
+      var ln = document.getElementById('ld-name').value.trim();
+      var lpOk = validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint');
+      var lp = normalizePhone(document.getElementById('ld-phone').value), lpk = document.getElementById('ld-plan').value;
       var errEl = document.getElementById('ld-err');
       if (!ln) { errEl.textContent = 'Enter lead name.'; return; }
-      if (lp.length !== 10) { errEl.textContent = 'Enter a valid 10-digit phone number.'; return; }
+      if (!lpOk || lp.length !== 10) { errEl.textContent = 'Enter a valid 10-digit phone number.'; return; }
       if (id) {
         var ex = state.leads.filter(function(x) { return x.id === id; })[0];
         if (ex) { ex.name = ln; ex.phone = lp; ex.planKey = lpk; }
@@ -2628,6 +2999,14 @@
       updateSmartUPIPreview();
     } else if (t.id === 'col-amt' || t.id === 'col-upi' || t.id === 'col-cash') {
       updateCollectQR();
+    } else if (t.id === 'ren-amt' || t.id === 'ren-upi' || t.id === 'ren-cash') {
+      updateRenewQR();
+    } else if (t.id === 'fa-phone') {
+      validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
+    } else if (t.id === 'em-phone') {
+      validatePhoneField('em-phone', 'em-phone-badge', 'em-phone-hint', { checkMemberDup: true, ignoreMemberId: t.dataset.ignoreId });
+    } else if (t.id === 'ld-phone') {
+      validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint');
     }
   });
 
@@ -2646,19 +3025,10 @@
       return;
     }
     var ch = e.target.dataset.change;
-    if (ch === 'ren-mode-change') {
-      var v2 = e.target.value;
-      document.getElementById('ren-split-box').style.display = v2 === 'Split' ? 'grid' : 'none';
-      document.getElementById('ren-ref-lbl').textContent = v2 === 'Card' ? 'Card Ref (Optional)' : 'UPI UTR (Optional)';
-    } else if (ch === 'ren-recalc') {
-      var btn = document.querySelector('[data-action="confirm-renew"]'); if (!btn) return;
-      var m = state.members.filter(function(x) { return x.id === btn.dataset.id; })[0]; if (!m) return;
-      var pk = document.getElementById('ren-plan').value, bd = document.getElementById('ren-backdate').checked;
-      var today = getISTDate(), base = (bd || m.expiryDate >= today) ? m.expiryDate : today;
-      document.getElementById('ren-preview').textContent = fmtDate(addMonthsIST(base, planMonths(pk)));
-      var balOptEl = document.getElementById('ren-bal-opt');
-      var extra = (balOptEl && balOptEl.value === 'clear') ? m.balanceDue : 0;
-      document.getElementById('ren-amt').value = (state.settings.prices[pk] || 1500) + extra;
+    if (ch === 'ren-recalc') {
+      updateRenewRecalc(false);
+    } else if (ch === 'ren-recalc-amt') {
+      updateRenewRecalc(true);
     } else if (ch === 'fa-plan-change') {
       document.getElementById('fa-paid').value = state.settings.prices[e.target.value] || 1500;
     }
