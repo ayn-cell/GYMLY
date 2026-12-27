@@ -9,7 +9,7 @@
 <title>Gymly — Gym OS</title>
 <style>
   :root {
-    /* Master v4.0 — Volt & Obsidian Glassmorphism (Locked 60 FPS iOS & Budget Android · WCAG AA) */
+    /* Master v4.0 — Volt & Obsidian Glassmorphism (Dark Default · WCAG AA) */
     --void: #050506;
     --base: #0A0A0A;
     --card: #141416;
@@ -45,23 +45,16 @@
     --r24: 24px;
     --pill: 9999px;
     --rim: 1px solid rgba(255, 255, 255, 0.09);
-    --rim-strong: 1px solid rgba(255, 255, 255, 0.14);
     --border: rgba(255, 255, 255, 0.09);
-    --spec-top: rgba(255, 255, 255, 0.18);
-    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 48%);
-    --bar-bg: rgba(12, 12, 15, 0.80);
-    --dock-bg: rgba(20, 20, 24, 0.82);
-    --sheet-bg: rgba(20, 20, 24, 0.97);
-    --toast-bg: rgba(24, 24, 29, 0.96);
-    --dock-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
-    --scrim: rgba(5, 5, 6, 0.68);
+    --spec-top: rgba(255, 255, 255, 0.16);
+    --frost-bg: rgba(20, 20, 22, 0.78);
+    --bar-bg: rgba(10, 10, 10, 0.76);
+    --dock-bg: rgba(20, 20, 22, 0.80);
+    --scrim: rgba(5, 5, 6, 0.72);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
     --font: 'Inter', 'Helvetica Neue', -apple-system, BlinkMacSystemFont, sans-serif;
 
-    /* Crisp Native iOS Curves (zero rubbery overshoot lag) */
-    --ease-ios: cubic-bezier(0.25, 0.9, 0.3, 1);
-    --ease-close: cubic-bezier(0.32, 0.72, 0, 1);
-
-    /* Semantic aliases */
+    /* Semantic aliases for Pass 1-2 compatibility */
     --bg: var(--base);
     --surface: var(--card);
     --card-2: var(--e1);
@@ -101,16 +94,12 @@
     --cyan-soft: rgba(3, 105, 161, 0.12);
     --cyan-text: #075985;
     --rim: 1px solid rgba(10, 10, 10, 0.10);
-    --rim-strong: 1px solid rgba(10, 10, 10, 0.14);
     --border: rgba(10, 10, 10, 0.10);
-    --spec-top: rgba(255, 255, 255, 0.88);
-    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 48%);
-    --bar-bg: rgba(238, 240, 233, 0.84);
-    --dock-bg: rgba(255, 255, 255, 0.86);
-    --sheet-bg: rgba(255, 255, 255, 0.98);
-    --toast-bg: rgba(255, 255, 255, 0.98);
-    --dock-shadow: 0 8px 22px rgba(10, 10, 10, 0.12);
-    --scrim: rgba(10, 10, 10, 0.42);
+    --spec-top: rgba(255, 255, 255, 0.85);
+    --frost-bg: rgba(255, 255, 255, 0.84);
+    --bar-bg: rgba(238, 240, 233, 0.82);
+    --dock-bg: rgba(255, 255, 255, 0.84);
+    --scrim: rgba(10, 10, 10, 0.48);
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -137,11 +126,11 @@
     background: #140808; color: #FCA5A5; padding: 24px; overflow: auto;
   }
 
-  /* App Shell — Clean Obsidian Canvas + Single Static Top-Right Ambient Glow */
+  /* App Shell — Obsidian canvas + subtle static top-right ambient glow (60fps safe) */
   .app-shell {
     max-width: 480px; margin: 0 auto; min-height: 100dvh;
     background-color: var(--base);
-    background-image: radial-gradient(ellipse 75% 24% at 92% 0%, var(--a6), transparent 70%);
+    background-image: radial-gradient(ellipse 75% 28% at 92% 0%, var(--a6), transparent 72%);
     background-repeat: no-repeat;
     position: relative; display: flex; flex-direction: column;
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
@@ -157,17 +146,24 @@
     background: var(--warn); color: #0A0A0A; font-size: 11px; font-weight: 800;
     padding: 5px 11px; border-radius: var(--pill); white-space: nowrap;
   }
-  .demo-bar button:active { transform: scale(0.95); }
 
-  /* Sticky Topbar — Lightweight Hardware Frosted Glass (12px blur, zero SVG noise CPU hit) */
+  /* Frosted Surface Utility (18px blur + 3% grain + crisp top specular rim) */
+  .topbar, .bnav, .modal-sheet {
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+  .topbar::before, .bnav::before, .modal-sheet::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: var(--grain); opacity: 0.42; border-radius: inherit; z-index: 0;
+  }
+  .topbar > *, .bnav > *, .modal-sheet > * { position: relative; z-index: 1; }
+
+  /* Sticky Topbar — Frosted Obsidian Glass */
   .topbar {
     position: sticky; top: 0; z-index: 30;
-    background-color: var(--bar-bg);
-    background-image: var(--glass-sheen);
-    -webkit-backdrop-filter: blur(12px) saturate(125%);
-    backdrop-filter: blur(12px) saturate(125%);
+    background: var(--bar-bg);
     padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-    border-bottom: var(--rim-strong);
+    border-bottom: var(--rim);
     box-shadow: inset 0 1px 0 var(--spec-top);
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
@@ -190,11 +186,11 @@
   .header-add-btn {
     width: 38px; height: 38px; border-radius: var(--pill);
     background: var(--accent); color: var(--on-accent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 16px var(--a20);
     display: inline-flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: transform 0.12s ease;
+    flex-shrink: 0; transition: transform 0.12s ease, opacity 0.12s ease;
   }
-  .header-add-btn:active { transform: scale(0.92); }
+  .header-add-btn:active { transform: scale(0.92); opacity: 0.9; }
   .role-pill {
     height: 38px; padding: 0 12px; border-radius: var(--pill); font-size: 11.5px; font-weight: 800;
     background: var(--e1); color: var(--mist); border: var(--rim);
@@ -202,20 +198,13 @@
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.12s ease;
   }
-  .role-pill:active { transform: scale(0.95); }
+  .role-pill:active { transform: scale(0.96); }
   .role-pill.owner { background: var(--a12); color: var(--ink); border-color: var(--a20); }
   .role-pill.staff { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.35); }
 
-  /* Subtle, Zero-Lag View Fade (opacity only — no transform/stagger reflows) */
-  @keyframes viewFade {
-    from { opacity: 0.45; }
-    to { opacity: 1; }
-  }
   .main { padding: 14px 16px; flex: 1; }
-  .main.view-fade { animation: viewFade 0.15s ease-out; }
-  .panel-reveal { animation: viewFade 0.15s ease-out; }
 
-  /* Cards — Flat Matte #141416 with 1px Hairline Rim (Locked 60 FPS scrolling) */
+  /* Cards — Flat Matte #141416 with 1px Hairline Rim (60 FPS budget Android scrolling) */
   .card {
     background: var(--card); border: var(--rim);
     border-radius: var(--r16); padding: 14px; margin-bottom: 12px;
@@ -226,49 +215,17 @@
   }
   .rich-card.tappable {
     cursor: pointer;
-    transition: transform 0.10s ease, border-color 0.12s ease;
+    transition: transform 0.12s ease, border-color 0.15s ease;
   }
   .rich-card.tappable:active {
     transform: scale(0.985);
     border-color: var(--ink);
   }
-  .rich-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-  .rich-id-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-  .avatar-dot {
-    width: 38px; height: 38px; border-radius: var(--pill); flex-shrink: 0;
-    background: var(--e1); border: 1.5px solid var(--border); color: var(--text);
-    font-size: 12.5px; font-weight: 800; letter-spacing: 0.02em;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .avatar-dot.st-active { border-color: rgba(34, 197, 94, 0.45); color: var(--ok-text); background: var(--ok-soft); }
-  .avatar-dot.st-warn { border-color: rgba(245, 158, 11, 0.48); color: var(--warn-text); background: var(--warn-soft); }
-  .avatar-dot.st-expired { border-color: rgba(239, 68, 68, 0.48); color: var(--danger-text); background: var(--danger-soft); }
-  .avatar-dot.st-frozen { border-color: rgba(6, 182, 212, 0.48); color: var(--cyan-text); background: var(--cyan-soft); }
-  .avatar-dot.st-archived { border-color: var(--border); color: var(--muted); background: var(--e1); }
-
-  .rich-title { font-size: 15px; font-weight: 800; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rich-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .rich-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rich-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-  .rich-actions {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.045);
-  }
-  [data-theme="light"] .rich-actions { border-top-color: rgba(10, 10, 10, 0.06); }
+  .rich-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
   .nowrap-date { white-space: nowrap; }
-
-  /* Desk Shift Metric Tiles */
-  .shift-tile {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    min-height: 58px; padding: 8px 6px; border-radius: var(--r12);
-    background: var(--e1); border: var(--rim); color: var(--text);
-    transition: transform 0.10s ease;
-  }
-  .shift-tile:active { transform: scale(0.96); }
-  .shift-tile.primary {
-    background: var(--accent); color: var(--on-accent); border-color: transparent;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  }
-  .shift-num { font-size: 19px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
-  .shift-lbl { font-size: 11px; font-weight: 700; opacity: 0.80; letter-spacing: 0.02em; }
 
   .section-head {
     display: flex; align-items: center; justify-content: space-between;
@@ -304,17 +261,16 @@
   .pill-cyan { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.30); }
   .pill-muted { background: var(--e1); color: var(--muted); border: var(--rim); }
 
-  /* Buttons — 44px Min Tap Targets */
+  /* Buttons — 44px Min Tap Targets & Volt Lime Primary CTA */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     min-height: 44px; padding: 10px 14px; border-radius: var(--r12); font-size: 13px; font-weight: 800;
-    transition: transform 0.10s ease, opacity 0.10s ease;
-    white-space: nowrap;
+    transition: transform 0.1s ease, opacity 0.1s ease, border-color 0.15s ease; white-space: nowrap;
   }
-  .btn:active:not(:disabled) { transform: scale(0.96); opacity: 0.92; }
+  .btn:active:not(:disabled) { transform: scale(0.97); opacity: 0.92; }
   .btn-primary {
     background: var(--accent); color: var(--on-accent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    box-shadow: 0 2px 14px var(--a12);
   }
   .btn-secondary { background: var(--e1); color: var(--text); border: var(--rim); }
   .btn-warn { background: var(--warn); color: #0A0A0A; }
@@ -329,12 +285,12 @@
     width: 100%; background: var(--e1); color: var(--text);
     border: var(--rim); border-radius: var(--r12);
     padding: 11px 13px; font-size: 16px; outline: none;
-    transition: border-color 0.14s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 0.85; }
   .input:focus, .select:focus, .textarea:focus {
     border-color: var(--ink);
-    box-shadow: 0 0 0 2px var(--a12);
+    box-shadow: 0 0 0 3px var(--a12);
   }
   .input.is-valid { border-color: var(--ink); }
   .input.is-invalid { border-color: var(--bad); }
@@ -362,7 +318,6 @@
     position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
     color: var(--muted); pointer-events: none; display: inline-flex;
   }
-  .search-wrap:focus-within .search-ico { color: var(--ink); }
   .search-wrap .input {
     border-radius: var(--pill); padding-left: 40px; padding-right: 40px;
     background: var(--card);
@@ -392,63 +347,60 @@
   .chip {
     min-height: 36px; padding: 7px 14px; border-radius: var(--pill); font-size: 12px; font-weight: 700;
     background: var(--card); border: var(--rim); color: var(--muted);
-    white-space: nowrap; flex-shrink: 0;
-    transition: transform 0.10s ease, background-color 0.14s ease, color 0.14s ease;
+    white-space: nowrap; flex-shrink: 0; transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
   }
   .chip:active { transform: scale(0.95); }
   .chip.active {
     background: var(--accent); color: var(--on-accent); border-color: var(--accent);
+    box-shadow: 0 0 12px var(--a12);
   }
 
-  /* Segmented Controls — Pure GPU Transform Sliding Pill (Zero Layout Reads) */
+  /* Segmented Controls with Springy Sliding Pill Indicator (.ind) */
   .seg {
-    position: relative; display: flex; gap: 0; background: var(--card);
+    position: relative; display: flex; gap: 4px; background: var(--card);
     padding: 4px; border-radius: var(--r12); border: var(--rim); margin-bottom: 12px;
   }
   .seg-ind {
-    position: absolute; top: 4px; bottom: 4px; left: 4px;
+    position: absolute; top: 4px; bottom: 4px; left: 0;
     border-radius: 9px; background: var(--accent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
-    transition: transform 0.24s var(--ease-ios);
-    pointer-events: none; z-index: 0;
+    box-shadow: 0 2px 10px var(--a20);
+    transition: transform 0.34s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.38, 0.64, 1);
+    pointer-events: none; z-index: 0; opacity: 0;
   }
   .seg button {
-    position: relative; z-index: 1; flex: 1; min-height: 38px; padding: 7px 4px;
+    position: relative; z-index: 1; flex: 1; min-height: 38px; padding: 7px 6px;
     border-radius: 9px; font-size: 12px; font-weight: 800; color: var(--muted);
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    transition: color 0.16s ease;
+    transition: color 0.18s ease;
   }
   .seg button.active { color: var(--on-accent); }
+  .seg.no-ind button.active { background: var(--accent); }
 
-  /* Floating 4-Tab Frosted Bottom Dock — Pure GPU 25% Transform Sliding Pill */
+  /* Floating 4-Tab Frosted Bottom Dock with Sliding Pill (.ind) */
   .bnav {
     position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%;
     transform: translateX(-50%);
     width: calc(100% - 24px); max-width: 456px; z-index: 35;
-    background-color: var(--dock-bg);
-    background-image: var(--glass-sheen);
-    -webkit-backdrop-filter: blur(14px) saturate(135%);
-    backdrop-filter: blur(14px) saturate(135%);
-    border: var(--rim-strong); border-radius: var(--r24);
-    box-shadow: inset 0 1px 0 var(--spec-top), var(--dock-shadow);
+    background: var(--dock-bg);
+    border: var(--rim); border-radius: var(--r24);
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 10px 30px rgba(0, 0, 0, 0.38);
     display: grid; grid-template-columns: repeat(4, 1fr);
-    padding: 6px;
+    padding: 6px; overflow: hidden;
   }
   .dock-ind {
-    position: absolute; top: 6px; bottom: 6px; left: 6px;
-    width: calc((100% - 12px) / 4);
+    position: absolute; top: 6px; bottom: 6px; left: 0;
     border-radius: 18px;
     background: var(--a12); border: 1px solid var(--a20);
-    transition: transform 0.26s var(--ease-ios);
-    pointer-events: none; z-index: 0;
+    transition: transform 0.36s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.36s cubic-bezier(0.34, 1.38, 0.64, 1);
+    pointer-events: none; z-index: 0; opacity: 0;
   }
   .bnav button {
     position: relative; z-index: 1; min-height: 50px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 0;
-    border-radius: 18px; transition: color 0.16s ease;
+    border-radius: 18px; transition: color 0.18s ease, transform 0.1s ease;
   }
-  .bnav button:active { transform: scale(0.95); }
+  .bnav button:active { transform: scale(0.94); }
   .bnav button.active { color: var(--ink); }
   .bnav-ico { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
   .nav-badge {
@@ -458,7 +410,8 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Stacked Modals — Zero Backdrop-Filter Animation = Locked 60 FPS on iPhone Safari */
+  /* Stacked Modals — Satin Blur (32px) Backdrop + Frosted Glass Sheets */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
   #modal-host {
     display: none; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   }
@@ -466,64 +419,62 @@
   .modal-layer {
     position: fixed; inset: 0;
     background-color: rgba(5, 5, 6, 0);
+    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
     display: flex; align-items: flex-end; justify-content: center;
-    transition: background-color 0.24s ease;
+    transition: background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1), backdrop-filter 0.28s ease, -webkit-backdrop-filter 0.28s ease;
+    will-change: background-color;
   }
-  .modal-layer.is-open { background-color: var(--scrim); }
+  .modal-layer.is-open {
+    background-color: var(--scrim);
+    -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px);
+  }
   .modal-layer.is-closing {
     background-color: rgba(5, 5, 6, 0);
+    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
     pointer-events: none;
   }
   .modal-layer.is-under {
     pointer-events: none;
-    background-color: rgba(5, 5, 6, 0.30);
+    background-color: rgba(5, 5, 6, 0.36);
+    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
   }
   .modal-sheet {
     position: relative; width: 100%; max-width: 480px; max-height: 90dvh;
-    background-color: var(--sheet-bg);
-    background-image: var(--glass-sheen);
-    border-top: var(--rim-strong);
-    border-radius: 24px 24px 0 0;
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 -10px 28px rgba(0, 0, 0, 0.42);
+    background: var(--frost-bg); border-top: var(--rim);
+    border-radius: var(--r24) var(--r24) 0 0;
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 -14px 40px rgba(0, 0, 0, 0.45);
     display: flex; flex-direction: column; overflow: hidden;
-    transform: translate3d(0, 100%, 0);
-    transition: transform 0.28s var(--ease-ios), opacity 0.22s ease;
+    transform: translate3d(0, 102%, 0);
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), filter 0.26s ease;
+    will-change: transform;
   }
-  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); opacity: 1; }
+  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); filter: brightness(1); }
   .modal-layer.is-closing .modal-sheet {
-    transform: translate3d(0, 100%, 0);
-    transition: transform 0.24s var(--ease-close);
+    transform: translate3d(0, 102%, 0);
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .modal-layer.is-under .modal-sheet {
-    transform: translate3d(0, -10px, 0) scale(0.96);
-    opacity: 0.78;
-  }
-  .modal-sheet.is-dragging { transition: none !important; will-change: transform; }
-  .sheet-handle-zone {
-    padding: 9px 0 3px; cursor: grab; flex-shrink: 0; touch-action: none;
+    transform: translate3d(0, -10px, 0) scale(0.95);
+    filter: brightness(0.72);
   }
   .sheet-handle {
-    width: 42px; height: 4px; border-radius: var(--pill);
-    background: var(--e2); margin: 0 auto;
-    transition: background-color 0.14s ease;
+    width: 40px; height: 4px; border-radius: var(--pill);
+    background: var(--e2); margin: 9px auto 0; flex-shrink: 0;
   }
-  .modal-sheet.is-dragging .sheet-handle { background: var(--ink); }
   .modal-head {
-    padding: 8px 16px 13px; border-bottom: var(--rim);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    flex-shrink: 0; touch-action: none;
+    padding: 12px 16px 14px; border-bottom: var(--rim);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
   }
   .modal-head h3 { margin: 0; font-size: 16.5px; font-weight: 900; letter-spacing: -0.015em; }
   .icon-btn {
     width: 38px; height: 38px; border-radius: var(--pill); background: var(--e1);
     border: var(--rim); color: var(--text); flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: transform 0.10s ease;
+    transition: transform 0.1s ease;
   }
-  .icon-btn:active { transform: scale(0.90); }
+  .icon-btn:active { transform: scale(0.92); }
   .modal-body {
     padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1;
-    touch-action: pan-y;
   }
   .modal-foot {
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
@@ -532,7 +483,8 @@
 
   /* Animated SVG Payment Checkmark (.done) */
   @keyframes donePop {
-    0% { transform: scale(0.75); opacity: 0; }
+    0% { transform: scale(0.6); opacity: 0; }
+    65% { transform: scale(1.08); opacity: 1; }
     100% { transform: scale(1); opacity: 1; }
   }
   @keyframes doneDraw {
@@ -547,12 +499,13 @@
     width: 60px; height: 60px; border-radius: var(--pill);
     background: var(--a12); border: 1.5px solid var(--ink);
     color: var(--ink); display: flex; align-items: center; justify-content: center;
-    animation: donePop 0.26s var(--ease-ios) forwards;
+    box-shadow: 0 0 24px var(--a20);
+    animation: donePop 0.42s cubic-bezier(0.34, 1.5, 0.64, 1) forwards;
     margin-bottom: 10px;
   }
   .done-svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  .done-path { stroke-dasharray: 48; stroke-dashoffset: 48; animation: doneDraw 0.36s 0.12s ease-out forwards; }
-  .done-amt { font-size: 25px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+  .done-path { stroke-dasharray: 48; stroke-dashoffset: 48; animation: doneDraw 0.45s 0.18s ease-out forwards; }
+  .done-amt { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
   .done-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
   /* Banners & QR */
@@ -566,7 +519,7 @@
   .qr-wrap {
     background: #FFFFFF; padding: 14px; border-radius: var(--r16);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    margin: 10px auto; max-width: 220px; transition: opacity 0.14s ease;
+    margin: 10px auto; max-width: 220px; transition: opacity 0.15s ease;
   }
   .qr-wrap.locked { opacity: 0.2; filter: grayscale(1); pointer-events: none; }
   .qr-wrap img, .card-img { display: block; max-width: 100%; height: auto; border-radius: var(--r12); }
@@ -575,12 +528,7 @@
     border-radius: var(--r16); padding: 12px; margin-bottom: 12px; text-align: center;
   }
 
-  /* Custom On-Screen PIN Pad with Wrong-PIN Shake */
-  @keyframes pinShake {
-    0%, 100% { transform: translate3d(0, 0, 0); }
-    20%, 60% { transform: translate3d(-8px, 0, 0); }
-    40%, 80% { transform: translate3d(8px, 0, 0); }
-  }
+  /* Custom On-Screen PIN Pad (Obsidian & Volt) */
   .pin-lock-ico {
     width: 52px; height: 52px; border-radius: var(--pill);
     background: var(--a12); border: 1px solid var(--a20); color: var(--ink);
@@ -588,22 +536,21 @@
     margin-bottom: 10px;
   }
   .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 18px 0 22px; }
-  .pin-dots.is-shake { animation: pinShake 0.34s ease; }
   .pin-dot {
     width: 14px; height: 14px; border-radius: 50%;
     border: 2px solid var(--muted); background: transparent;
-    transition: background-color 0.10s ease, border-color 0.10s ease;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
   }
   .pin-dot.filled {
     background: var(--accent); border-color: var(--ink);
+    box-shadow: 0 0 12px var(--a20);
   }
   .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 276px; margin: 0 auto; }
   .pin-key {
     height: 56px; border-radius: var(--r16); background: var(--e1); border: var(--rim);
-    font-size: 20px; font-weight: 800; color: var(--text);
-    transition: transform 0.08s ease, background-color 0.08s ease;
+    font-size: 20px; font-weight: 800; color: var(--text); transition: transform 0.08s ease, background 0.12s ease;
   }
-  .pin-key:active { background: var(--e2); border-color: var(--ink); transform: scale(0.94); }
+  .pin-key:active { background: var(--e2); transform: scale(0.95); }
 
   /* 6-Month Chart */
   .chart-bars {
@@ -614,29 +561,19 @@
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     height: 100%; gap: 5px; cursor: pointer;
   }
-  .bar-col:active { transform: scale(0.95); }
   .bar-val { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
   .bar-fill {
     width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px;
-    background: linear-gradient(180deg, var(--accent) 0%, rgba(199, 255, 46, 0.72) 100%);
-    min-height: 3px; border: 1px solid var(--a20);
-  }
-  [data-theme="light"] .bar-fill {
-    background: linear-gradient(180deg, #9ACD00 0%, #C7FF2E 100%);
+    background: var(--accent); min-height: 3px;
+    border: 1px solid var(--a20);
   }
   .bar-fill.zero { background: var(--e1); border-color: transparent; min-height: 4px; }
   .bar-col.sel .bar-fill { box-shadow: 0 0 0 2px var(--text); }
   .bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
 
   .stat-tile {
-    position: relative; overflow: hidden;
     background: var(--card); border: var(--rim);
     border-radius: var(--r16); padding: 12px;
-  }
-  .stat-tile.kpi-accent::before {
-    content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 2px;
-    border-radius: var(--pill); background: linear-gradient(90deg, transparent, var(--ink), transparent);
-    opacity: 0.65;
   }
   .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
   .stat-val { font-size: 18px; font-weight: 900; margin-top: 4px; letter-spacing: -0.02em; }
@@ -646,50 +583,27 @@
     color: var(--muted); user-select: none; cursor: pointer;
   }
 
-  /* Crisp Smoked-Glass Toast Host (zero backdrop-filter pop, strictly pointer-events:none) */
-  @keyframes toastIn {
-    from { opacity: 0; transform: translate3d(0, -10px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-  @keyframes toastOut {
-    from { opacity: 1; transform: translate3d(0, 0, 0); }
-    to { opacity: 0; transform: translate3d(0, -8px, 0); }
-  }
+  /* Frosted Toast Host — strictly pointer-events:none so it NEVER blocks taps */
   #toast-host {
     position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%;
     transform: translateX(-50%); z-index: 99999; width: calc(100% - 28px); max-width: 440px;
     pointer-events: none;
   }
   .toast {
-    background: var(--toast-bg); color: var(--text); border: 1px solid var(--a20);
+    background: var(--frost-bg); color: var(--text); border: 1px solid var(--a20);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
     padding: 11px 14px; border-radius: var(--r16); font-size: 13px; font-weight: 800;
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 8px 22px rgba(0, 0, 0, 0.36);
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 12px 30px rgba(0,0,0,0.42);
     text-align: center; pointer-events: auto;
-    display: flex; align-items: center; justify-content: center; gap: 9px;
-    animation: toastIn 0.20s var(--ease-ios) both;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    animation: fadeIn 0.16s ease-out;
   }
-  .toast.is-out { animation: toastOut 0.16s ease forwards; }
-  .toast-dot {
-    width: 7px; height: 7px; border-radius: var(--pill); flex-shrink: 0;
-    background: var(--ink);
-  }
-  .toast.warn .toast-dot { background: var(--warn); }
-  .toast.danger .toast-dot { background: var(--bad); }
   .toast-undo {
     background: var(--accent); color: var(--on-accent); padding: 5px 11px;
     border-radius: var(--r8); font-size: 11.5px; font-weight: 900; pointer-events: auto;
   }
-  .toast-undo:active { transform: scale(0.94); }
   .toast.warn { border-color: rgba(245,158,11,0.55); color: var(--warn-text); }
   .toast.danger { border-color: rgba(239,68,68,0.55); color: var(--danger-text); }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
 </style>
 </head>
 <body>
@@ -1109,46 +1023,36 @@
     toastTimer: null,
     undoFn: null,
     prevSegIdx: {},
-    dockBuilt: false,
-    lastViewKey: '',
-    pinShake: false,
-    toastExitTimer: null
+    dockBuilt: false
   };
-
-  function getInitials(name) {
-    var parts = String(name || 'GM').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return 'GM';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
 
   function syncSegIndicator(segEl, animate) {
     if (!segEl) return;
     var ind = segEl.querySelector('.seg-ind');
-    var btns = segEl.querySelectorAll('button');
-    var cnt = btns.length;
-    if (!ind || !cnt) return;
-    var activeIdx = 0;
-    for (var i = 0; i < cnt; i++) {
-      if (btns[i].classList.contains('active')) { activeIdx = i; break; }
-    }
+    var btns = Array.prototype.slice.call(segEl.querySelectorAll('button'));
+    var activeIdx = -1;
+    btns.forEach(function(b, i) { if (b.classList.contains('active')) activeIdx = i; });
+    if (!ind || activeIdx < 0) return;
+    var activeBtn = btns[activeIdx];
     var key = segEl.dataset.segKey;
     var prevIdx = key != null && ui.prevSegIdx[key] != null ? ui.prevSegIdx[key] : null;
-    ind.style.width = 'calc((100% - 8px) / ' + cnt + ')';
 
-    if (animate === 'from-prev' && prevIdx !== null && prevIdx !== activeIdx && prevIdx < cnt) {
+    if (animate === 'from-prev' && prevIdx !== null && prevIdx !== activeIdx && btns[prevIdx]) {
+      var prevBtn = btns[prevIdx];
       ind.style.transition = 'none';
-      ind.style.transform = 'translate3d(' + (prevIdx * 100) + '%, 0, 0)';
-      requestAnimationFrame(function() {
-        ind.style.transition = '';
-        ind.style.transform = 'translate3d(' + (activeIdx * 100) + '%, 0, 0)';
-      });
-    } else if (animate === false) {
-      ind.style.transition = 'none';
-      ind.style.transform = 'translate3d(' + (activeIdx * 100) + '%, 0, 0)';
-      requestAnimationFrame(function() { ind.style.transition = ''; });
+      ind.style.opacity = '1';
+      ind.style.width = prevBtn.offsetWidth + 'px';
+      ind.style.transform = 'translate3d(' + prevBtn.offsetLeft + 'px, 0, 0)';
+      void ind.offsetWidth;
+      ind.style.transition = '';
+      ind.style.width = activeBtn.offsetWidth + 'px';
+      ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
     } else {
-      ind.style.transform = 'translate3d(' + (activeIdx * 100) + '%, 0, 0)';
+      if (animate === false) ind.style.transition = 'none';
+      ind.style.opacity = '1';
+      ind.style.width = activeBtn.offsetWidth + 'px';
+      ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
+      if (animate === false) { void ind.offsetWidth; ind.style.transition = ''; }
     }
     if (key != null) ui.prevSegIdx[key] = activeIdx;
   }
@@ -1170,61 +1074,15 @@
     var host = document.getElementById('toast-host');
     if (!host) return;
     clearTimeout(ui.toastTimer);
-    clearTimeout(ui.toastExitTimer);
     ui.undoFn = typeof undoFn === 'function' ? undoFn : null;
-    host.innerHTML = '<div class="toast ' + (kind || '') + '"><span class="toast-dot" aria-hidden="true"></span><span>' + esc(msg) + '</span>' +
+    host.innerHTML = '<div class="toast ' + (kind || '') + '"><span>' + esc(msg) + '</span>' +
       (ui.undoFn ? '<button class="toast-undo" data-action="toast-undo">UNDO</button>' : '') +
     '</div>';
-    var dur = ui.undoFn ? 4200 : 2500;
-    ui.toastTimer = setTimeout(function() {
-      var el = host.querySelector('.toast');
-      if (el) el.classList.add('is-out');
-      ui.toastExitTimer = setTimeout(function() { host.innerHTML = ''; ui.undoFn = null; }, 210);
-    }, dur);
+    ui.toastTimer = setTimeout(function() { host.innerHTML = ''; ui.undoFn = null; }, ui.undoFn ? 4200 : 2600);
   }
 
   var modalStack = [];
-  var MODAL_CLOSE_MS = 260;
-
-  function attachSheetDrag(layer) {
-    var sheet = layer.querySelector('.modal-sheet');
-    if (!sheet) return;
-    var startY = 0, startT = 0, dy = 0, dragging = false;
-
-    sheet.addEventListener('touchstart', function(ev) {
-      if (ev.touches.length !== 1 || !layer.classList.contains('is-top')) return;
-      var inGrabZone = ev.target.closest('.sheet-handle-zone, .modal-head');
-      if (!inGrabZone || ev.target.closest('button, input, select, textarea, a')) return;
-      startY = ev.touches[0].clientY;
-      startT = Date.now();
-      dy = 0;
-      dragging = true;
-      sheet.classList.add('is-dragging');
-    }, { passive: true });
-
-    sheet.addEventListener('touchmove', function(ev) {
-      if (!dragging) return;
-      var curY = ev.touches[0].clientY;
-      var rawDy = curY - startY;
-      dy = rawDy > 0 ? rawDy : (rawDy * 0.16);
-      sheet.style.transform = 'translate3d(0, ' + Math.round(dy) + 'px, 0)';
-    }, { passive: true });
-
-    function finishDrag() {
-      if (!dragging) return;
-      dragging = false;
-      sheet.classList.remove('is-dragging');
-      var elapsed = Math.max(1, Date.now() - startT);
-      var velocity = dy / elapsed;
-      if (dy > 80 || (dy > 28 && velocity > 0.50)) {
-        popModal(true, true);
-      } else {
-        sheet.style.transform = '';
-      }
-    }
-    sheet.addEventListener('touchend', finishDrag, { passive: true });
-    sheet.addEventListener('touchcancel', finishDrag, { passive: true });
-  }
+  var MODAL_CLOSE_MS = 320;
 
   function getActiveModals() {
     return modalStack.filter(function(item) { return !item.closing; });
@@ -1251,11 +1109,11 @@
     if (!sheet) return;
     var prevBody = sheet.querySelector('.modal-body');
     var prevScroll = prevBody ? prevBody.scrollTop : 0;
-    sheet.innerHTML = '<div class="sheet-handle-zone"><div class="sheet-handle"></div></div>' + item.buildHtml();
+    sheet.innerHTML = '<div class="sheet-handle"></div>' + item.buildHtml();
     var nextBody = sheet.querySelector('.modal-body');
     if (nextBody && prevScroll) nextBody.scrollTop = prevScroll;
     if (typeof item.onMount === 'function') item.onMount();
-    syncAllSegs(sheet, false);
+    requestAnimationFrame(function() { syncAllSegs(sheet, false); });
   }
 
   function pushModal(opts) {
@@ -1276,8 +1134,7 @@
     var layer = document.createElement('div');
     layer.className = 'modal-layer';
     layer.setAttribute('data-action', 'backdrop-close');
-    layer.innerHTML = '<div class="modal-sheet"><div class="sheet-handle-zone"><div class="sheet-handle"></div></div>' + cfg.buildHtml() + '</div>';
-    attachSheetDrag(layer);
+    layer.innerHTML = '<div class="modal-sheet"><div class="sheet-handle"></div>' + cfg.buildHtml() + '</div>';
 
     var item = {
       key: cfg.key || ('modal-' + Date.now()),
@@ -1294,7 +1151,7 @@
     document.body.style.overflow = 'hidden';
 
     if (typeof item.onMount === 'function') item.onMount();
-    syncAllSegs(layer, false);
+    requestAnimationFrame(function() { syncAllSegs(layer, false); });
 
     syncModalStackClasses();
     requestAnimationFrame(function() {
@@ -1334,7 +1191,7 @@
     }
   }
 
-  function popModal(refreshRevealed, fromDrag) {
+  function popModal(refreshRevealed) {
     var active = getActiveModals();
     var top = active.length ? active[active.length - 1] : null;
     if (!top) return;
@@ -1358,18 +1215,12 @@
       sheet.addEventListener('transitionend', onEnd);
     }
 
-    var startClose = function() {
+    requestAnimationFrame(function() {
       top.el.classList.remove('is-open', 'is-top', 'is-under');
       top.el.classList.add('is-closing');
-      if (sheet) sheet.style.transform = '';
-    };
-    if (fromDrag) {
-      requestAnimationFrame(startClose);
-    } else {
-      requestAnimationFrame(startClose);
-    }
+    });
 
-    setTimeout(function() { finalizeRemovedModal(top); }, MODAL_CLOSE_MS + 40);
+    setTimeout(function() { finalizeRemovedModal(top); }, MODAL_CLOSE_MS + 60);
   }
 
   function closeAllModals() {
@@ -1712,15 +1563,19 @@
       badge.textContent = String(unsent);
       badge.style.display = unsent > 0 ? 'inline-flex' : 'none';
     }
-    var tabIdx = 0;
-    bnav.querySelectorAll('button[data-tab]').forEach(function(b, idx) {
+    var activeBtn = null;
+    bnav.querySelectorAll('button[data-tab]').forEach(function(b) {
       var isAct = b.dataset.tab === ui.tab;
       b.classList.toggle('active', isAct);
-      if (isAct) tabIdx = idx;
+      if (isAct) activeBtn = b;
     });
     var ind = bnav.querySelector('.dock-ind');
-    if (ind) {
-      ind.style.transform = 'translate3d(' + (tabIdx * 100) + '%, 0, 0)';
+    if (ind && activeBtn) {
+      requestAnimationFrame(function() {
+        ind.style.opacity = '1';
+        ind.style.width = activeBtn.offsetWidth + 'px';
+        ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
+      });
     }
   }
 
@@ -1753,20 +1608,12 @@
         '</div>';
 
       var main = document.getElementById('main');
-      var viewKey = ui.tab + ':' + (ui.tab === 'engage' ? ui.engageSub : ui.tab === 'owner' ? ((ui.role || 'locked') + ':' + ui.ownerSub) : '');
-      var viewChanged = viewKey !== ui.lastViewKey;
-      ui.lastViewKey = viewKey;
-
       if (ui.tab === 'desk') main.innerHTML = renderDesk();
       else if (ui.tab === 'members') main.innerHTML = renderMembers();
       else if (ui.tab === 'engage') main.innerHTML = renderEngage();
       else main.innerHTML = renderOwner();
 
-      if (viewChanged) {
-        main.classList.remove('view-fade');
-        requestAnimationFrame(function() { main.classList.add('view-fade'); });
-      }
-      syncAllSegs(main, 'from-prev');
+      requestAnimationFrame(function() { syncAllSegs(main, 'from-prev'); });
 
       var unsent = getPriorityAlerts().filter(function(a) { return !isSentToday('rem:' + a.member.id + ':' + a.primaryKind); }).length;
       updateBottomDock(unsent);
@@ -1794,19 +1641,11 @@
     } else {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
     }
-    var avCls = m.archived ? 'st-archived'
-      : st.code === 'expired' ? 'st-expired'
-      : st.code === 'frozen' ? 'st-frozen'
-      : (m.balanceDue > 0 || st.code === 'expiring') ? 'st-warn'
-      : 'st-active';
     return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(m.id) + '">' +
       '<div class="rich-top">' +
-        '<div class="rich-id-row">' +
-          '<span class="avatar-dot ' + avCls + '" aria-hidden="true">' + esc(getInitials(m.name)) + '</span>' +
-          '<div style="min-width:0;flex:1;">' +
-            '<div class="rich-title">' + esc(m.name) + '</div>' +
-            '<div class="rich-meta">' + esc(m.id) + ' · ' + esc(planLabel(m.planKey)) + ' · <span class="nowrap-date">Valid till ' + fmtDate(m.expiryDate) + '</span></div>' +
-          '</div>' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div class="rich-title">' + esc(m.name) + '</div>' +
+          '<div class="rich-meta">' + esc(m.id) + ' · ' + esc(planLabel(m.planKey)) + ' · <span class="nowrap-date">Valid till ' + fmtDate(m.expiryDate) + '</span></div>' +
         '</div>' +
         '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
       '</div>' +
@@ -1861,9 +1700,9 @@
     '<div class="card" style="padding:12px 14px;">' +
       '<div class="section-head" style="margin:0 0 8px;"><span>Today\'s Check-Ins (IST)</span><span>Tap to inspect</span></div>' +
       '<div class="grid-3">' +
-        '<button class="shift-tile" data-action="open-shift" data-shift="morning"><span class="shift-num">' + mCnt + '</span><span class="shift-lbl">Morning</span></button>' +
-        '<button class="shift-tile" data-action="open-shift" data-shift="evening"><span class="shift-num">' + eCnt + '</span><span class="shift-lbl">Evening</span></button>' +
-        '<button class="shift-tile primary" data-action="open-shift" data-shift="all"><span class="shift-num">' + cis.length + '</span><span class="shift-lbl">Total</span></button>' +
+        '<button class="btn btn-secondary btn-sm" data-action="open-shift" data-shift="morning">Morning ' + mCnt + '</button>' +
+        '<button class="btn btn-secondary btn-sm" data-action="open-shift" data-shift="evening">Evening ' + eCnt + '</button>' +
+        '<button class="btn btn-primary btn-sm" data-action="open-shift" data-shift="all">Total ' + cis.length + '</button>' +
       '</div>' +
     '</div>' +
     '<div class="h-scroll-wrap"><div class="h-scroll">' +
@@ -2020,7 +1859,7 @@
       '<div class="pin-lock-ico">' + ico('lock', 24) + '</div>' +
       '<h2 style="margin:0;font-size:18px;font-weight:900;">Gymly Security PIN</h2>' +
       '<div class="sub-txt" style="margin-top:4px;">' + (state.meta.isDemo ? 'Demo PINs: Owner <b>1234</b> · Staff <b>0000</b>' : 'Enter Owner or Staff 4-digit PIN') + '</div>' +
-      '<div class="pin-dots' + (ui.pinShake ? ' is-shake' : '') + '">' + dots + '</div>' +
+      '<div class="pin-dots">' + dots + '</div>' +
       '<div class="pin-grid">' +
         keys.map(function(k) { return '<button class="pin-key" data-action="pin-key" data-val="' + k + '">' + k + '</button>'; }).join('') +
       '</div>' +
@@ -2092,9 +1931,9 @@
 
       return seg +
         '<div class="grid-3" style="margin-bottom:10px;">' +
-          '<div class="stat-tile kpi-accent"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
+          '<div class="stat-tile"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
           '<div class="stat-tile"><div class="stat-lbl">Expenses</div><div class="stat-val" style="font-size:16px;">' + fmtINR(exp) + '</div></div>' +
-          '<div class="stat-tile kpi-accent"><div class="stat-lbl">Net Profit</div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--ink)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></div>' +
+          '<div class="stat-tile"><div class="stat-lbl">Net Profit</div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--ink)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></div>' +
         '</div>' +
         '<div class="card" style="padding:10px 14px;font-size:12px;">' +
           '<div class="row-between"><span class="sub-txt">UPI: <b>' + fmtINR(upiT) + '</b></span><span class="sub-txt">Cash: <b>' + fmtINR(cashT) + '</b></span><span class="sub-txt">Card: <b>' + fmtINR(cardT) + '</b></span></div>' +
@@ -2112,7 +1951,7 @@
               '</div>';
             }).join('') +
           '</div>' +
-          (sel ? '<div class="banner ok panel-reveal" style="margin-top:12px;margin-bottom:0;">' + sel.label + ' (' + sel.ym + ') · Rev ' + fmtINR(sel.rev) + ' · Exp ' + fmtINR(sel.exp) + ' · Net ' + fmtINR(sel.net) + '</div>' : '') +
+          (sel ? '<div class="banner ok" style="margin-top:12px;margin-bottom:0;">' + sel.label + ' (' + sel.ym + ') · Rev ' + fmtINR(sel.rev) + ' · Exp ' + fmtINR(sel.exp) + ' · Net ' + fmtINR(sel.net) + '</div>' : '') +
         '</div>' +
         '<div class="section-head"><span>Chronological Ledger</span><span>' + txs.length + '</span></div>' +
         (txs.length ? txs.map(function(t) {
@@ -2267,7 +2106,6 @@
     if (!panel) return;
     panel.style.display = ui.collectQROpen ? 'block' : 'none';
     if (!ui.collectQROpen) return;
-    panel.classList.add('panel-reveal');
 
     if (!validQR) {
       panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(maxDue) + ' to generate QR.</div>';
@@ -2342,7 +2180,6 @@
     if (!panel) return;
     panel.style.display = ui.renewQROpen ? 'block' : 'none';
     if (!ui.renewQROpen) return;
-    panel.classList.add('panel-reveal');
 
     if (!validQR) {
       panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(maxPay || 99999) + ' to generate QR.</div>';
@@ -2768,11 +2605,7 @@
     if (act === 'open-archive-confirm') { openArchiveConfirmModal(id); return; }
     if (act === 'toggle-visits') {
       var vb = document.getElementById('visit-history-box');
-      if (vb) {
-        var opening = vb.style.display === 'none';
-        vb.style.display = opening ? 'block' : 'none';
-        if (opening) { vb.classList.add('panel-reveal'); }
-      }
+      if (vb) vb.style.display = vb.style.display === 'none' ? 'block' : 'none';
       return;
     }
 
@@ -3257,12 +3090,7 @@
         var h = hashPin(ui.pinBuf, state.meta.salt);
         if (h === state.meta.ownerPinHash) { ui.role = 'owner'; ui.pinBuf = ''; showToast('Owner Mode unlocked'); }
         else if (h === state.meta.staffPinHash) { ui.role = 'staff'; ui.pinBuf = ''; showToast('Staff Mode unlocked'); }
-        else {
-          ui.pinBuf = '';
-          ui.pinShake = true;
-          showToast('Incorrect PIN', 'danger');
-          setTimeout(function() { ui.pinShake = false; }, 450);
-        }
+        else { ui.pinBuf = ''; showToast('Incorrect PIN', 'danger'); }
       }
       render();
       return;
@@ -3500,7 +3328,18 @@
     }
   });
 
-
+  window.addEventListener('resize', function() {
+    syncAllSegs(document, false);
+    var bnav = document.getElementById('bnav');
+    if (bnav) {
+      var actBtn = bnav.querySelector('button.active');
+      var ind = bnav.querySelector('.dock-ind');
+      if (actBtn && ind) {
+        ind.style.width = actBtn.offsetWidth + 'px';
+        ind.style.transform = 'translate3d(' + actBtn.offsetLeft + 'px, 0, 0)';
+      }
+    }
+  });
 
   /* ---------- 19. BOOT ---------- */
   render();
