@@ -184,13 +184,27 @@
   }
   .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
   .header-add-btn {
-    width: 38px; height: 38px; border-radius: var(--pill);
-    background: var(--accent); color: var(--on-accent);
-    box-shadow: 0 0 16px var(--a20);
+    width: 40px; height: 38px; border-radius: var(--pill);
+    background: linear-gradient(145deg, rgba(199, 255, 46, 0.24), rgba(199, 255, 46, 0.08));
+    color: var(--ink);
+    border: 1px solid rgba(199, 255, 46, 0.42);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -4px 10px rgba(199, 255, 46, 0.12), 0 0 16px var(--a12);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
     display: inline-flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: transform 0.12s ease, opacity 0.12s ease;
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
   }
-  .header-add-btn:active { transform: scale(0.92); opacity: 0.9; }
+  [data-theme="light"] .header-add-btn {
+    background: linear-gradient(145deg, rgba(199, 255, 46, 0.55), rgba(199, 255, 46, 0.22));
+    color: var(--ink);
+    border-color: rgba(70, 96, 0, 0.34);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(70, 96, 0, 0.14);
+  }
+  .header-add-btn:active {
+    transform: scale(0.91);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 0 22px var(--a20);
+  }
   .role-pill {
     height: 38px; padding: 0 12px; border-radius: var(--pill); font-size: 11.5px; font-weight: 800;
     background: var(--e1); color: var(--mist); border: var(--rim);
@@ -202,7 +216,15 @@
   .role-pill.owner { background: var(--a12); color: var(--ink); border-color: var(--a20); }
   .role-pill.staff { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.35); }
 
+  @keyframes viewSlideIn {
+    0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.992); filter: blur(4px); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+  }
   .main { padding: 14px 16px; flex: 1; }
+  .main.view-enter {
+    animation: viewSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
 
   /* Cards — Flat Matte #141416 with 1px Hairline Rim (60 FPS budget Android scrolling) */
   .card {
@@ -364,7 +386,7 @@
     position: absolute; top: 4px; bottom: 4px; left: 0;
     border-radius: 9px; background: var(--accent);
     box-shadow: 0 2px 10px var(--a20);
-    transition: transform 0.34s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.38, 0.64, 1);
+    transition: transform 0.38s cubic-bezier(0.32, 1.28, 0.58, 1), width 0.38s cubic-bezier(0.32, 1.28, 0.58, 1);
     pointer-events: none; z-index: 0; opacity: 0;
   }
   .seg button {
@@ -391,7 +413,7 @@
     position: absolute; top: 6px; bottom: 6px; left: 0;
     border-radius: 18px;
     background: var(--a12); border: 1px solid var(--a20);
-    transition: transform 0.36s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.36s cubic-bezier(0.34, 1.38, 0.64, 1);
+    transition: transform 0.38s cubic-bezier(0.32, 1.28, 0.58, 1), width 0.38s cubic-bezier(0.32, 1.28, 0.58, 1);
     pointer-events: none; z-index: 0; opacity: 0;
   }
   .bnav button {
@@ -445,7 +467,7 @@
     box-shadow: inset 0 1px 0 var(--spec-top), 0 -14px 40px rgba(0, 0, 0, 0.45);
     display: flex; flex-direction: column; overflow: hidden;
     transform: translate3d(0, 102%, 0);
-    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), filter 0.26s ease;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.26s ease;
     will-change: transform;
   }
   .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); filter: brightness(1); }
@@ -1017,6 +1039,8 @@
     chartSel: null,
     collectQROpen: false,
     renewQROpen: false,
+    fastAddQROpen: false,
+    lastViewKey: '',
     freezeDays: 7,
     versionTaps: 0,
     versionTapTimer: null,
@@ -1231,6 +1255,7 @@
       document.body.style.overflow = '';
       ui.collectQROpen = false;
       ui.renewQROpen = false;
+      ui.fastAddQROpen = false;
       return;
     }
     snapshot.forEach(function(item) {
@@ -1244,6 +1269,7 @@
       snapshot.forEach(function(item) { finalizeRemovedModal(item); });
       ui.collectQROpen = false;
       ui.renewQROpen = false;
+      ui.fastAddQROpen = false;
     }, MODAL_CLOSE_MS + 20);
   }
 
@@ -1608,10 +1634,18 @@
         '</div>';
 
       var main = document.getElementById('main');
+      var viewKey = ui.tab + ':' + (ui.tab === 'engage' ? ui.engageSub : (ui.tab === 'owner' ? (ui.role ? ui.ownerSub : 'pin') : ''));
+      var viewChanged = ui.lastViewKey !== '' && ui.lastViewKey !== viewKey;
+      ui.lastViewKey = viewKey;
       if (ui.tab === 'desk') main.innerHTML = renderDesk();
       else if (ui.tab === 'members') main.innerHTML = renderMembers();
       else if (ui.tab === 'engage') main.innerHTML = renderEngage();
       else main.innerHTML = renderOwner();
+      if (viewChanged) {
+        main.classList.remove('view-enter');
+        void main.offsetWidth;
+        main.classList.add('view-enter');
+      }
 
       requestAnimationFrame(function() { syncAllSegs(main, 'from-prev'); });
 
@@ -1623,8 +1657,9 @@
   }
 
   /* ---------- 11. MEMBER CARD (FULL-CARD TAP OPENS PROFILE) ---------- */
-  function renderMemberCard(m, today) {
+  function renderMemberCard(m, today, opts) {
     today = today || getISTDate();
+    var hideActions = !!(opts && opts.hideActions);
     var st = getMemberStatus(m, today), primaryBtn = '';
     if (m.archived) {
       primaryBtn = ui.role === 'owner'
@@ -1651,7 +1686,7 @@
       '</div>' +
       '<div class="rich-actions">' +
         '<div>' + (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '<span class="sub-txt">' + esc(m.batch.toUpperCase()) + '</span>') + '</div>' +
-        '<div class="row">' + primaryBtn + '</div>' +
+        (hideActions ? '<span class="sub-txt" style="font-weight:700;">Tap for profile</span>' : ('<div class="row">' + primaryBtn + '</div>')) +
       '</div>' +
     '</div>';
   }
@@ -1674,7 +1709,7 @@
         '</div>' +
       '</div>';
     }
-    return hits.map(function(m) { return renderMemberCard(m); }).join('');
+    return hits.map(function(m) { return renderMemberCard(m, null, { hideActions: true }); }).join('');
   }
 
   function renderDesk() {
@@ -2445,10 +2480,54 @@
     });
   }
 
+  function updateFastAddQR() {
+    var modeEl = document.getElementById('fa-mode');
+    var amtEl = document.getElementById('fa-paid');
+    var planEl = document.getElementById('fa-plan');
+    if (!modeEl || !amtEl) return;
+    var mode = modeEl.value;
+    var planPrice = state.settings.prices[planEl ? planEl.value : 'monthly'] || 1500;
+    var qrAmt = Number(amtEl.value || 0);
+    var qrSec = document.getElementById('fa-qr-section');
+    var toggleBtn = document.getElementById('fa-qr-toggle');
+    var panel = document.getElementById('fa-qr-panel');
+    var showMode = mode === 'UPI';
+
+    if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
+    if (!showMode) return;
+
+    var validQR = qrAmt > 0 && qrAmt <= planPrice;
+    if (toggleBtn) {
+      toggleBtn.textContent = ui.fastAddQROpen
+        ? 'Hide UPI QR'
+        : ('Show UPI QR' + (validQR ? ' for ' + fmtINR(qrAmt) : ''));
+    }
+    if (!panel) return;
+    panel.style.display = ui.fastAddQROpen ? 'block' : 'none';
+    if (!ui.fastAddQROpen) return;
+
+    if (!validQR) {
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(planPrice) + ' to generate QR.</div>';
+      return;
+    }
+    var npciHtml = qrAmt > 2000
+      ? '<div class="banner warn" style="text-align:left;">NPCI &gt; \u20B92,000: Scan live at desk or copy UPI ID.</div>'
+      : '';
+    var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + qrAmt + '&cu=INR';
+    var dataURL = QRGen.toDataURL(upiURI, 6);
+    panel.innerHTML = npciHtml +
+      '<div class="qr-wrap" style="margin-top:4px;"><img src="' + dataURL + '" alt="Fast Add UPI QR" /></div>' +
+      '<div style="font-size:13px;font-weight:800;">Scan to pay ' + fmtINR(qrAmt) + '</div>' +
+      '<div class="sub-txt" style="margin-bottom:8px;">' + esc(state.settings.upiId) + '</div>' +
+      '<button class="btn btn-secondary btn-xs" data-action="fa-copy-upi">Copy UPI ID &amp; Amount</button>';
+  }
+
   function openFastAddModal() {
+    ui.fastAddQROpen = false;
     pushModal({
       key: 'fast-add',
       buildHtml: function() {
+        var initPrice = state.settings.prices.monthly || 1500;
         return '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" placeholder="e.g. Aarav Joshi" /></div>' +
@@ -2464,16 +2543,29 @@
               '<div class="field"><label>Plan</label><select id="fa-plan" class="select" data-change="fa-plan-change"><option value="monthly">Monthly (' + fmtINR(state.settings.prices.monthly) + ')</option><option value="quarterly">Quarterly (' + fmtINR(state.settings.prices.quarterly) + ')</option><option value="halfyearly">Half-Yearly (' + fmtINR(state.settings.prices.halfyearly) + ')</option><option value="annual">Yearly (' + fmtINR(state.settings.prices.annual) + ')</option></select></div>' +
               '<div class="field"><label>Batch</label><select id="fa-batch" class="select"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></div>' +
             '</div>' +
-            '<div class="grid-2">' +
-              '<div class="field"><label>Paid Now (\u20B9)</label><input id="fa-paid" class="input" type="number" inputmode="numeric" value="' + state.settings.prices.monthly + '" /></div>' +
-              '<div class="field"><label>Mode</label><select id="fa-mode" class="select"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option></select></div>' +
+            '<div class="field"><label>Paid Now (\u20B9)</label><input id="fa-paid" class="input" type="number" inputmode="numeric" value="' + initPrice + '" /></div>' +
+            '<div class="field"><label>Payment Mode</label>' +
+              '<input id="fa-mode" type="hidden" value="UPI" />' +
+              '<div class="seg" style="margin-bottom:0;">' +
+                '<button class="active" data-action="fa-set-mode" data-val="UPI">UPI</button>' +
+                '<button data-action="fa-set-mode" data-val="Cash">Cash</button>' +
+                '<button data-action="fa-set-mode" data-val="Card">Card</button>' +
+              '</div>' +
             '</div>' +
-            '<div class="field"><label>UTR / Ref (Optional)</label><input id="fa-ref" class="input" placeholder="Last 4 digits" /></div>' +
+            '<div id="fa-qr-section" style="margin-bottom:12px;">' +
+              '<button id="fa-qr-toggle" class="btn btn-secondary btn-sm btn-full" data-action="fa-toggle-qr">Show UPI QR for ' + fmtINR(initPrice) + '</button>' +
+              '<div id="fa-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
+            '</div>' +
+            '<div id="fa-ref-wrap" class="field"><label id="fa-ref-lbl">UPI UTR (Optional)</label><input id="fa-ref" class="input" placeholder="Last 4 digits" /></div>' +
             '<div id="fa-err" class="field-err"></div>' +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>';
       },
-      onMount: function() { validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true }); }
+      onMount: function() {
+        validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
+        updateFastAddQR();
+      },
+      onClose: function() { ui.fastAddQROpen = false; }
     });
   }
 
@@ -2906,6 +2998,31 @@
     if (act === 'send-raw-wa') { openWhatsApp(btn.dataset.phone, btn.dataset.msg); return; }
     if (act === 'share-raw-ios') { shareTextOrCopy('Gymly Receipt', btn.dataset.msg); return; }
 
+    // Fast Add Member — Mode Picker & Inline UPI QR
+    if (act === 'fa-set-mode') {
+      document.querySelectorAll('[data-action="fa-set-mode"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      syncSegIndicator(btn.closest('.seg'), true);
+      var fModeEl = document.getElementById('fa-mode');
+      if (fModeEl) fModeEl.value = val;
+      var fRefWrap = document.getElementById('fa-ref-wrap');
+      if (fRefWrap) fRefWrap.style.display = val === 'Cash' ? 'none' : 'block';
+      var fRefLbl = document.getElementById('fa-ref-lbl');
+      if (fRefLbl) fRefLbl.textContent = val === 'Card' ? 'Card Ref (Optional)' : 'UPI UTR (Optional)';
+      if (val !== 'UPI') ui.fastAddQROpen = false;
+      updateFastAddQR();
+      return;
+    }
+    if (act === 'fa-toggle-qr') {
+      ui.fastAddQROpen = !ui.fastAddQROpen;
+      updateFastAddQR();
+      return;
+    }
+    if (act === 'fa-copy-upi') {
+      var fAmt = (document.getElementById('fa-paid') || {}).value;
+      copyText('UPI ID: ' + state.settings.upiId + ' | Amount: \u20B9' + fAmt + ' (' + state.settings.gymName + ')', 'UPI ID + Amount copied');
+      return;
+    }
+
     // Fast Add Member (Strict Validation + Duplicate Guard)
     if (act === 'confirm-fast-add') {
       var name = document.getElementById('fa-name').value.trim();
@@ -2913,7 +3030,7 @@
       var phone = normalizePhone(document.getElementById('fa-phone').value);
       var pk = document.getElementById('fa-plan').value, batch = document.getElementById('fa-batch').value;
       var paidRaw = document.getElementById('fa-paid').value.trim();
-      var paid = Number(paidRaw), mode = document.getElementById('fa-mode').value, ref = document.getElementById('fa-ref').value.trim();
+      var paid = Number(paidRaw), mode = document.getElementById('fa-mode').value, ref = mode === 'Cash' ? '' : document.getElementById('fa-ref').value.trim();
       var price = state.settings.prices[pk] || 1500;
       var errEl = document.getElementById('fa-err');
 
@@ -3295,6 +3412,8 @@
       updateCollectQR();
     } else if (t.id === 'ren-amt' || t.id === 'ren-upi' || t.id === 'ren-cash') {
       updateRenewQR();
+    } else if (t.id === 'fa-paid') {
+      updateFastAddQR();
     } else if (t.id === 'fa-phone') {
       validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
     } else if (t.id === 'em-phone') {
@@ -3325,6 +3444,7 @@
       updateRenewRecalc(true);
     } else if (ch === 'fa-plan-change') {
       document.getElementById('fa-paid').value = state.settings.prices[e.target.value] || 1500;
+      updateFastAddQR();
     }
   });
 
