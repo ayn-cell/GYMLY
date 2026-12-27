@@ -267,21 +267,39 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Modals — Smooth iOS Sheet Transitions */
+  /* Modals — Stacked GPU-Accelerated iOS Sheet Transitions */
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes sheetUp { from { transform: translateY(28px); opacity: 0.92; } to { transform: translateY(0); opacity: 1; } }
-  #modal-host { display: none; }
-  #modal-host.open { display: block; }
-  .modal-backdrop {
-    position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.72);
-    display: flex; align-items: flex-end; justify-content: center;
-    animation: fadeIn 0.16s ease-out;
+  #modal-host {
+    display: none; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   }
+  #modal-host.open { display: block; pointer-events: auto; }
+  .modal-layer {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0;
+    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+    will-change: opacity;
+  }
+  .modal-layer.is-open { opacity: 1; }
+  .modal-layer.is-closing { opacity: 0; pointer-events: none; }
+  .modal-layer.is-under { pointer-events: none; background: rgba(0, 0, 0, 0.42); }
   .modal-sheet {
     width: 100%; max-width: 480px; max-height: 90dvh;
     background: var(--surface); border-top: 1px solid var(--border);
     border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden;
-    animation: sheetUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, 100%, 0);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    will-change: transform, opacity;
+  }
+  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); opacity: 1; }
+  .modal-layer.is-closing .modal-sheet {
+    transform: translate3d(0, 100%, 0);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
+  }
+  .modal-layer.is-under .modal-sheet {
+    transform: translate3d(0, -10px, 0) scale(0.95);
+    opacity: 0.72;
   }
   .sheet-handle {
     width: 38px; height: 4px; border-radius: 99px;
@@ -770,7 +788,7 @@
     undoFn: null
   };
 
-  /* ---------- 7. TOAST, MODAL & SHARE HELPERS ---------- */
+  /* ---------- 7. TOAST, STACKED MODAL ENGINE & SHARE HELPERS ---------- */
   function showToast(msg, kind, undoFn) {
     var host = document.getElementById('toast-host');
     if (!host) return;
@@ -781,19 +799,161 @@
     '</div>';
     ui.toastTimer = setTimeout(function() { host.innerHTML = ''; ui.undoFn = null; }, ui.undoFn ? 4200 : 2600);
   }
-  function openModal(html) {
+
+  var modalStack = [];
+  var MODAL_CLOSE_MS = 230;
+
+  function getActiveModals() {
+    return modalStack.filter(function(item) { return !item.closing; });
+  }
+
+  function getTopModal() {
+    var active = getActiveModals();
+    return active.length ? active[active.length - 1] : null;
+  }
+
+  function syncModalStackClasses() {
+    var active = getActiveModals();
+    active.forEach(function(item, idx) {
+      var isTop = idx === active.length - 1;
+      item.el.style.zIndex = String(80 + idx * 2);
+      item.el.classList.toggle('is-under', !isTop);
+      item.el.classList.toggle('is-top', isTop);
+    });
+  }
+
+  function refreshModalItem(item) {
+    if (!item || !item.el || typeof item.buildHtml !== 'function') return;
+    var sheet = item.el.querySelector('.modal-sheet');
+    if (!sheet) return;
+    var prevBody = sheet.querySelector('.modal-body');
+    var prevScroll = prevBody ? prevBody.scrollTop : 0;
+    sheet.innerHTML = '<div class="sheet-handle"></div>' + item.buildHtml();
+    var nextBody = sheet.querySelector('.modal-body');
+    if (nextBody && prevScroll) nextBody.scrollTop = prevScroll;
+    if (typeof item.onMount === 'function') item.onMount();
+  }
+
+  function pushModal(opts) {
+    var cfg = typeof opts === 'string'
+      ? { key: 'modal-' + Date.now(), buildHtml: function() { return opts; } }
+      : opts;
     var host = document.getElementById('modal-host');
-    host.innerHTML = '<div class="modal-backdrop" data-action="backdrop-close"><div class="modal-sheet"><div class="sheet-handle"></div>' + html + '</div></div>';
+    var top = getTopModal();
+
+    if (top && cfg.key && top.key === cfg.key) {
+      top.buildHtml = cfg.buildHtml;
+      top.onMount = cfg.onMount || null;
+      top.onClose = cfg.onClose || null;
+      refreshModalItem(top);
+      return;
+    }
+
+    var layer = document.createElement('div');
+    layer.className = 'modal-layer';
+    layer.setAttribute('data-action', 'backdrop-close');
+    layer.innerHTML = '<div class="modal-sheet"><div class="sheet-handle"></div>' + cfg.buildHtml() + '</div>';
+
+    var item = {
+      key: cfg.key || ('modal-' + Date.now()),
+      buildHtml: cfg.buildHtml,
+      onMount: cfg.onMount || null,
+      onClose: cfg.onClose || null,
+      el: layer,
+      closing: false
+    };
+
+    modalStack.push(item);
+    host.appendChild(layer);
     host.classList.add('open');
     document.body.style.overflow = 'hidden';
+
+    if (typeof item.onMount === 'function') item.onMount();
+
+    void layer.offsetWidth;
+    layer.classList.add('is-open');
+    syncModalStackClasses();
   }
-  function closeModal() {
+
+  function replaceTopModal(opts) {
+    var cfg = typeof opts === 'string'
+      ? { key: 'modal-' + Date.now(), buildHtml: function() { return opts; } }
+      : opts;
+    var top = getTopModal();
+    if (!top) { pushModal(cfg); return; }
+    if (typeof top.onClose === 'function') top.onClose();
+    top.key = cfg.key || top.key;
+    top.buildHtml = cfg.buildHtml;
+    top.onMount = cfg.onMount || null;
+    top.onClose = cfg.onClose || null;
+    refreshModalItem(top);
+    syncModalStackClasses();
+  }
+
+  function popModal(refreshRevealed) {
+    var active = getActiveModals();
+    var top = active.length ? active[active.length - 1] : null;
+    if (!top) return;
+
+    top.closing = true;
+    if (typeof top.onClose === 'function') top.onClose();
+    top.el.classList.remove('is-open', 'is-top', 'is-under');
+    top.el.classList.add('is-closing');
+
+    var revealed = active.length >= 2 ? active[active.length - 2] : null;
+    if (revealed) {
+      if (refreshRevealed !== false) refreshModalItem(revealed);
+      syncModalStackClasses();
+    }
+
+    setTimeout(function() {
+      if (top.el && top.el.parentNode) top.el.parentNode.removeChild(top.el);
+      var idx = modalStack.indexOf(top);
+      if (idx !== -1) modalStack.splice(idx, 1);
+      if (modalStack.length === 0) {
+        var host = document.getElementById('modal-host');
+        if (host) host.classList.remove('open');
+        document.body.style.overflow = '';
+      } else {
+        syncModalStackClasses();
+      }
+    }, MODAL_CLOSE_MS);
+  }
+
+  function closeAllModals() {
     var host = document.getElementById('modal-host');
-    host.classList.remove('open');
-    host.innerHTML = '';
-    document.body.style.overflow = '';
-    ui.collectQROpen = false;
+    var snapshot = modalStack.slice();
+    if (!snapshot.length) {
+      if (host) { host.classList.remove('open'); host.innerHTML = ''; }
+      document.body.style.overflow = '';
+      ui.collectQROpen = false;
+      return;
+    }
+    snapshot.forEach(function(item) {
+      if (item.closing) return;
+      item.closing = true;
+      if (typeof item.onClose === 'function') item.onClose();
+      item.el.classList.remove('is-open', 'is-top', 'is-under');
+      item.el.classList.add('is-closing');
+    });
+    setTimeout(function() {
+      snapshot.forEach(function(item) {
+        if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+        var idx = modalStack.indexOf(item);
+        if (idx !== -1) modalStack.splice(idx, 1);
+      });
+      if (modalStack.length === 0 && host) {
+        host.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      ui.collectQROpen = false;
+    }, MODAL_CLOSE_MS);
   }
+
+  function openModal(html, key) {
+    pushModal({ key: key || ('modal-' + Date.now()), buildHtml: function() { return html; } });
+  }
+  function closeModal() { popModal(true); }
 
   function copyText(text, okMsg) {
     try {
@@ -1465,9 +1625,9 @@
     '<div class="version-footer" data-action="tap-version">Gymly v1.0 · Local Gym OS</div>';
   }
 
-  /* ---------- 16. MODALS ---------- */
-  function openMemberModal(id) {
-    var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
+  /* ---------- 16. MODALS (STACK-AWARE) ---------- */
+  function buildMemberModalHTML(id) {
+    var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return '';
     var st = getMemberStatus(m), isOwner = ui.role === 'owner', vCnt = (m.visits || []).length;
     var txs = state.ledger.filter(function(t) { return t.memberId === m.id; }).reverse();
     var checkBtn = st.code === 'frozen'
@@ -1476,8 +1636,7 @@
       ? '<button class="btn btn-danger" data-action="override-checkin" data-id="' + esc(m.id) + '">&#x26A0; Override Check-In</button>'
       : '<button class="btn btn-primary" data-action="quick-checkin" data-id="' + esc(m.id) + '">&#x2713; Check In</button>';
 
-    openModal(
-      '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + esc(formatPhone91(m.phone)) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+    return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + esc(formatPhone91(m.phone)) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
       '<div class="modal-body">' +
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
           '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
@@ -1512,8 +1671,15 @@
         (txs.length ? txs.map(function(t) {
           return '<div class="rich-card"><div class="row-between"><b>' + esc(t.receiptNo) + '</b><b style="color:var(--accent);">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
         }).join('') : '<div class="sub-txt">No paid receipts recorded yet.</div>') +
-      '</div>'
-    );
+      '</div>';
+  }
+
+  function openMemberModal(id) {
+    var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
+    pushModal({
+      key: 'member:' + id,
+      buildHtml: function() { return buildMemberModalHTML(id); }
+    });
   }
 
   function updateCollectQR() {
@@ -1560,84 +1726,97 @@
   function openCollectModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m || !(m.balanceDue > 0)) return;
     ui.collectQROpen = false;
-    openModal(
-      '<div class="modal-head"><div><h3>Collect Balance Due</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + ' (unchanged)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-      '<div class="modal-body">' +
-        '<div class="banner warn">Balance collection only — plan expiry date will NOT be extended.</div>' +
-        '<div class="field"><label>Amount Received (\u20B9) · Max ' + fmtINR(m.balanceDue) + '</label><input id="col-amt" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" data-max="' + m.balanceDue + '" /><div id="col-err" class="field-err"></div></div>' +
-        '<div class="field"><label>Payment Mode</label>' +
-          '<input id="col-mode" type="hidden" value="UPI" />' +
-          '<div class="seg" style="margin-bottom:0;">' +
-            '<button class="active" data-action="col-set-mode" data-val="UPI">UPI</button>' +
-            '<button data-action="col-set-mode" data-val="Cash">Cash</button>' +
-            '<button data-action="col-set-mode" data-val="Card">Card</button>' +
-            '<button data-action="col-set-mode" data-val="Split">Split</button>' +
+    pushModal({
+      key: 'collect:' + id,
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Collect Balance Due</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + ' (unchanged)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="banner warn">Balance collection only — plan expiry date will NOT be extended.</div>' +
+            '<div class="field"><label>Amount Received (\u20B9) · Max ' + fmtINR(m.balanceDue) + '</label><input id="col-amt" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" data-max="' + m.balanceDue + '" /><div id="col-err" class="field-err"></div></div>' +
+            '<div class="field"><label>Payment Mode</label>' +
+              '<input id="col-mode" type="hidden" value="UPI" />' +
+              '<div class="seg" style="margin-bottom:0;">' +
+                '<button class="active" data-action="col-set-mode" data-val="UPI">UPI</button>' +
+                '<button data-action="col-set-mode" data-val="Cash">Cash</button>' +
+                '<button data-action="col-set-mode" data-val="Card">Card</button>' +
+                '<button data-action="col-set-mode" data-val="Split">Split</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="col-split-box" style="display:none;" class="grid-2"><div class="field"><label>Cash (\u20B9)</label><input id="col-cash" class="input" type="number" inputmode="numeric" value="0" /></div><div class="field"><label>UPI (\u20B9)</label><input id="col-upi" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" /></div></div>' +
+            '<div id="col-qr-section" style="margin-bottom:12px;">' +
+              '<button id="col-qr-toggle" class="btn btn-secondary btn-sm btn-full" data-action="col-toggle-qr">Show UPI QR for ' + fmtINR(m.balanceDue) + '</button>' +
+              '<div id="col-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
+            '</div>' +
+            '<div id="col-ref-wrap" class="field"><label id="col-ref-lbl">UPI UTR (Optional)</label><input id="col-ref" class="input" placeholder="Last 4 digits" /></div>' +
           '</div>' +
-        '</div>' +
-        '<div id="col-split-box" style="display:none;" class="grid-2"><div class="field"><label>Cash (\u20B9)</label><input id="col-cash" class="input" type="number" inputmode="numeric" value="0" /></div><div class="field"><label>UPI (\u20B9)</label><input id="col-upi" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" /></div></div>' +
-        '<div id="col-qr-section" style="margin-bottom:12px;">' +
-          '<button id="col-qr-toggle" class="btn btn-secondary btn-sm btn-full" data-action="col-toggle-qr">Show UPI QR for ' + fmtINR(m.balanceDue) + '</button>' +
-          '<div id="col-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
-        '</div>' +
-        '<div id="col-ref-wrap" class="field"><label id="col-ref-lbl">UPI UTR (Optional)</label><input id="col-ref" class="input" placeholder="Last 4 digits" /></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-collect" data-id="' + esc(m.id) + '">Confirm Payment</button></div>'
-    );
-    updateCollectQR();
+          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-collect" data-id="' + esc(m.id) + '">Confirm Payment</button></div>';
+      },
+      onMount: function() { updateCollectQR(); },
+      onClose: function() { ui.collectQROpen = false; }
+    });
   }
 
   function openRenewModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var today = getISTDate(), base = m.expiryDate >= today ? m.expiryDate : today;
     var preview = addMonthsIST(base, planMonths(m.planKey)), price = state.settings.prices[m.planKey] || 1500;
-    openModal(
-      '<div class="modal-head"><div><h3>Renew Plan</h3><div class="sub-txt">' + esc(m.name) + ' · Current: ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-      '<div class="modal-body">' +
-        (m.balanceDue > 0 ? (
-          '<div class="banner warn">Unpaid balance: ' + fmtINR(m.balanceDue) + '. Choose how to handle it:</div>' +
-          '<div class="field"><select id="ren-bal-opt" class="select" data-change="ren-recalc">' +
-            '<option value="carry">Carry ' + fmtINR(m.balanceDue) + ' forward</option>' +
-            '<option value="clear">Include &amp; clear ' + fmtINR(m.balanceDue) + ' now</option>' +
-          '</select></div>'
-        ) : '') +
-        '<div class="field"><label>Plan Duration</label><select id="ren-plan" class="select" data-change="ren-recalc">' +
-          ['monthly','quarterly','halfyearly','annual'].map(function(k) {
-            return '<option value="' + k + '" ' + (m.planKey === k ? 'selected' : '') + '>' + planLabel(k) + ' (' + fmtINR(state.settings.prices[k]) + ')</option>';
-          }).join('') +
-        '</select></div>' +
-        '<div class="banner ok">New Valid Till: <b id="ren-preview">' + fmtDate(preview) + '</b></div>' +
-        '<div class="row-between" style="margin-bottom:12px;"><span class="sub-txt">Backdate from old expiry?</span><input id="ren-backdate" type="checkbox" data-change="ren-recalc" style="width:18px;height:18px;" /></div>' +
-        '<div class="grid-2">' +
-          '<div class="field"><label>Amount Paid (\u20B9)</label><input id="ren-amt" class="input" type="number" inputmode="numeric" value="' + price + '" /></div>' +
-          '<div class="field"><label>Mode</label><select id="ren-mode" class="select" data-change="ren-mode-change"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Split">Split (Cash + UPI)</option></select></div>' +
-        '</div>' +
-        '<div id="ren-split-box" style="display:none;" class="grid-2"><div class="field"><label>Cash (\u20B9)</label><input id="ren-cash" class="input" type="number" inputmode="numeric" value="0" /></div><div class="field"><label>UPI (\u20B9)</label><input id="ren-upi" class="input" type="number" inputmode="numeric" value="' + price + '" /></div></div>' +
-        '<div class="field"><label id="ren-ref-lbl">UPI UTR (Optional)</label><input id="ren-ref" class="input" placeholder="Last 4 digits" /></div>' +
-        '<div id="ren-err" class="field-err"></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-renew" data-id="' + esc(m.id) + '">Confirm Renewal</button></div>'
-    );
+    var cfg = {
+      key: 'renew:' + id,
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Renew Plan</h3><div class="sub-txt">' + esc(m.name) + ' · Current: ' + fmtDate(m.expiryDate) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body">' +
+            (m.balanceDue > 0 ? (
+              '<div class="banner warn">Unpaid balance: ' + fmtINR(m.balanceDue) + '. Choose how to handle it:</div>' +
+              '<div class="field"><select id="ren-bal-opt" class="select" data-change="ren-recalc">' +
+                '<option value="carry">Carry ' + fmtINR(m.balanceDue) + ' forward</option>' +
+                '<option value="clear">Include &amp; clear ' + fmtINR(m.balanceDue) + ' now</option>' +
+              '</select></div>'
+            ) : '') +
+            '<div class="field"><label>Plan Duration</label><select id="ren-plan" class="select" data-change="ren-recalc">' +
+              ['monthly','quarterly','halfyearly','annual'].map(function(k) {
+                return '<option value="' + k + '" ' + (m.planKey === k ? 'selected' : '') + '>' + planLabel(k) + ' (' + fmtINR(state.settings.prices[k]) + ')</option>';
+              }).join('') +
+            '</select></div>' +
+            '<div class="banner ok">New Valid Till: <b id="ren-preview">' + fmtDate(preview) + '</b></div>' +
+            '<div class="row-between" style="margin-bottom:12px;"><span class="sub-txt">Backdate from old expiry?</span><input id="ren-backdate" type="checkbox" data-change="ren-recalc" style="width:18px;height:18px;" /></div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Amount Paid (\u20B9)</label><input id="ren-amt" class="input" type="number" inputmode="numeric" value="' + price + '" /></div>' +
+              '<div class="field"><label>Mode</label><select id="ren-mode" class="select" data-change="ren-mode-change"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Split">Split (Cash + UPI)</option></select></div>' +
+            '</div>' +
+            '<div id="ren-split-box" style="display:none;" class="grid-2"><div class="field"><label>Cash (\u20B9)</label><input id="ren-cash" class="input" type="number" inputmode="numeric" value="0" /></div><div class="field"><label>UPI (\u20B9)</label><input id="ren-upi" class="input" type="number" inputmode="numeric" value="' + price + '" /></div></div>' +
+            '<div class="field"><label id="ren-ref-lbl">UPI UTR (Optional)</label><input id="ren-ref" class="input" placeholder="Last 4 digits" /></div>' +
+            '<div id="ren-err" class="field-err"></div>' +
+          '</div>' +
+          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-renew" data-id="' + esc(m.id) + '">Confirm Renewal</button></div>';
+      }
+    };
+    var top = getTopModal();
+    if (top && (top.key === 'override:' + id || top.key === 'receipt-empty:' + id)) replaceTopModal(cfg);
+    else pushModal(cfg);
   }
 
   function openSmartUPIModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var isDue = m.balanceDue > 0, defAmt = isDue ? m.balanceDue : (state.settings.prices[m.planKey] || 1500);
     var maxDue = isDue ? m.balanceDue : 0;
-    openModal(
-      '<div class="modal-head"><div><h3>Smart UPI QR</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(state.settings.upiId) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-      '<div class="modal-body">' +
-        '<div class="field"><label>Payable Amount (\u20B9)' + (maxDue ? ' · Max ' + fmtINR(maxDue) : '') + '</label><input id="upi-amt" class="input" type="number" inputmode="numeric" value="' + defAmt + '" data-max="' + maxDue + '" data-id="' + esc(m.id) + '" /><div id="upi-err" class="field-err"></div></div>' +
-        '<div id="upi-npci"></div>' +
-        '<div id="upi-qr-box" class="qr-wrap"><img id="upi-qr-img" alt="Offline Desk UPI QR" /></div>' +
-        '<div class="grid-2" style="margin-top:10px;">' +
-          '<button id="upi-btn-copy" class="btn btn-secondary btn-sm" data-action="upi-copy" data-id="' + esc(m.id) + '">Copy UPI + Amt</button>' +
-          '<button id="upi-btn-png" class="btn btn-secondary btn-sm" data-action="upi-share-png" data-id="' + esc(m.id) + '">Share QR PNG</button>' +
-          '<button id="upi-btn-wa" class="btn btn-primary btn-sm" data-action="upi-wa" data-id="' + esc(m.id) + '">Pay Request (WA)</button>' +
-          '<button id="upi-btn-ios" class="btn btn-secondary btn-sm" data-action="upi-ios" data-id="' + esc(m.id) + '">Share Pay Msg (iOS)</button>' +
-        '</div>' +
-      '</div>'
-    );
-    updateSmartUPIPreview();
+    pushModal({
+      key: 'smart-upi:' + id,
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Smart UPI QR</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(state.settings.upiId) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="field"><label>Payable Amount (\u20B9)' + (maxDue ? ' · Max ' + fmtINR(maxDue) : '') + '</label><input id="upi-amt" class="input" type="number" inputmode="numeric" value="' + defAmt + '" data-max="' + maxDue + '" data-id="' + esc(m.id) + '" /><div id="upi-err" class="field-err"></div></div>' +
+            '<div id="upi-npci"></div>' +
+            '<div id="upi-qr-box" class="qr-wrap"><img id="upi-qr-img" alt="Offline Desk UPI QR" /></div>' +
+            '<div class="grid-2" style="margin-top:10px;">' +
+              '<button id="upi-btn-copy" class="btn btn-secondary btn-sm" data-action="upi-copy" data-id="' + esc(m.id) + '">Copy UPI + Amt</button>' +
+              '<button id="upi-btn-png" class="btn btn-secondary btn-sm" data-action="upi-share-png" data-id="' + esc(m.id) + '">Share QR PNG</button>' +
+              '<button id="upi-btn-wa" class="btn btn-primary btn-sm" data-action="upi-wa" data-id="' + esc(m.id) + '">Pay Request (WA)</button>' +
+              '<button id="upi-btn-ios" class="btn btn-secondary btn-sm" data-action="upi-ios" data-id="' + esc(m.id) + '">Share Pay Msg (iOS)</button>' +
+            '</div>' +
+          '</div>';
+      },
+      onMount: function() { updateSmartUPIPreview(); }
+    });
   }
 
   function updateSmartUPIPreview() {
@@ -1668,52 +1847,64 @@
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var txs = state.ledger.filter(function(t) { return t.memberId === m.id && !t.reversed; });
     if (!txs.length) {
-      return openModal(
-        '<div class="modal-head"><h3>No Paid Receipt Found</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body"><div class="banner danger">Gymly only generates receipts backed by verified payments. ' + esc(m.name) + ' has no paid receipts yet.</div>' +
-        '<button class="btn btn-primary btn-full" data-action="open-renew" data-id="' + esc(m.id) + '">Renew &amp; Record Payment</button></div>'
-      );
+      return pushModal({
+        key: 'receipt-empty:' + id,
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>No Paid Receipt Found</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body"><div class="banner danger">Gymly only generates receipts backed by verified payments. ' + esc(m.name) + ' has no paid receipts yet.</div>' +
+            '<button class="btn btn-primary btn-full" data-action="open-renew" data-id="' + esc(m.id) + '">Renew &amp; Record Payment</button></div>';
+        }
+      });
     }
     var tx = txs[txs.length - 1], dataURL = buildReceiptPNG(tx, m);
-    openModal(
-      '<div class="modal-head"><div><h3>Receipt · ' + esc(tx.receiptNo) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-      '<div class="modal-body"><img id="rcpt-img" class="card-img" src="' + dataURL + '" alt="Official Receipt" /></div>' +
-      '<div class="modal-foot"><div class="grid-2">' +
-        '<button class="btn btn-primary" data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
-        '<button class="btn btn-secondary" data-action="share-rcpt-wa" data-id="' + esc(m.id) + '" data-rcpt="' + esc(tx.receiptNo) + '">Send WA Text</button>' +
-      '</div></div>'
-    );
+    pushModal({
+      key: 'receipt:' + id,
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Receipt · ' + esc(tx.receiptNo) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body"><img id="rcpt-img" class="card-img" src="' + dataURL + '" alt="Official Receipt" /></div>' +
+          '<div class="modal-foot"><div class="grid-2">' +
+            '<button class="btn btn-primary" data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
+            '<button class="btn btn-secondary" data-action="share-rcpt-wa" data-id="' + esc(m.id) + '" data-rcpt="' + esc(tx.receiptNo) + '">Send WA Text</button>' +
+          '</div></div>';
+      }
+    });
   }
 
   function openQRPassModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var dataURL = buildQRPassPNG(m);
-    openModal(
-      '<div class="modal-head"><div><h3>QR Pass · ' + esc(m.id) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-      '<div class="modal-body"><img id="pass-img" class="card-img" src="' + dataURL + '" alt="Member QR Pass" /></div>' +
-      '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>'
-    );
+    pushModal({
+      key: 'qr-pass:' + id,
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>QR Pass · ' + esc(m.id) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body"><img id="pass-img" class="card-img" src="' + dataURL + '" alt="Member QR Pass" /></div>' +
+          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>';
+      }
+    });
   }
 
   function openFastAddModal() {
-    openModal(
-      '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-      '<div class="modal-body">' +
-        '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" placeholder="e.g. Aarav Joshi" /></div>' +
-        '<div class="field"><label>10-Digit Phone *</label><input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" /></div>' +
-        '<div class="grid-2">' +
-          '<div class="field"><label>Plan</label><select id="fa-plan" class="select" data-change="fa-plan-change"><option value="monthly">Monthly (' + fmtINR(state.settings.prices.monthly) + ')</option><option value="quarterly">Quarterly (' + fmtINR(state.settings.prices.quarterly) + ')</option><option value="halfyearly">Half-Yearly (' + fmtINR(state.settings.prices.halfyearly) + ')</option><option value="annual">Yearly (' + fmtINR(state.settings.prices.annual) + ')</option></select></div>' +
-          '<div class="field"><label>Batch</label><select id="fa-batch" class="select"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></div>' +
-        '</div>' +
-        '<div class="grid-2">' +
-          '<div class="field"><label>Paid Now (\u20B9)</label><input id="fa-paid" class="input" type="number" inputmode="numeric" value="' + state.settings.prices.monthly + '" /></div>' +
-          '<div class="field"><label>Mode</label><select id="fa-mode" class="select"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option></select></div>' +
-        '</div>' +
-        '<div class="field"><label>UTR / Ref (Optional)</label><input id="fa-ref" class="input" placeholder="Last 4 digits" /></div>' +
-        '<div id="fa-err" class="field-err"></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>'
-    );
+    pushModal({
+      key: 'fast-add',
+      buildHtml: function() {
+        return '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" placeholder="e.g. Aarav Joshi" /></div>' +
+            '<div class="field"><label>10-Digit Phone *</label><input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" /></div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Plan</label><select id="fa-plan" class="select" data-change="fa-plan-change"><option value="monthly">Monthly (' + fmtINR(state.settings.prices.monthly) + ')</option><option value="quarterly">Quarterly (' + fmtINR(state.settings.prices.quarterly) + ')</option><option value="halfyearly">Half-Yearly (' + fmtINR(state.settings.prices.halfyearly) + ')</option><option value="annual">Yearly (' + fmtINR(state.settings.prices.annual) + ')</option></select></div>' +
+              '<div class="field"><label>Batch</label><select id="fa-batch" class="select"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Paid Now (\u20B9)</label><input id="fa-paid" class="input" type="number" inputmode="numeric" value="' + state.settings.prices.monthly + '" /></div>' +
+              '<div class="field"><label>Mode</label><select id="fa-mode" class="select"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option></select></div>' +
+            '</div>' +
+            '<div class="field"><label>UTR / Ref (Optional)</label><input id="fa-ref" class="input" placeholder="Last 4 digits" /></div>' +
+            '<div id="fa-err" class="field-err"></div>' +
+          '</div>' +
+          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>';
+      }
+    });
   }
 
   /* ---------- 17. HIDDEN 45-POINT QA & 500-MEMBER STRESS RUNNER ---------- */
@@ -1800,7 +1991,8 @@
           '</div>';
         }).join('') +
       '</div>' +
-      '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="close-modal">Done</button></div>'
+      '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="close-modal">Done</button></div>',
+      'qa-runner'
     );
   }
 
@@ -1821,12 +2013,16 @@
     if (act === 'set-owner') { ui.ownerSub = val; render(); return; }
     if (act === 'set-theme') { state.meta.theme = val; saveState(); render(); return; }
     if (act === 'lock-session') { ui.role = null; ui.pinBuf = ''; render(); showToast('Session locked'); return; }
-    if (act === 'reset-demo') { state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeModal(); render(); showToast('Demo data reset'); return; }
+    if (act === 'reset-demo') { state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo data reset'); return; }
     if (act === 'select-bar') { ui.chartSel = (ui.chartSel === btn.dataset.ym) ? null : btn.dataset.ym; render(); return; }
 
-    // Modal Openers & Closers
-    if (act === 'backdrop-close') { if (e.target === btn) closeModal(); return; }
-    if (act === 'close-modal') { closeModal(); return; }
+    // Modal Openers & Closers (Stack-Aware)
+    if (act === 'backdrop-close') {
+      var activeTop = getTopModal();
+      if (activeTop && e.target === activeTop.el) popModal(true);
+      return;
+    }
+    if (act === 'close-modal') { popModal(true); return; }
     if (act === 'open-fast-add') { openFastAddModal(); return; }
     if (act === 'open-member') { openMemberModal(id); return; }
     if (act === 'open-collect') { openCollectModal(id); return; }
@@ -1876,26 +2072,33 @@
 
     // Shift Check-In Modal
     if (act === 'open-shift') {
-      var sh = btn.dataset.shift, all = getTodayCheckIns();
-      var list = sh === 'all' ? all : all.filter(function(x) { return x.bucket === sh; });
+      var sh = btn.dataset.shift;
       var title = sh === 'morning' ? 'Morning Shift (IST)' : sh === 'evening' ? 'Evening Shift (IST)' : "All Today's Check-Ins (IST)";
-      openModal(
-        '<div class="modal-head"><h3>' + title + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body">' + (list.length ? list.map(function(x) {
-          return '<div class="rich-card" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(x.time) + ' IST</div></div><span class="pill pill-green">Present</span></div></div>';
-        }).join('') : '<div class="empty-state">No check-ins recorded in this shift yet.</div>') + '</div>'
-      );
+      pushModal({
+        key: 'shift:' + sh,
+        buildHtml: function() {
+          var all = getTodayCheckIns();
+          var list = sh === 'all' ? all : all.filter(function(x) { return x.bucket === sh; });
+          return '<div class="modal-head"><h3>' + title + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' + (list.length ? list.map(function(x) {
+              return '<div class="rich-card" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(x.time) + ' IST</div></div><span class="pill pill-green">Present</span></div></div>';
+            }).join('') : '<div class="empty-state">No check-ins recorded in this shift yet.</div>') + '</div>';
+        }
+      });
       return;
     }
 
     // Check-In / Unfreeze / Override
     if (act === 'override-checkin') {
       var om = state.members.filter(function(x) { return x.id === id; })[0]; if (!om) return;
-      openModal(
-        '<div class="modal-head"><h3>Expired Plan Override</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body"><div class="banner danger">' + esc(om.name) + '\'s membership expired on ' + fmtDate(om.expiryDate) + '. Allow a one-time desk check-in?</div></div>' +
-        '<div class="modal-foot"><div class="grid-2"><button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(om.id) + '">Renew Instead</button><button class="btn btn-danger" data-action="confirm-override-checkin" data-id="' + esc(om.id) + '">Allow Check-In</button></div></div>'
-      );
+      pushModal({
+        key: 'override:' + om.id,
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Expired Plan Override</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body"><div class="banner danger">' + esc(om.name) + '\'s membership expired on ' + fmtDate(om.expiryDate) + '. Allow a one-time desk check-in?</div></div>' +
+            '<div class="modal-foot"><div class="grid-2"><button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(om.id) + '">Renew Instead</button><button class="btn btn-danger" data-action="confirm-override-checkin" data-id="' + esc(om.id) + '">Allow Check-In</button></div></div>';
+        }
+      });
       return;
     }
     if (act === 'quick-checkin' || act === 'confirm-override-checkin' || act === 'unfreeze-checkin') {
@@ -1908,7 +2111,7 @@
       }
       m.visits = m.visits || [];
       m.visits.push({ date: today, time: getISTTime() });
-      saveState(); closeModal(); render();
+      saveState(); popModal(true); render();
       showToast(m.name + ' checked in at ' + getISTTime() + ' IST');
       return;
     }
@@ -1962,12 +2165,15 @@
       state.ledger.push({ id:'tx-' + Date.now(), receiptNo:rNo, memberId:cm.id, memberName:cm.name, type:'balance', planLabel:'Balance Due', amount:amt, balanceAfter:cm.balanceDue, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:cm.expiryDate, reversed:false });
       saveState(); render();
       var waMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Received ' + fmtINR(amt) + ' (' + mode + '). Remaining balance: ' + fmtINR(cm.balanceDue) + '. Valid till ' + fmtDate(cm.expiryDate) + '.';
-      openModal(
-        '<div class="modal-head"><h3>Payment Recorded</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body"><div class="banner ok">Collected ' + fmtINR(amt) + ' · Receipt ' + esc(rNo) + '</div>' +
-        '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">Send Receipt (WA)</button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share Sheet (iOS)</button></div>' +
-        '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(cm.id) + '">View Official Receipt PNG</button></div>'
-      );
+      replaceTopModal({
+        key: 'payment-recorded:' + cm.id,
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Payment Recorded</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body"><div class="banner ok">Collected ' + fmtINR(amt) + ' · Receipt ' + esc(rNo) + '</div>' +
+            '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">Send Receipt (WA)</button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share Sheet (iOS)</button></div>' +
+            '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(cm.id) + '">View Official Receipt PNG</button></div>';
+        }
+      });
       showToast('Collected ' + fmtINR(amt));
       return;
     }
@@ -2010,7 +2216,7 @@
       rm.planKey = pk; rm.expiryDate = newExp; rm.balanceDue = newBal; rm.frozenUntil = null; rm.frozenAt = null;
       var rNo = nextReceiptNo(today);
       state.ledger.push({ id:'tx-' + Date.now(), receiptNo:rNo, memberId:rm.id, memberName:rm.name, type:'renewal', planLabel:planLabel(pk), amount:amt, balanceAfter:newBal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:newExp, reversed:false });
-      saveState(); closeModal(); render();
+      saveState(); popModal(true); render();
       showToast('Renewed ' + rm.name + ' till ' + fmtDate(newExp));
       return;
     }
@@ -2079,7 +2285,7 @@
       if (paid > 0) {
         state.ledger.push({ id:'tx-' + Date.now(), receiptNo:nextReceiptNo(today), memberId:mId, memberName:name, type:'new', planLabel:planLabel(pk), amount:paid, balanceAfter:bal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:exp, reversed:false });
       }
-      saveState(); closeModal(); render(); showToast(name + ' added (' + mId + ')');
+      saveState(); popModal(true); render(); showToast(name + ' added (' + mId + ')');
       return;
     }
 
@@ -2087,18 +2293,21 @@
     if (act === 'open-edit-member' || act === 'archive-member' || act === 'restore-member') {
       if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
       var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
-      if (act === 'archive-member') { m.archived = true; saveState(); closeModal(); render(); showToast(m.name + ' archived'); return; }
-      if (act === 'restore-member') { m.archived = false; saveState(); closeModal(); render(); showToast(m.name + ' restored'); return; }
-      openModal(
-        '<div class="modal-head"><h3>Edit Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body">' +
-          '<div class="field"><label>Name *</label><input id="em-name" class="input" value="' + esc(m.name) + '" /></div>' +
-          '<div class="field"><label>10-Digit Phone *</label><input id="em-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(m.phone) + '" /></div>' +
-          '<div class="field"><label>Valid Till (YYYY-MM-DD) *</label><input id="em-exp" class="input" value="' + esc(m.expiryDate) + '" /></div>' +
-          '<div id="em-err" class="field-err"></div>' +
-        '</div>' +
-        '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-edit-member" data-id="' + esc(m.id) + '">Save Changes</button></div>'
-      );
+      if (act === 'archive-member') { m.archived = true; saveState(); closeAllModals(); render(); showToast(m.name + ' archived'); return; }
+      if (act === 'restore-member') { m.archived = false; saveState(); closeAllModals(); render(); showToast(m.name + ' restored'); return; }
+      pushModal({
+        key: 'edit-member:' + m.id,
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Edit Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="field"><label>Name *</label><input id="em-name" class="input" value="' + esc(m.name) + '" /></div>' +
+              '<div class="field"><label>10-Digit Phone *</label><input id="em-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(m.phone) + '" /></div>' +
+              '<div class="field"><label>Valid Till (YYYY-MM-DD) *</label><input id="em-exp" class="input" value="' + esc(m.expiryDate) + '" /></div>' +
+              '<div id="em-err" class="field-err"></div>' +
+            '</div>' +
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-edit-member" data-id="' + esc(m.id) + '">Save Changes</button></div>';
+        }
+      });
       return;
     }
     if (act === 'save-edit-member') {
@@ -2111,7 +2320,7 @@
       if (ph.length !== 10) { errEl.textContent = 'Enter a valid 10-digit phone number.'; return; }
       if (!isValidYMD(ex)) { errEl.textContent = 'Enter a valid date in YYYY-MM-DD format.'; return; }
       m.name = nm; m.phone = ph; m.expiryDate = ex;
-      saveState(); closeModal(); render(); showToast('Member updated');
+      saveState(); popModal(true); render(); showToast('Member updated');
       return;
     }
 
@@ -2130,20 +2339,23 @@
     if (act === 'open-add-lead' || act === 'open-edit-lead') {
       var l = act === 'open-edit-lead' ? state.leads.filter(function(x) { return x.id === id; })[0] : null;
       var curPlan = l ? l.planKey : 'monthly';
-      openModal(
-        '<div class="modal-head"><h3>' + (l ? 'Edit Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body">' +
-          '<div class="field"><label>Name *</label><input id="ld-name" class="input" value="' + esc(l ? l.name : '') + '" /></div>' +
-          '<div class="field"><label>10-Digit Phone *</label><input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(l ? l.phone : '') + '" /></div>' +
-          '<div class="field"><label>Interested Plan</label><select id="ld-plan" class="select">' +
-            ['monthly','quarterly','halfyearly','annual'].map(function(k) {
-              return '<option value="' + k + '" ' + (curPlan === k ? 'selected' : '') + '>' + planLabel(k) + '</option>';
-            }).join('') +
-          '</select></div>' +
-          '<div id="ld-err" class="field-err"></div>' +
-        '</div>' +
-        '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-lead" data-id="' + esc(l ? l.id : '') + '">Save Lead</button></div>'
-      );
+      pushModal({
+        key: l ? ('edit-lead:' + l.id) : 'add-lead',
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>' + (l ? 'Edit Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="field"><label>Name *</label><input id="ld-name" class="input" value="' + esc(l ? l.name : '') + '" /></div>' +
+              '<div class="field"><label>10-Digit Phone *</label><input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(l ? l.phone : '') + '" /></div>' +
+              '<div class="field"><label>Interested Plan</label><select id="ld-plan" class="select">' +
+                ['monthly','quarterly','halfyearly','annual'].map(function(k) {
+                  return '<option value="' + k + '" ' + (curPlan === k ? 'selected' : '') + '>' + planLabel(k) + '</option>';
+                }).join('') +
+              '</select></div>' +
+              '<div id="ld-err" class="field-err"></div>' +
+            '</div>' +
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-lead" data-id="' + esc(l ? l.id : '') + '">Save Lead</button></div>';
+        }
+      });
       return;
     }
     if (act === 'save-lead') {
@@ -2157,7 +2369,7 @@
       } else {
         state.leads.unshift({ id:'ld-' + Date.now(), name:ln, phone:lp, planKey:lpk, batch:'morning', stage:'New', date:getISTDate() });
       }
-      saveState(); closeModal(); render(); showToast('Lead saved');
+      saveState(); popModal(true); render(); showToast('Lead saved');
       return;
     }
     if (act === 'lead-trial' || act === 'lead-lost') {
@@ -2219,15 +2431,18 @@
       return;
     }
     if (act === 'open-pin-recovery') {
-      openModal(
-        '<div class="modal-head"><h3>Reset Owner PIN</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body">' +
-          '<div class="banner ok">Demo Recovery Code: <b>' + esc(state.meta.recoveryCode) + '</b></div>' +
-          '<div class="field"><label>Recovery Code</label><input id="rec-code" class="input" placeholder="GYM-4829-K7" autocapitalize="characters" /></div>' +
-          '<div class="field"><label>New 4-Digit Owner PIN</label><input id="rec-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
-        '</div>' +
-        '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-pin-recovery">Verify &amp; Reset PIN</button></div>'
-      );
+      pushModal({
+        key: 'pin-recovery',
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Reset Owner PIN</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner ok">Demo Recovery Code: <b>' + esc(state.meta.recoveryCode) + '</b></div>' +
+              '<div class="field"><label>Recovery Code</label><input id="rec-code" class="input" placeholder="GYM-4829-K7" autocapitalize="characters" /></div>' +
+              '<div class="field"><label>New 4-Digit Owner PIN</label><input id="rec-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
+            '</div>' +
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-pin-recovery">Verify &amp; Reset PIN</button></div>';
+        }
+      });
       return;
     }
     if (act === 'confirm-pin-recovery') {
@@ -2236,22 +2451,25 @@
       if (rc !== state.meta.recoveryCode) { showToast('Invalid recovery code', 'danger'); return; }
       if (!/^\d{4}$/.test(np)) { showToast('Enter a 4-digit PIN', 'danger'); return; }
       state.meta.ownerPinHash = hashPin(np, state.meta.salt);
-      ui.role = 'owner'; saveState(); closeModal(); render(); showToast('Owner PIN updated & unlocked');
+      ui.role = 'owner'; saveState(); closeAllModals(); render(); showToast('Owner PIN updated & unlocked');
       return;
     }
 
     // Owner — Expenses & Ledger Reversals
     if (act === 'open-add-expense' || act === 'open-edit-expense') {
       var ex = act === 'open-edit-expense' ? state.expenses.filter(function(x) { return x.id === id; })[0] : null;
-      openModal(
-        '<div class="modal-head"><h3>' + (ex ? 'Edit Expense' : 'Add Expense') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body">' +
-          '<div class="field"><label>Title *</label><input id="ex-title" class="input" value="' + esc(ex ? ex.title : '') + '" placeholder="e.g. Water Tanker" /></div>' +
-          '<div class="field"><label>Amount (\u20B9) *</label><input id="ex-amt" class="input" type="number" inputmode="numeric" value="' + esc(ex ? ex.amount : '') + '" /></div>' +
-          '<div id="ex-err" class="field-err"></div>' +
-        '</div>' +
-        '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-expense" data-id="' + esc(ex ? ex.id : '') + '">Save Expense</button></div>'
-      );
+      pushModal({
+        key: ex ? ('edit-expense:' + ex.id) : 'add-expense',
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>' + (ex ? 'Edit Expense' : 'Add Expense') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="field"><label>Title *</label><input id="ex-title" class="input" value="' + esc(ex ? ex.title : '') + '" placeholder="e.g. Water Tanker" /></div>' +
+              '<div class="field"><label>Amount (\u20B9) *</label><input id="ex-amt" class="input" type="number" inputmode="numeric" value="' + esc(ex ? ex.amount : '') + '" /></div>' +
+              '<div id="ex-err" class="field-err"></div>' +
+            '</div>' +
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-expense" data-id="' + esc(ex ? ex.id : '') + '">Save Expense</button></div>';
+        }
+      });
       return;
     }
     if (act === 'save-expense') {
@@ -2265,7 +2483,7 @@
       } else {
         state.expenses.push({ id:'ex-' + Date.now(), title:et, amount:ea, date:getISTDate(), voided:false });
       }
-      saveState(); closeModal(); render(); showToast('Expense saved');
+      saveState(); popModal(true); render(); showToast('Expense saved');
       return;
     }
     if (act === 'void-expense') {
@@ -2347,16 +2565,19 @@
       return;
     }
     if (act === 'open-setup-wizard') {
-      openModal(
-        '<div class="modal-head"><h3>Launch My Gym · Setup</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
-        '<div class="modal-body">' +
-          '<div class="banner ok">Switch from Demo Mode to your real gym workspace in 30 seconds.</div>' +
-          '<div class="field"><label>Your Gym Name *</label><input id="wiz-name" class="input" placeholder="e.g. Apex Fitness Studio" /></div>' +
-          '<div class="field"><label>Your Gym UPI ID (name@handle) *</label><input id="wiz-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" placeholder="apexfitness@okicici" /></div>' +
-          '<div class="field"><label>New 4-Digit Owner PIN *</label><input id="wiz-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Avoid 1234" /></div>' +
-        '</div>' +
-        '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-wizard">Launch Live Workspace</button></div>'
-      );
+      pushModal({
+        key: 'setup-wizard',
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Launch My Gym · Setup</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">&times;</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner ok">Switch from Demo Mode to your real gym workspace in 30 seconds.</div>' +
+              '<div class="field"><label>Your Gym Name *</label><input id="wiz-name" class="input" placeholder="e.g. Apex Fitness Studio" /></div>' +
+              '<div class="field"><label>Your Gym UPI ID (name@handle) *</label><input id="wiz-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" placeholder="apexfitness@okicici" /></div>' +
+              '<div class="field"><label>New 4-Digit Owner PIN *</label><input id="wiz-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Avoid 1234" /></div>' +
+            '</div>' +
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-wizard">Launch Live Workspace</button></div>';
+        }
+      });
       return;
     }
     if (act === 'save-wizard') {
@@ -2369,7 +2590,7 @@
       state.settings.upiId = wu;
       state.meta.ownerPinHash = hashPin(wp, state.meta.salt);
       state.members = []; state.ledger = []; state.expenses = []; state.leads = []; state.sentLog = {};
-      saveState(); closeModal(); render(); showToast(wn + ' is now live!');
+      saveState(); closeAllModals(); render(); showToast(wn + ' is now live!');
       return;
     }
 
@@ -2381,6 +2602,11 @@
       if (ui.versionTaps >= 5) { ui.versionTaps = 0; run45PointQA(); }
       return;
     }
+  });
+
+  // Escape key pops top modal cleanly
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && getTopModal()) popModal(true);
   });
 
   // Live Input Handlers
