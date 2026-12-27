@@ -44,13 +44,20 @@
     --r16: 16px;
     --r24: 24px;
     --pill: 9999px;
-    --rim: 1px solid rgba(255, 255, 255, 0.09);
-    --border: rgba(255, 255, 255, 0.09);
-    --spec-top: rgba(255, 255, 255, 0.16);
-    --frost-bg: rgba(20, 20, 22, 0.78);
-    --bar-bg: rgba(10, 10, 10, 0.76);
-    --dock-bg: rgba(20, 20, 22, 0.80);
-    --scrim: rgba(5, 5, 6, 0.72);
+    --rim: 1px solid rgba(255, 255, 255, 0.12);
+    --border: rgba(255, 255, 255, 0.11);
+    --spec-top: rgba(255, 255, 255, 0.28);
+    --card-spec: rgba(255, 255, 255, 0.09);
+    --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.048) 0%, rgba(255, 255, 255, 0.008) 100%);
+    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0) 100%);
+    --frost-bg: rgba(20, 22, 26, 0.58);
+    --bar-bg: rgba(14, 15, 18, 0.56);
+    --dock-bg: rgba(22, 24, 28, 0.56);
+    --scrim: rgba(5, 6, 8, 0.52);
+    --ambient-bg: radial-gradient(ellipse 85% 34% at 92% 0%, rgba(199, 255, 46, 0.14), transparent 70%),
+                  radial-gradient(ellipse 70% 35% at 0% 42%, rgba(56, 189, 248, 0.065), transparent 72%),
+                  radial-gradient(ellipse 80% 26% at 50% 100%, rgba(199, 255, 46, 0.095), transparent 70%);
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
     --font: 'Inter', 'Helvetica Neue', -apple-system, BlinkMacSystemFont, sans-serif;
 
@@ -95,11 +102,18 @@
     --cyan-text: #075985;
     --rim: 1px solid rgba(10, 10, 10, 0.10);
     --border: rgba(10, 10, 10, 0.10);
-    --spec-top: rgba(255, 255, 255, 0.85);
-    --frost-bg: rgba(255, 255, 255, 0.84);
-    --bar-bg: rgba(238, 240, 233, 0.82);
-    --dock-bg: rgba(255, 255, 255, 0.84);
-    --scrim: rgba(10, 10, 10, 0.48);
+    --spec-top: rgba(255, 255, 255, 0.96);
+    --card-spec: rgba(255, 255, 255, 0.92);
+    --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.72) 100%);
+    --card-shadow: 0 4px 16px rgba(15, 23, 12, 0.06);
+    --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0) 100%);
+    --frost-bg: rgba(255, 255, 255, 0.68);
+    --bar-bg: rgba(242, 244, 238, 0.66);
+    --dock-bg: rgba(255, 255, 255, 0.68);
+    --scrim: rgba(12, 14, 12, 0.36);
+    --ambient-bg: radial-gradient(ellipse 85% 32% at 92% 0%, rgba(199, 255, 46, 0.24), transparent 70%),
+                  radial-gradient(ellipse 70% 35% at 0% 45%, rgba(6, 182, 212, 0.07), transparent 72%),
+                  radial-gradient(ellipse 80% 24% at 50% 100%, rgba(199, 255, 46, 0.16), transparent 70%);
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -126,11 +140,12 @@
     background: #140808; color: #FCA5A5; padding: 24px; overflow: auto;
   }
 
-  /* App Shell — Obsidian canvas + subtle static top-right ambient glow (60fps safe) */
+  /* App Shell — Obsidian canvas + static multi-point ambient light (60fps safe) */
   .app-shell {
     max-width: 480px; margin: 0 auto; min-height: 100dvh;
     background-color: var(--base);
-    background-image: radial-gradient(ellipse 75% 28% at 92% 0%, var(--a6), transparent 72%);
+    background-image: var(--ambient-bg);
+    background-attachment: fixed;
     background-repeat: no-repeat;
     position: relative; display: flex; flex-direction: column;
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
@@ -147,24 +162,25 @@
     padding: 5px 11px; border-radius: var(--pill); white-space: nowrap;
   }
 
-  /* Frosted Surface Utility (18px blur + 3% grain + crisp top specular rim) */
+  /* Frosted Glass Surface Utility (24px blur + 185% saturate + diagonal sheen + specular rim) */
   .topbar, .bnav, .modal-sheet {
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    backdrop-filter: blur(24px) saturate(185%);
+    background-image: var(--glass-sheen);
   }
   .topbar::before, .bnav::before, .modal-sheet::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image: var(--grain); opacity: 0.42; border-radius: inherit; z-index: 0;
+    background-image: var(--grain); opacity: 0.32; border-radius: inherit; z-index: 0;
   }
   .topbar > *, .bnav > *, .modal-sheet > * { position: relative; z-index: 1; }
 
   /* Sticky Topbar — Frosted Obsidian Glass */
   .topbar {
     position: sticky; top: 0; z-index: 30;
-    background: var(--bar-bg);
+    background-color: var(--bar-bg);
     padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
     border-bottom: var(--rim);
-    box-shadow: inset 0 1px 0 var(--spec-top);
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 8px 24px rgba(0, 0, 0, 0.18);
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .brand-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
@@ -185,29 +201,30 @@
   .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
   .header-add-btn {
     width: 40px; height: 38px; border-radius: var(--pill);
-    background: linear-gradient(145deg, rgba(199, 255, 46, 0.24), rgba(199, 255, 46, 0.08));
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(199, 255, 46, 0.26) 38%, rgba(199, 255, 46, 0.10) 100%);
     color: var(--ink);
-    border: 1px solid rgba(199, 255, 46, 0.42);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -4px 10px rgba(199, 255, 46, 0.12), 0 0 16px var(--a12);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(199, 255, 46, 0.55);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), inset 0 -6px 12px rgba(199, 255, 46, 0.16), 0 4px 18px rgba(199, 255, 46, 0.22);
+    -webkit-backdrop-filter: blur(18px) saturate(190%);
+    backdrop-filter: blur(18px) saturate(190%);
     display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0;
     transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
   }
   [data-theme="light"] .header-add-btn {
-    background: linear-gradient(145deg, rgba(199, 255, 46, 0.55), rgba(199, 255, 46, 0.22));
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.85) 0%, rgba(199, 255, 46, 0.62) 45%, rgba(199, 255, 46, 0.28) 100%);
     color: var(--ink);
-    border-color: rgba(70, 96, 0, 0.34);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(70, 96, 0, 0.14);
+    border-color: rgba(70, 96, 0, 0.36);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), 0 4px 14px rgba(70, 96, 0, 0.16);
   }
   .header-add-btn:active {
-    transform: scale(0.91);
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 0 22px var(--a20);
+    transform: scale(0.90);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.28), 0 0 24px rgba(199, 255, 46, 0.34);
   }
   .role-pill {
     height: 38px; padding: 0 12px; border-radius: var(--pill); font-size: 11.5px; font-weight: 800;
     background: var(--e1); color: var(--mist); border: var(--rim);
+    box-shadow: inset 0 1px 0 var(--card-spec);
     white-space: nowrap; flex-shrink: 0; gap: 5px;
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.12s ease;
@@ -217,22 +234,24 @@
   .role-pill.staff { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.35); }
 
   @keyframes viewSlideIn {
-    0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.992); filter: blur(4px); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.992); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
   .main { padding: 14px 16px; flex: 1; }
   .main.view-enter {
-    animation: viewSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: viewSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
   }
 
-  /* Cards — Flat Matte #141416 with 1px Hairline Rim (60 FPS budget Android scrolling) */
+  /* Cards — Smoked-Glass Sheen + Specular Top Rim (Zero backdrop-filter for 60 FPS scrolling) */
   .card {
-    background: var(--card); border: var(--rim);
+    background-color: var(--card); background-image: var(--card-sheen);
+    border: var(--rim); box-shadow: inset 0 1px 0 var(--card-spec), var(--card-shadow);
     border-radius: var(--r16); padding: 14px; margin-bottom: 12px;
   }
   .rich-card {
-    background: var(--card); border: var(--rim);
+    background-color: var(--card); background-image: var(--card-sheen);
+    border: var(--rim); box-shadow: inset 0 1px 0 var(--card-spec), var(--card-shadow);
     border-radius: var(--r16); padding: 13px 14px; margin-bottom: 10px;
   }
   .rich-card.tappable {
@@ -403,9 +422,9 @@
     position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%;
     transform: translateX(-50%);
     width: calc(100% - 24px); max-width: 456px; z-index: 35;
-    background: var(--dock-bg);
+    background-color: var(--dock-bg);
     border: var(--rim); border-radius: var(--r24);
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 10px 30px rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 1px 0 var(--spec-top), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 14px 36px rgba(0, 0, 0, 0.42);
     display: grid; grid-template-columns: repeat(4, 1fr);
     padding: 6px; overflow: hidden;
   }
@@ -462,9 +481,9 @@
   }
   .modal-sheet {
     position: relative; width: 100%; max-width: 480px; max-height: 90dvh;
-    background: var(--frost-bg); border-top: var(--rim);
+    background-color: var(--frost-bg); border-top: var(--rim);
     border-radius: var(--r24) var(--r24) 0 0;
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 -14px 40px rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 1.5px 0 var(--spec-top), 0 -16px 44px rgba(0, 0, 0, 0.48);
     display: flex; flex-direction: column; overflow: hidden;
     transform: translate3d(0, 102%, 0);
     transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.26s ease;
@@ -594,7 +613,8 @@
   .bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
 
   .stat-tile {
-    background: var(--card); border: var(--rim);
+    background-color: var(--card); background-image: var(--card-sheen);
+    border: var(--rim); box-shadow: inset 0 1px 0 var(--card-spec), var(--card-shadow);
     border-radius: var(--r16); padding: 12px;
   }
   .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -1464,9 +1484,11 @@
   }
 
   /* ---------- 9. CANVAS PNG GENERATORS (RECEIPT & QR PASS) ---------- */
-  function buildReceiptPNG(tx, member) {
-    var c = document.createElement('canvas'); c.width = 720; c.height = 960;
+  function buildReceiptPNG(tx, member, scale) {
+    var sc = scale || 1;
+    var c = document.createElement('canvas'); c.width = Math.round(720 * sc); c.height = Math.round(960 * sc);
     var ctx = c.getContext('2d');
+    if (sc !== 1) ctx.scale(sc, sc);
     ctx.fillStyle = '#0A0A0A'; ctx.fillRect(0, 0, 720, 960);
     ctx.fillStyle = '#141416'; ctx.strokeStyle = '#2A2A30'; ctx.lineWidth = 3;
     ctx.fillRect(28, 28, 664, 904); ctx.strokeRect(28, 28, 664, 904);
@@ -1521,10 +1543,12 @@
     return c.toDataURL('image/png');
   }
 
-  function buildQRPassPNG(m) {
+  function buildQRPassPNG(m, scale) {
     var st = getMemberStatus(m);
-    var c = document.createElement('canvas'); c.width = 720; c.height = 920;
+    var sc = scale || 1;
+    var c = document.createElement('canvas'); c.width = Math.round(720 * sc); c.height = Math.round(920 * sc);
     var ctx = c.getContext('2d');
+    if (sc !== 1) ctx.scale(sc, sc);
     ctx.fillStyle = '#0A0A0A'; ctx.fillRect(0, 0, 720, 920);
     ctx.fillStyle = '#141416'; ctx.strokeStyle = '#2A2A30'; ctx.lineWidth = 3;
     ctx.fillRect(28, 28, 664, 864); ctx.strokeRect(28, 28, 664, 864);
@@ -2610,11 +2634,11 @@
     check('Offline QR DataURL renders PNG', QRGen.toDataURL('GYMLY:MEMBER:IP-101', 4).indexOf('data:image/png') === 0);
     check('NPCI <= \u20B92,000 passes gallery limit', 500 <= 2000);
     check('NPCI > \u20B92,000 triggers guardrail warning', 2500 > 2000);
-    check('Official Receipt PNG renders real dataURL', buildReceiptPNG(seed.ledger[2], seed.members[1]).indexOf('data:image/png') === 0);
-    check('QR Pass PNG renders real dataURL (Active)', buildQRPassPNG(seed.members[0]).indexOf('data:image/png') === 0);
-    check('QR Pass PNG renders real dataURL (Balance Due)', buildQRPassPNG(seed.members[1]).indexOf('data:image/png') === 0);
-    check('QR Pass PNG renders real dataURL (Expired)', buildQRPassPNG(seed.members[2]).indexOf('data:image/png') === 0);
-    check('QR Pass PNG renders real dataURL (Frozen)', buildQRPassPNG(seed.members[3]).indexOf('data:image/png') === 0);
+    check('Official Receipt PNG renders real dataURL', buildReceiptPNG(seed.ledger[2], seed.members[1], 0.35).indexOf('data:image/png') === 0);
+    check('QR Pass PNG renders real dataURL (Active)', buildQRPassPNG(seed.members[0], 0.35).indexOf('data:image/png') === 0);
+    check('QR Pass PNG renders real dataURL (Balance Due)', buildQRPassPNG(seed.members[1], 0.35).indexOf('data:image/png') === 0);
+    check('QR Pass PNG renders real dataURL (Expired)', buildQRPassPNG(seed.members[2], 0.35).indexOf('data:image/png') === 0);
+    check('QR Pass PNG renders real dataURL (Frozen)', buildQRPassPNG(seed.members[3], 0.35).indexOf('data:image/png') === 0);
 
     var remTxt = buildReminderText({ member: seed.members[1], primaryKind: 'due' });
     check('Reminder text auto-includes Gym UPI ID', remTxt.indexOf(state.settings.upiId) !== -1);
