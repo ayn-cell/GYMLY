@@ -2334,30 +2334,59 @@
     if (!modeEl || !amtEl) return;
     var mode = modeEl.value;
     var maxDue = Number(amtEl.dataset.max || 0);
+    var cashEl = document.getElementById('col-cash');
+    var upiEl = document.getElementById('col-upi');
+    var errEl = document.getElementById('col-err');
+    var submitBtn = document.getElementById('col-submit-btn');
     var qrSec = document.getElementById('col-qr-section');
     var toggleBtn = document.getElementById('col-qr-toggle');
     var panel = document.getElementById('col-qr-panel');
-    var curTotal = parseWholeRupee(amtEl.value);
-    var qrRaw = mode === 'Split' ? ((document.getElementById('col-upi') || {}).value) : amtEl.value;
-    var qrAmt = parseWholeRupee(qrRaw);
-    var showMode = mode === 'UPI' || mode === 'Split';
 
+    var curTotal = parseWholeRupee(amtEl.value);
+    var cashVal = cashEl ? parseWholeRupee(cashEl.value) : NaN;
+    var upiVal = upiEl ? parseWholeRupee(upiEl.value) : NaN;
+    var errMsg = '';
+    var amtInvalid = !isFinite(curTotal) || curTotal <= 0 || curTotal > maxDue;
+    var splitInvalid = false;
+
+    if (amtInvalid) {
+      errMsg = 'Enter a whole rupee amount between \u20B91 and ' + fmtINR(maxDue) + '.';
+    } else if (mode === 'Split') {
+      if (!isFinite(cashVal) || !isFinite(upiVal) || cashVal <= 0 || upiVal <= 0) {
+        splitInvalid = true;
+        errMsg = 'Split requires both Cash and UPI above \u20B90 (total ' + fmtINR(curTotal) + ').';
+      } else if (cashVal + upiVal !== curTotal) {
+        splitInvalid = true;
+        errMsg = 'Cash + UPI (' + fmtINR(cashVal + upiVal) + ') must equal ' + fmtINR(curTotal) + '.';
+      }
+    }
+
+    amtEl.classList.toggle('is-invalid', amtInvalid);
+    if (cashEl) cashEl.classList.toggle('is-invalid', mode === 'Split' && splitInvalid);
+    if (upiEl) upiEl.classList.toggle('is-invalid', mode === 'Split' && splitInvalid);
+    if (errEl) {
+      errEl.textContent = errMsg;
+      errEl.style.display = errMsg ? 'block' : 'none';
+    }
+    if (submitBtn) submitBtn.disabled = !!errMsg;
+
+    var showMode = mode === 'UPI' || mode === 'Split';
     if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
     if (!showMode) return;
 
-    var cap = (isFinite(curTotal) && curTotal > 0) ? Math.min(maxDue, curTotal) : maxDue;
-    var validQR = isFinite(qrAmt) && qrAmt > 0 && qrAmt <= cap;
+    var qrAmt = mode === 'Split' ? upiVal : curTotal;
+    var validQR = !errMsg && isFinite(qrAmt) && qrAmt > 0 && qrAmt <= curTotal;
     if (toggleBtn) {
       toggleBtn.textContent = ui.collectQROpen
         ? 'Hide UPI QR'
-        : ('Show UPI QR' + (validQR ? ' for ' + fmtINR(qrAmt) : ''));
+        : (validQR ? ('Show UPI QR for ' + fmtINR(qrAmt)) : 'Show UPI QR (Fix amount first)');
     }
     if (!panel) return;
     panel.style.display = ui.collectQROpen ? 'block' : 'none';
     if (!ui.collectQROpen) return;
 
     if (!validQR) {
-      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(cap) + ' to generate QR.</div>';
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">' + esc(errMsg || ('Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(maxDue) + '.')) + '</div>';
       return;
     }
     var npciHtml = qrAmt > 2000
@@ -2381,7 +2410,7 @@
         return '<div class="modal-head"><div><h3>Collect Balance Due</h3><div class="sub-txt">' + esc(m.name) + ' · Valid till ' + fmtDate(m.expiryDate) + ' (unchanged)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="banner warn">Balance collection only — plan expiry date will NOT be extended.</div>' +
-            '<div class="field"><label>Amount Received (\u20B9) · Max ' + fmtINR(m.balanceDue) + '</label><input id="col-amt" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" data-max="' + m.balanceDue + '" /><div id="col-err" class="field-err"></div></div>' +
+            '<div class="field"><label>Amount Received (\u20B9) · Max ' + fmtINR(m.balanceDue) + '</label><input id="col-amt" class="input" type="number" inputmode="numeric" value="' + m.balanceDue + '" data-max="' + m.balanceDue + '" /></div>' +
             '<div class="field"><label>Payment Mode</label>' +
               '<input id="col-mode" type="hidden" value="UPI" />' +
               '<div class="seg" style="margin-bottom:0;">' +
@@ -2398,7 +2427,7 @@
             '</div>' +
             '<div id="col-ref-wrap" class="field"><label id="col-ref-lbl">UPI UTR (Optional)</label><input id="col-ref" class="input" placeholder="Last 4 digits" /></div>' +
           '</div>' +
-          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-collect" data-id="' + esc(m.id) + '">Confirm Payment</button></div>';
+          '<div class="modal-foot"><div id="col-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="col-submit-btn" class="btn btn-primary btn-full" data-action="confirm-collect" data-id="' + esc(m.id) + '">Confirm Payment</button></div>';
       },
       onMount: function() { updateCollectQR(); },
       onClose: function() { ui.collectQROpen = false; }
@@ -2411,30 +2440,61 @@
     if (!modeEl || !amtEl) return;
     var mode = modeEl.value;
     var maxPay = Number(amtEl.dataset.max || 0);
+    var cashEl = document.getElementById('ren-cash');
+    var upiEl = document.getElementById('ren-upi');
+    var errEl = document.getElementById('ren-err');
+    var submitBtn = document.getElementById('ren-submit-btn');
     var qrSec = document.getElementById('ren-qr-section');
     var toggleBtn = document.getElementById('ren-qr-toggle');
     var panel = document.getElementById('ren-qr-panel');
-    var curTotal = parseWholeRupee(amtEl.value);
-    var qrRaw = mode === 'Split' ? ((document.getElementById('ren-upi') || {}).value) : amtEl.value;
-    var qrAmt = parseWholeRupee(qrRaw);
-    var showMode = mode === 'UPI' || mode === 'Split';
 
+    var curTotal = parseWholeRupee(amtEl.value);
+    var cashVal = cashEl ? parseWholeRupee(cashEl.value) : NaN;
+    var upiVal = upiEl ? parseWholeRupee(upiEl.value) : NaN;
+    var errMsg = '';
+    var amtInvalid = !isFinite(curTotal) || curTotal <= 0 || (maxPay > 0 && curTotal > maxPay);
+    var splitInvalid = false;
+
+    if (amtInvalid) {
+      errMsg = maxPay > 0
+        ? ('Enter a whole rupee amount between \u20B91 and ' + fmtINR(maxPay) + '.')
+        : 'Enter a whole rupee amount greater than \u20B90.';
+    } else if (mode === 'Split') {
+      if (!isFinite(cashVal) || !isFinite(upiVal) || cashVal <= 0 || upiVal <= 0) {
+        splitInvalid = true;
+        errMsg = 'Split requires both Cash and UPI above \u20B90 (total ' + fmtINR(curTotal) + ').';
+      } else if (cashVal + upiVal !== curTotal) {
+        splitInvalid = true;
+        errMsg = 'Cash + UPI (' + fmtINR(cashVal + upiVal) + ') must equal ' + fmtINR(curTotal) + '.';
+      }
+    }
+
+    amtEl.classList.toggle('is-invalid', amtInvalid);
+    if (cashEl) cashEl.classList.toggle('is-invalid', mode === 'Split' && splitInvalid);
+    if (upiEl) upiEl.classList.toggle('is-invalid', mode === 'Split' && splitInvalid);
+    if (errEl) {
+      errEl.textContent = errMsg;
+      errEl.style.display = errMsg ? 'block' : 'none';
+    }
+    if (submitBtn) submitBtn.disabled = !!errMsg;
+
+    var showMode = mode === 'UPI' || mode === 'Split';
     if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
     if (!showMode) return;
 
-    var cap = (isFinite(curTotal) && curTotal > 0) ? (maxPay ? Math.min(maxPay, curTotal) : curTotal) : maxPay;
-    var validQR = isFinite(qrAmt) && qrAmt > 0 && (!cap || qrAmt <= cap);
+    var qrAmt = mode === 'Split' ? upiVal : curTotal;
+    var validQR = !errMsg && isFinite(qrAmt) && qrAmt > 0 && qrAmt <= curTotal;
     if (toggleBtn) {
       toggleBtn.textContent = ui.renewQROpen
         ? 'Hide UPI QR'
-        : ('Show UPI QR' + (validQR ? ' for ' + fmtINR(qrAmt) : ''));
+        : (validQR ? ('Show UPI QR for ' + fmtINR(qrAmt)) : 'Show UPI QR (Fix amount first)');
     }
     if (!panel) return;
     panel.style.display = ui.renewQROpen ? 'block' : 'none';
     if (!ui.renewQROpen) return;
 
     if (!validQR) {
-      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(cap || 99999) + ' to generate QR.</div>';
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">' + esc(errMsg || ('Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(maxPay || 99999) + '.')) + '</div>';
       return;
     }
     var npciHtml = qrAmt > 2000
@@ -2529,9 +2589,8 @@
               '<div id="ren-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
             '</div>' +
             '<div id="ren-ref-wrap" class="field"><label id="ren-ref-lbl">UPI UTR (Optional)</label><input id="ren-ref" class="input" placeholder="Last 4 digits" /></div>' +
-            '<div id="ren-err" class="field-err"></div>' +
           '</div>' +
-          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-renew" data-id="' + esc(m.id) + '">Confirm Renewal</button></div>';
+          '<div class="modal-foot"><div id="ren-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="ren-submit-btn" class="btn btn-primary btn-full" data-action="confirm-renew" data-id="' + esc(m.id) + '">Confirm Renewal</button></div>';
       },
       onMount: function() { updateRenewQR(); },
       onClose: function() { ui.renewQROpen = false; }
@@ -2705,11 +2764,28 @@
     var mode = modeEl.value;
     var planPrice = state.settings.prices[planEl ? planEl.value : 'monthly'] || 1500;
     var qrAmt = parseWholeRupee(amtEl.value);
+    var errEl = document.getElementById('fa-err');
+    var submitBtn = document.getElementById('fa-submit-btn');
     var qrSec = document.getElementById('fa-qr-section');
     var toggleBtn = document.getElementById('fa-qr-toggle');
     var panel = document.getElementById('fa-qr-panel');
-    var showMode = mode === 'UPI';
 
+    var amtInvalid = !isFinite(qrAmt) || qrAmt < 0 || qrAmt > planPrice;
+    amtEl.classList.toggle('is-invalid', amtInvalid);
+    if (amtInvalid) {
+      if (errEl) {
+        errEl.textContent = qrAmt > planPrice
+          ? ('Paid amount cannot exceed plan fee (' + fmtINR(planPrice) + ').')
+          : 'Enter a whole rupee amount (\u20B90 or more, no paise).';
+        errEl.style.display = 'block';
+      }
+    } else if (errEl && errEl.textContent && (errEl.textContent.indexOf('Paid amount') !== -1 || errEl.textContent.indexOf('whole rupee') !== -1)) {
+      errEl.textContent = '';
+      errEl.style.display = 'none';
+    }
+    if (submitBtn) submitBtn.disabled = amtInvalid;
+
+    var showMode = mode === 'UPI';
     if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
     if (!showMode) return;
 
@@ -2717,14 +2793,14 @@
     if (toggleBtn) {
       toggleBtn.textContent = ui.fastAddQROpen
         ? 'Hide UPI QR'
-        : ('Show UPI QR' + (validQR ? ' for ' + fmtINR(qrAmt) : ''));
+        : (validQR ? ('Show UPI QR for ' + fmtINR(qrAmt)) : 'Show UPI QR (Enter \u20B91\u2013' + fmtINR(planPrice) + ')');
     }
     if (!panel) return;
     panel.style.display = ui.fastAddQROpen ? 'block' : 'none';
     if (!ui.fastAddQROpen) return;
 
     if (!validQR) {
-      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(planPrice) + ' to generate QR.</div>';
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(planPrice) + ' to generate QR.</div>';
       return;
     }
     var npciHtml = qrAmt > 2000
@@ -2774,9 +2850,8 @@
               '<div id="fa-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
             '</div>' +
             '<div id="fa-ref-wrap" class="field"><label id="fa-ref-lbl">UPI UTR (Optional)</label><input id="fa-ref" class="input" placeholder="Last 4 digits" /></div>' +
-            '<div id="fa-err" class="field-err"></div>' +
           '</div>' +
-          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>';
+          '<div class="modal-foot"><div id="fa-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="fa-submit-btn" class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>';
       },
       onMount: function() {
         validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
@@ -3111,8 +3186,9 @@
       var mode = document.getElementById('col-mode').value;
       var ref = mode === 'Cash' ? '' : document.getElementById('col-ref').value.trim();
       var errEl = document.getElementById('col-err');
+      function setColErr(msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; } }
       if (!isFinite(amt) || amt <= 0 || amt > cm.balanceDue) {
-        errEl.textContent = 'Enter a whole rupee amount between \u20B91 and ' + fmtINR(cm.balanceDue) + '.';
+        setColErr('Enter a whole rupee amount between \u20B91 and ' + fmtINR(cm.balanceDue) + '.');
         return;
       }
       var splitCash = null, splitUpi = null;
@@ -3120,15 +3196,15 @@
         splitCash = parseWholeRupee(document.getElementById('col-cash').value);
         splitUpi = parseWholeRupee(document.getElementById('col-upi').value);
         if (!isFinite(splitCash) || !isFinite(splitUpi) || splitCash <= 0 || splitUpi <= 0) {
-          errEl.textContent = 'For Split, enter whole-rupee Cash and UPI both above \u20B90 (or switch to Cash/UPI).';
+          setColErr('Split requires both Cash and UPI above \u20B90 (total ' + fmtINR(amt) + ').');
           return;
         }
         if (splitCash + splitUpi !== amt) {
-          errEl.textContent = 'Cash + UPI (' + fmtINR(splitCash + splitUpi) + ') must equal ' + fmtINR(amt) + '.';
+          setColErr('Cash + UPI (' + fmtINR(splitCash + splitUpi) + ') must equal ' + fmtINR(amt) + '.');
           return;
         }
       }
-      errEl.textContent = '';
+      setColErr('');
       var today = getISTDate(), rNo = nextReceiptNo(today);
       cm.balanceDue = Math.max(0, cm.balanceDue - amt);
       var colTx = { id:'tx-' + Date.now(), receiptNo:rNo, memberId:cm.id, memberName:cm.name, type:'balance', planLabel:'Balance Due', amount:amt, balanceAfter:cm.balanceDue, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:cm.expiryDate, reversed:false };
@@ -3166,12 +3242,13 @@
       var planFee = state.settings.prices[pk] || 1500;
       var totalDue = planFee + (balOpt === 'clear' ? rm.balanceDue : 0);
 
+      function setRenErr(msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; } }
       if (!isFinite(amt) || amt <= 0) {
-        errEl.textContent = 'Enter a whole rupee amount greater than \u20B90.';
+        setRenErr('Enter a whole rupee amount greater than \u20B90.');
         return;
       }
       if (amt > totalDue) {
-        errEl.textContent = 'Amount cannot exceed total payable (' + fmtINR(totalDue) + ').';
+        setRenErr('Amount cannot exceed total payable (' + fmtINR(totalDue) + ').');
         return;
       }
       var rSplitCash = null, rSplitUpi = null;
@@ -3179,15 +3256,15 @@
         rSplitCash = parseWholeRupee(document.getElementById('ren-cash').value);
         rSplitUpi = parseWholeRupee(document.getElementById('ren-upi').value);
         if (!isFinite(rSplitCash) || !isFinite(rSplitUpi) || rSplitCash <= 0 || rSplitUpi <= 0) {
-          errEl.textContent = 'For Split, enter whole-rupee Cash and UPI both above \u20B90 (or switch to Cash/UPI).';
+          setRenErr('Split requires both Cash and UPI above \u20B90 (total ' + fmtINR(amt) + ').');
           return;
         }
         if (rSplitCash + rSplitUpi !== amt) {
-          errEl.textContent = 'Cash + UPI (' + fmtINR(rSplitCash + rSplitUpi) + ') must equal ' + fmtINR(amt) + '.';
+          setRenErr('Cash + UPI (' + fmtINR(rSplitCash + rSplitUpi) + ') must equal ' + fmtINR(amt) + '.');
           return;
         }
       }
-      errEl.textContent = '';
+      setRenErr('');
 
       var today = getISTDate(), base = (backdate || rm.expiryDate >= today) ? rm.expiryDate : today;
       var newExp = addMonthsIST(base, planMonths(pk));
@@ -3295,14 +3372,15 @@
       var price = state.settings.prices[pk] || 1500;
       var errEl = document.getElementById('fa-err');
 
-      if (!name) { errEl.textContent = 'Enter member full name.'; return; }
-      if (!phoneOk || !isValidIndianMobile(phone)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
+      function setFaErr(msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; } }
+      if (!name) { setFaErr('Enter member full name.'); return; }
+      if (!phoneOk || !isValidIndianMobile(phone)) { setFaErr('Enter a valid 10-digit Indian mobile starting with 6–9.'); return; }
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === phone; })[0];
-      if (dup) { errEl.textContent = 'Phone already registered to ' + dup.name + ' (' + dup.id + ').'; return; }
-      if (!isFinite(paid) || paid < 0) { errEl.textContent = 'Enter a whole rupee amount (\u20B90 or more, no paise).'; return; }
-      if (paid > price) { errEl.textContent = 'Paid amount cannot exceed plan fee (' + fmtINR(price) + ').'; return; }
+      if (dup) { setFaErr('Phone already registered to ' + dup.name + ' (' + dup.id + ').'); return; }
+      if (!isFinite(paid) || paid < 0) { setFaErr('Enter a whole rupee amount (\u20B90 or more, no paise).'); return; }
+      if (paid > price) { setFaErr('Paid amount cannot exceed plan fee (' + fmtINR(price) + ').'); return; }
 
-      errEl.textContent = '';
+      setFaErr('');
       var today = getISTDate(), exp = addMonthsIST(today, planMonths(pk));
       var bal = Math.max(0, price - paid), mId = (state.meta.isDemo ? 'IP-' : 'GYM-') + (state.meta.nextMemberNum++);
       state.members.unshift({ id:mId, name:name, phone:phone, planKey:pk, batch:batch, startDate:today, expiryDate:exp, balanceDue:bal, archived:false, frozenUntil:null, frozenAt:null, visits:[{date:today, time:getISTTime()}] });
@@ -3431,7 +3509,7 @@
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === l.phone; })[0];
       if (dup) { showToast(l.name + ' is already a member (' + dup.id + ')', 'warn'); return; }
       var today = getISTDate(), exp = addMonthsIST(today, planMonths(l.planKey)), price = state.settings.prices[l.planKey] || 1500;
-      var mId = 'IP-' + (state.meta.nextMemberNum++);
+      var mId = (state.meta.isDemo ? 'IP-' : 'GYM-') + (state.meta.nextMemberNum++);
       state.members.unshift({ id:mId, name:l.name, phone:l.phone, planKey:l.planKey, batch:l.batch || 'morning', startDate:today, expiryDate:exp, balanceDue:0, archived:false, frozenUntil:null, frozenAt:null, visits:[{date:today, time:getISTTime()}] });
       state.ledger.push({ id:'tx-' + Date.now(), receiptNo:nextReceiptNo(today), memberId:mId, memberName:l.name, type:'new', planLabel:planLabel(l.planKey), amount:price, balanceAfter:0, mode:'UPI', ref:'', date:today, time:getISTTime(), validTill:exp, reversed:false });
       state.leads = state.leads.filter(function(x) { return x.id !== id; });
@@ -3631,7 +3709,7 @@
           csvCell(getMemberStatus(m).label)
         ].join(','));
       });
-      shareFileOrDownload('gymly-members-' + getISTDate() + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + lines.join('\r\n'), false);
+      shareFileOrDownload('gymly-members-' + getISTDate() + '.csv', 'text/csv', '\uFEFF' + lines.join('\r\n'), false);
       return;
     }
     if (act === 'open-import-backup') {
@@ -3650,32 +3728,41 @@
               '<div class="field"><label>Your Gym UPI ID (name@handle) *</label><input id="wiz-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
               '<div class="grid-2">' +
                 '<div class="field"><label>New Owner PIN *</label><input id="wiz-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
-                '<div class="field"><label>New Staff PIN (Optional)</label><input id="wiz-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Default 0000" /></div>' +
+                '<div class="field"><label>New Staff PIN (Optional)</label><input id="wiz-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="' + (state.meta.isDemo ? 'Default 0000' : 'Keep current') + '" /></div>' +
               '</div>' +
-              '<div id="wiz-err" class="field-err"></div>' +
             '</div>' +
-            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-wizard">Launch Live Workspace</button></div>';
+            '<div class="modal-foot"><div id="wiz-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="wiz-submit-btn" class="btn btn-primary btn-full" data-action="save-wizard">Launch Live Workspace</button></div>';
         }
       });
       return;
     }
     if (act === 'save-wizard') {
-      var wn = document.getElementById('wiz-name').value.trim();
-      var wu = document.getElementById('wiz-upi').value.trim();
-      var wp = document.getElementById('wiz-pin').value.trim();
-      var wsp = (document.getElementById('wiz-spin') || {}).value ? document.getElementById('wiz-spin').value.trim() : '';
+      var wnEl = document.getElementById('wiz-name');
+      var wuEl = document.getElementById('wiz-upi');
+      var wpEl = document.getElementById('wiz-pin');
+      var wspEl = document.getElementById('wiz-spin');
+      var wn = wnEl ? wnEl.value.trim() : '';
+      var wu = wuEl ? wuEl.value.trim() : '';
+      var wp = wpEl ? wpEl.value.trim() : '';
+      var wsp = wspEl ? wspEl.value.trim() : '';
       var wErr = document.getElementById('wiz-err');
-      if (wn.length < 2 || wn.length > 40) { if (wErr) wErr.textContent = 'Enter a gym name (2–40 characters).'; return; }
-      if (!isValidUPI(wu)) { if (wErr) wErr.textContent = 'Enter a valid UPI ID like apexfitness@okicici.'; return; }
-      if (!/^\d{4}$/.test(wp)) { if (wErr) wErr.textContent = 'Owner PIN must be exactly 4 digits.'; return; }
-      if (wsp && !/^\d{4}$/.test(wsp)) { if (wErr) wErr.textContent = 'Staff PIN must be exactly 4 digits.'; return; }
+      function failWiz(msg, el) {
+        if (wErr) { wErr.textContent = msg; wErr.style.display = 'block'; }
+        [wnEl, wuEl, wpEl, wspEl].forEach(function(x) { if (x) x.classList.remove('is-invalid'); });
+        if (el) el.classList.add('is-invalid');
+        showToast(msg, 'danger');
+      }
+      if (wn.length < 2 || wn.length > 40) { failWiz('Enter a gym name (2–40 characters).', wnEl); return; }
+      if (!isValidUPI(wu)) { failWiz('Enter a valid UPI ID like apexfitness@okicici.', wuEl); return; }
+      if (!/^\d{4}$/.test(wp)) { failWiz('Owner PIN must be exactly 4 digits.', wpEl); return; }
+      if (wsp && !/^\d{4}$/.test(wsp)) { failWiz('Staff PIN must be exactly 4 digits.', wspEl); return; }
       var nextWOHash = hashPin(wp, state.meta.salt);
       var nextWSHash = wsp ? hashPin(wsp, state.meta.salt) : state.meta.staffPinHash;
       if (nextWOHash === nextWSHash) {
-        if (wErr) wErr.textContent = 'Owner PIN and Staff PIN must be different (cannot both be ' + wp + ').';
+        failWiz('Owner PIN and Staff PIN must be different (cannot both be ' + wp + ').', wpEl);
         return;
       }
-      if (wErr) wErr.textContent = '';
+      if (wErr) { wErr.textContent = ''; wErr.style.display = 'none'; }
       var newRecCode = generateRecoveryCode();
       state.meta.isDemo = false;
       state.settings.gymName = wn;
@@ -3699,10 +3786,16 @@
               '<div class="banner warn">Save your Owner Recovery Code securely (shown once): <b>' + esc(newRecCode) + '</b></div>' +
               '<button class="btn btn-secondary btn-full" data-action="copy-recovery-code" data-val="' + esc(newRecCode) + '">Copy Recovery Code</button>' +
             '</div>' +
-            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="close-modal">Start Adding Members</button></div>';
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="wizard-finish">Start Adding Members</button></div>';
         }
       });
       showToast(wn + ' is now live!');
+      return;
+    }
+    if (act === 'wizard-finish') {
+      ui.tab = 'desk';
+      closeAllModals();
+      render();
       return;
     }
     if (act === 'copy-recovery-code') {
@@ -3754,6 +3847,10 @@
       validatePhoneField('em-phone', 'em-phone-badge', 'em-phone-hint', { checkMemberDup: true, ignoreMemberId: t.dataset.ignoreId });
     } else if (t.id === 'ld-phone') {
       validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint');
+    } else if (t.id === 'wiz-name' || t.id === 'wiz-upi' || t.id === 'wiz-pin' || t.id === 'wiz-spin') {
+      t.classList.remove('is-invalid');
+      var wErrLive = document.getElementById('wiz-err');
+      if (wErrLive) { wErrLive.textContent = ''; wErrLive.style.display = 'none'; }
     }
   });
 
