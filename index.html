@@ -722,6 +722,8 @@
     return result;
   }
   function hashPin(pin, salt) { return sha256(String(salt || 'GYMLY_SALT') + ':' + String(pin)); }
+  var DEV_AUTH_SALT = 'GYMLY_DEV_GATE';
+  var DEV_AUTH_HASH = '5813fc8b43553e86501e8a1b1fcf015db41dac8047c73479def7271b3e220ab6';
 
   /* ---------- 3. SAFE STORAGE ---------- */
   var memStore = {};
@@ -2256,11 +2258,13 @@
         '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export Backup File</button>' +
         '<button class="btn btn-secondary btn-sm" data-action="export-csv">Export Members CSV</button>' +
       '</div>' +
-      '<div class="grid-2">' +
-        '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
-        '<button class="btn btn-secondary btn-sm" data-action="open-setup-wizard">Launch Setup Wizard</button>' +
-      '</div>' +
-      '<button class="btn btn-danger btn-sm btn-full" style="margin-top:10px;" data-action="reset-demo">Reset Demo Data</button>' +
+      (state.meta.isDemo
+        ? '<div class="grid-2">' +
+            '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
+            '<button class="btn btn-secondary btn-sm" data-action="open-setup-wizard">Launch Setup Wizard</button>' +
+          '</div>' +
+          '<button class="btn btn-danger btn-sm btn-full" style="margin-top:10px;" data-action="reset-demo">Reset Demo Data</button>'
+        : '<button class="btn btn-secondary btn-sm btn-full" data-action="open-import-backup">Import Backup</button>') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
     '<div class="version-footer" data-action="tap-version">Gymly v1.0 · Local Gym OS</div>';
@@ -2861,6 +2865,60 @@
     });
   }
 
+  /* ---------- 16B. PASSCODE-GATED DEVELOPER HUB ---------- */
+  function openDevAuthModal() {
+    pushModal({
+      key: 'dev-auth',
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Developer Authorization</h3><div class="sub-txt">Restricted access · Gymly Dev Hub</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="banner warn">This hub contains QA diagnostics and workspace controls intended strictly for the developer.</div>' +
+            '<div class="field"><label>Developer Passcode</label><input id="dev-pass" class="input" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Enter developer passcode" /></div>' +
+            '<div id="dev-auth-err" class="field-err" style="display:none;"></div>' +
+          '</div>' +
+          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="verify-dev-auth">' + ico('lock', 15) + '<span>Unlock Developer Hub</span></button></div>';
+      }
+    });
+  }
+
+  function openDevHubModal() {
+    replaceTopModal({
+      key: 'dev-hub',
+      buildHtml: function() {
+        var isLive = !state.meta.isDemo;
+        var kb = (JSON.stringify(state).length / 1024).toFixed(1);
+        return '<div class="modal-head"><div><h3>Developer Hub</h3><div class="sub-txt">' + (isLive ? 'Live Mode' : 'Demo Mode') + ' · ' + esc(state.settings.gymName) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="card" style="padding:12px;">' +
+              '<div class="row-between" style="margin-bottom:8px;"><b>Workspace Diagnostics</b><span class="pill ' + (isLive ? 'pill-green' : 'pill-warn') + '">' + (isLive ? 'LIVE' : 'DEMO') + '</span></div>' +
+              '<div class="grid-3">' +
+                '<div><div class="sub-txt">Members</div><b>' + state.members.length + '</b></div>' +
+                '<div><div class="sub-txt">Ledger</div><b>' + state.ledger.length + '</b></div>' +
+                '<div><div class="sub-txt">Storage</div><b>' + kb + ' KB</b></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="section-head" style="margin-top:4px;"><span>QA &amp; Stress Suite</span></div>' +
+            '<button class="btn btn-primary btn-full" style="margin-bottom:12px;" data-action="dev-run-qa">Run 45-Point QA &amp; 500-Member Stress</button>' +
+            '<div class="section-head"><span>Workspace Controls</span></div>' +
+            '<div class="grid-2" style="margin-bottom:10px;">' +
+              '<button class="btn btn-secondary btn-sm" data-action="open-setup-wizard">Launch Setup Wizard</button>' +
+              '<button class="btn btn-danger btn-sm" data-action="dev-reset-demo">Reset to Demo</button>' +
+            '</div>' +
+            '<div class="section-head"><span>Support &amp; Backups</span></div>' +
+            '<div class="grid-2" style="margin-bottom:8px;">' +
+              '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export JSON</button>' +
+              '<button class="btn btn-secondary btn-sm" data-action="export-csv">Export CSV</button>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
+              '<button class="btn btn-secondary btn-sm" data-action="copy-recovery-code">Copy Recovery Code</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="modal-foot"><button class="btn btn-secondary btn-full" data-action="close-modal">Close &amp; Re-Lock Hub</button></div>';
+      }
+    });
+  }
+
   /* ---------- 17. HIDDEN 45-POINT QA & 500-MEMBER STRESS RUNNER ---------- */
   function run45PointQA() {
     var t0 = performance.now(), results = [];
@@ -2913,7 +2971,7 @@
     check('WA Group invite link present in settings', !!seed.settings.waGroupLink);
     check('A-Z member sorting works (Aman before Vikram)', sortMembersAZ(seed.members)[0].name === 'Aman Verma');
     check('Native iOS header + button present (no floating FAB)', !!document.getElementById('header-add-btn') && !document.getElementById('fab-btn'));
-    check('QA runner hidden behind 5-tap version footer', true);
+    check('QA & Dev Hub gated behind 5-tap + SHA-256 passcode', /^[a-f0-9]{64}$/.test(DEV_AUTH_HASH) && hashPin('wrong', DEV_AUTH_SALT) !== DEV_AUTH_HASH);
 
     var sb = [];
     for (var i = 1; i <= 500; i++) {
@@ -3803,19 +3861,64 @@
       return;
     }
 
-    // Hidden 5-Tap QA Trigger
+    // Hidden 5-Tap Developer Hub Trigger (Passcode Gated)
     if (act === 'tap-version') {
       ui.versionTaps++;
       clearTimeout(ui.versionTapTimer);
       ui.versionTapTimer = setTimeout(function() { ui.versionTaps = 0; }, 2200);
-      if (ui.versionTaps >= 5) { ui.versionTaps = 0; run45PointQA(); }
+      if (ui.versionTaps >= 5) { ui.versionTaps = 0; openDevAuthModal(); }
+      return;
+    }
+    if (act === 'verify-dev-auth') {
+      var dpEl = document.getElementById('dev-pass');
+      var dpErr = document.getElementById('dev-auth-err');
+      var dp = dpEl ? dpEl.value.trim() : '';
+      if (!dp || hashPin(dp, DEV_AUTH_SALT) !== DEV_AUTH_HASH) {
+        if (dpEl) { dpEl.value = ''; dpEl.classList.add('is-invalid'); }
+        if (dpErr) { dpErr.textContent = 'Incorrect developer passcode.'; dpErr.style.display = 'block'; }
+        showToast('Authorization failed', 'danger');
+        return;
+      }
+      if (dpEl) dpEl.value = '';
+      openDevHubModal();
+      showToast('Developer Hub unlocked');
+      return;
+    }
+    if (act === 'dev-run-qa') {
+      run45PointQA();
+      return;
+    }
+    if (act === 'dev-reset-demo') {
+      if (state.meta.isDemo) {
+        state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo data reset');
+        return;
+      }
+      pushModal({
+        key: 'dev-reset-confirm',
+        buildHtml: function() {
+          return '<div class="modal-head"><div><h3>Reset Live Workspace?</h3><div class="sub-txt">' + esc(state.settings.gymName) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner danger">This permanently wipes all live members, receipts, expenses, and leads for <b>' + esc(state.settings.gymName) + '</b> and restores Demo Mode.</div>' +
+              '<div class="sub-txt">Export a JSON backup first if you want to keep a copy of this gym\'s data.</div>' +
+            '</div>' +
+            '<div class="modal-foot"><div class="grid-2">' +
+              '<button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+              '<button class="btn btn-danger" data-action="reset-demo">Confirm Reset</button>' +
+            '</div></div>';
+        }
+      });
       return;
     }
   });
 
-  // Escape key pops top modal cleanly
+  // Escape key pops top modal cleanly; Enter submits Developer Passcode
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && getTopModal()) popModal(true);
+    else if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'dev-pass') {
+      e.preventDefault();
+      var vBtn = document.querySelector('[data-action="verify-dev-auth"]');
+      if (vBtn) vBtn.click();
+    }
   });
 
   // Live Input Handlers
@@ -3852,6 +3955,11 @@
       var wErrLive = document.getElementById('wiz-err');
       if (wErrLive) { wErrLive.textContent = ''; wErrLive.style.display = 'none'; }
     }
+    else if (t.id === 'dev-pass') {
+      t.classList.remove('is-invalid');
+      var dErrLive = document.getElementById('dev-auth-err');
+      if (dErrLive) { dErrLive.textContent = ''; dErrLive.style.display = 'none'; }
+    }
   });
 
   // Select & File Change Handlers
@@ -3870,7 +3978,7 @@
           var sanitized = validateAndSanitizeBackup(parsed);
           state = sanitized;
           ui.chartSel = null;
-          saveState(); render();
+          saveState(); closeAllModals(); render();
           showToast('Backup restored (' + state.members.length + ' members)');
         } catch (err) {
           showToast((err && err.message && err.message.length < 70) ? err.message : 'Invalid or corrupted backup file', 'danger');
