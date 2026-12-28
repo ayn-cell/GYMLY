@@ -963,6 +963,25 @@
   }
   function formatPhone91(raw) { var p = normalizePhone(raw); return p ? '+91 ' + p : '-'; }
   function isValidUPI(u) { return /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9]{2,}$/.test(String(u || '').trim()); }
+  function parseWholeRupee(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!/^\d+$/.test(s)) return NaN;
+    var n = Number(s);
+    return (isFinite(n) && Number.isInteger(n)) ? n : NaN;
+  }
+  function csvCell(val) {
+    var s = String(val == null ? '' : val);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function generateRecoveryCode() {
+    var digits = String(Math.floor(1000 + Math.random() * 9000));
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var c1 = chars.charAt(Math.floor(Math.random() * chars.length));
+    var c2 = chars.charAt(Math.floor(Math.random() * chars.length));
+    return 'GYM-' + digits + '-' + c1 + c2;
+  }
   function planLabel(k) {
     return ({ monthly:'Monthly', quarterly:'Quarterly', halfyearly:'Half-Yearly', annual:'Yearly' })[k] || 'Monthly';
   }
@@ -1031,12 +1050,163 @@
     };
   }
 
+  function validateAndSanitizeBackup(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Backup must be a valid Gymly JSON object.');
+    if (!raw.meta || typeof raw.meta !== 'object') throw new Error('Missing backup metadata.');
+    if (!raw.settings || typeof raw.settings !== 'object') throw new Error('Missing gym settings.');
+    if (!Array.isArray(raw.members) || !Array.isArray(raw.ledger) || !Array.isArray(raw.expenses)) {
+      throw new Error('Backup is missing members, ledger, or expenses arrays.');
+    }
+    var hex64 = /^[a-f0-9]{64}$/i;
+    if (typeof raw.meta.salt !== 'string' || !raw.meta.salt.trim()) throw new Error('Invalid security salt.');
+    if (!hex64.test(String(raw.meta.ownerPinHash || '')) || !hex64.test(String(raw.meta.staffPinHash || ''))) {
+      throw new Error('Invalid PIN hashes in backup.');
+    }
+    if (raw.meta.ownerPinHash === raw.meta.staffPinHash) throw new Error('Owner and Staff PIN hashes cannot match.');
+    var gName = String(raw.settings.gymName || '').trim();
+    var upi = String(raw.settings.upiId || '').trim();
+    if (gName.length < 2 || gName.length > 60) throw new Error('Invalid gym name in backup.');
+    if (!isValidUPI(upi)) throw new Error('Invalid UPI ID in backup.');
+    var pr = raw.settings.prices;
+    if (!pr || typeof pr !== 'object') throw new Error('Missing plan prices.');
+    var prices = {
+      monthly: parseWholeRupee(pr.monthly),
+      quarterly: parseWholeRupee(pr.quarterly),
+      halfyearly: parseWholeRupee(pr.halfyearly),
+      annual: parseWholeRupee(pr.annual)
+    };
+    if (!(prices.monthly > 0) || !(prices.quarterly > 0) || !(prices.halfyearly > 0) || !(prices.annual > 0)) {
+      throw new Error('Corrupted plan prices in backup.');
+    }
+    var validPlans = { monthly:1, quarterly:1, halfyearly:1, annual:1 };
+    var cleanMembers = raw.members.map(function(m) {
+      if (!m || typeof m !== 'object') throw new Error('Corrupted member entry.');
+      var id = String(m.id || '').trim();
+      var name = String(m.name || '').trim();
+      var phone = normalizePhone(m.phone);
+      var bal = Number(m.balanceDue);
+      if (!id || !name || !isValidYMD(m.expiryDate) || !isFinite(bal) || bal < 0 || !Number.isInteger(bal)) {
+        throw new Error('Invalid member record: ' + (id || name || 'unknown'));
+      }
+      var visits = Array.isArray(m.visits) ? m.visits.filter(function(v) {
+        return v && typeof v === 'object' && isValidYMD(v.date);
+      }).map(function(v) {
+        var o = { date: v.date, time: String(v.time || '07:00') };
+        if (v.override) o.override = true;
+        return o;
+      }) : [];
+      return {
+        id: id,
+        name: name,
+        phone: phone,
+        planKey: validPlans[m.planKey] ? m.planKey : 'monthly',
+        batch: String(m.batch || 'morning'),
+        startDate: isValidYMD(m.startDate) ? m.startDate : m.expiryDate,
+        expiryDate: m.expiryDate,
+        balanceDue: bal,
+        archived: !!m.archived,
+        frozenUntil: (m.frozenUntil && isValidYMD(m.frozenUntil)) ? m.frozenUntil : null,
+        frozenAt: (m.frozenAt && isValidYMD(m.frozenAt)) ? m.frozenAt : null,
+        visits: visits
+      };
+    });
+    var cleanLedger = raw.ledger.map(function(t) {
+      if (!t || typeof t !== 'object') throw new Error('Corrupted ledger entry.');
+      var amt = Number(t.amount);
+      if (!t.id || !t.receiptNo || !t.memberId || !isValidYMD(t.date) || !isFinite(amt) || amt <= 0 || !Number.isInteger(amt)) {
+        throw new Error('Invalid ledger record: ' + (t.receiptNo || t.id || 'unknown'));
+      }
+      var entry = {
+        id: String(t.id),
+        receiptNo: String(t.receiptNo),
+        memberId: String(t.memberId),
+        memberName: String(t.memberName || ''),
+        type: String(t.type || 'new'),
+        planLabel: String(t.planLabel || 'Monthly'),
+        amount: amt,
+        balanceAfter: Math.max(0, Math.round(Number(t.balanceAfter || 0))),
+        mode: String(t.mode || 'UPI'),
+        ref: String(t.ref || ''),
+        date: t.date,
+        time: String(t.time || '09:00'),
+        validTill: isValidYMD(t.validTill) ? t.validTill : t.date,
+        reversed: !!t.reversed
+      };
+      if (entry.mode === 'Split' && t.cashAmount != null && t.upiAmount != null) {
+        var cA = Number(t.cashAmount), uA = Number(t.upiAmount);
+        if (!isFinite(cA) || !isFinite(uA) || cA < 0 || uA < 0 || !Number.isInteger(cA) || !Number.isInteger(uA) || cA + uA !== amt) {
+          throw new Error('Invalid Split breakdown in receipt ' + entry.receiptNo);
+        }
+        entry.cashAmount = cA;
+        entry.upiAmount = uA;
+      }
+      return entry;
+    });
+    var cleanExpenses = raw.expenses.map(function(e) {
+      if (!e || typeof e !== 'object') throw new Error('Corrupted expense entry.');
+      var amt = Number(e.amount);
+      if (!e.id || !String(e.title || '').trim() || !isValidYMD(e.date) || !isFinite(amt) || amt <= 0 || !Number.isInteger(amt)) {
+        throw new Error('Invalid expense record.');
+      }
+      return {
+        id: String(e.id),
+        title: String(e.title).trim(),
+        amount: amt,
+        date: e.date,
+        voided: !!e.voided
+      };
+    });
+    var cleanLeads = Array.isArray(raw.leads) ? raw.leads.filter(function(l) {
+      return l && typeof l === 'object' && l.id && l.name;
+    }).map(function(l) {
+      return {
+        id: String(l.id),
+        name: String(l.name).trim(),
+        phone: normalizePhone(l.phone),
+        planKey: validPlans[l.planKey] ? l.planKey : 'monthly',
+        batch: String(l.batch || 'morning'),
+        stage: String(l.stage || 'New'),
+        date: isValidYMD(l.date) ? l.date : getISTDate()
+      };
+    }) : [];
+    var cleanSentLog = (raw.sentLog && typeof raw.sentLog === 'object' && !Array.isArray(raw.sentLog)) ? Object.assign({}, raw.sentLog) : {};
+    var nextMemNum = parseWholeRupee(raw.meta.nextMemberNum);
+    var nextRcptSeq = parseWholeRupee(raw.meta.nextReceiptSeq);
+    return {
+      meta: {
+        isDemo: !!raw.meta.isDemo,
+        theme: raw.meta.theme === 'light' ? 'light' : 'dark',
+        salt: raw.meta.salt,
+        ownerPinHash: raw.meta.ownerPinHash,
+        staffPinHash: raw.meta.staffPinHash,
+        recoveryCode: String(raw.meta.recoveryCode || generateRecoveryCode()),
+        nextMemberNum: (isFinite(nextMemNum) && nextMemNum >= 101) ? nextMemNum : (101 + cleanMembers.length),
+        nextReceiptSeq: (isFinite(nextRcptSeq) && nextRcptSeq >= 1) ? nextRcptSeq : (cleanLedger.length + 1)
+      },
+      settings: {
+        gymName: gName,
+        gymPhone: normalizePhone(raw.settings.gymPhone || ''),
+        upiId: upi,
+        waGroupName: String(raw.settings.waGroupName || ''),
+        waGroupLink: String(raw.settings.waGroupLink || ''),
+        prices: prices
+      },
+      members: cleanMembers,
+      ledger: cleanLedger,
+      expenses: cleanExpenses,
+      leads: cleanLeads,
+      sentLog: cleanSentLog
+    };
+  }
+
   var state = (function loadState() {
     var raw = safeGet(STORAGE_KEY);
     if (raw) {
       try {
         var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.members) && parsed.settings) return parsed;
+        if (parsed && parsed.meta && parsed.settings && Array.isArray(parsed.members) && Array.isArray(parsed.ledger) && Array.isArray(parsed.expenses)) {
+          return parsed;
+        }
       } catch (e) {}
     }
     var seed = createSeedState();
@@ -1329,16 +1499,22 @@
       } else {
         blob = new Blob([content], { type: mime });
       }
+      function triggerBlobDownload() {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
+        showToast('Exported ' + filename);
+      }
       var file = new File([blob], filename, { type: mime });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: filename }).catch(function() {});
+        navigator.share({ files: [file], title: filename }).catch(function(err) {
+          if (err && err.name === 'AbortError') return;
+          triggerBlobDownload();
+        });
         return;
       }
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a'); a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
-      showToast('Exported ' + filename);
+      triggerBlobDownload();
     } catch (e) {
       if (!isDataURL) copyText(content, 'Copied backup data');
       else showToast('Long-press image to Save to Photos', 'warn');
@@ -1475,12 +1651,27 @@
     var seq = state.meta.nextReceiptSeq || (state.ledger.length + 1);
     state.meta.nextReceiptSeq = seq + 1;
     var s = String(seq); while (s.length < 4) s = '0' + s;
-    return 'IP-' + getFY(today || getISTDate()) + '-' + s;
+    var pfx = state.meta.isDemo ? 'IP-' : 'GYM-';
+    return pfx + getFY(today || getISTDate()) + '-' + s;
   }
 
   function formatModeRef(tx) {
-    if (!tx.ref) return tx.mode;
-    return tx.mode + ' · ' + (tx.mode === 'Card' ? 'Ref ' : 'UTR ') + tx.ref;
+    var base = tx.mode;
+    if (tx.mode === 'Split' && tx.cashAmount != null && tx.upiAmount != null) {
+      base = 'Split (' + fmtINR(tx.cashAmount) + ' Cash + ' + fmtINR(tx.upiAmount) + ' UPI)';
+    }
+    if (!tx.ref) return base;
+    return base + ' · ' + (tx.mode === 'Card' ? 'Ref ' : 'UTR ') + tx.ref;
+  }
+
+  function addTxModeBreakdown(t, totals) {
+    var a = Number(t.amount || 0);
+    if (t.mode === 'Cash') { totals.cash += a; }
+    else if (t.mode === 'Card') { totals.card += a; }
+    else if (t.mode === 'Split' && t.cashAmount != null && t.upiAmount != null) {
+      totals.cash += Number(t.cashAmount || 0);
+      totals.upi += Number(t.upiAmount || 0);
+    } else { totals.upi += a; }
   }
 
   /* ---------- 9. CANVAS PNG GENERATORS (RECEIPT & QR PASS) ---------- */
@@ -1928,14 +2119,11 @@
 
   function renderStaffSummary() {
     var today = getISTDate(), cis = getTodayCheckIns(today);
-    var tCash = 0, tUpi = 0, tCard = 0;
+    var tTotals = { cash: 0, upi: 0, card: 0 };
     state.ledger.forEach(function(t) {
-      if (t.date === today && !t.reversed) {
-        if (t.mode === 'Cash') tCash += Number(t.amount || 0);
-        else if (t.mode === 'Card') tCard += Number(t.amount || 0);
-        else tUpi += Number(t.amount || 0);
-      }
+      if (t.date === today && !t.reversed) addTxModeBreakdown(t, tTotals);
     });
+    var tCash = tTotals.cash, tUpi = tTotals.upi, tCard = tTotals.card;
     return '<div class="card">' +
       '<div class="row-between" style="margin-bottom:12px;"><div><h2 style="margin:0;font-size:17px;font-weight:900;">Staff Desk Summary</h2><div class="sub-txt">Today (' + fmtDate(today) + ') · Owner reports hidden</div></div><span class="pill pill-cyan">Staff Mode</span></div>' +
       '<div class="grid-2">' +
@@ -1973,15 +2161,14 @@
     '</div>';
 
     if (ui.ownerSub === 'overview') {
-      var rev = 0, exp = 0, cashT = 0, upiT = 0, cardT = 0;
+      var rev = 0, exp = 0, oTotals = { cash: 0, upi: 0, card: 0 };
       state.ledger.forEach(function(t) {
         if (!t.reversed) {
-          var a = Number(t.amount || 0); rev += a;
-          if (t.mode === 'Cash') cashT += a;
-          else if (t.mode === 'Card') cardT += a;
-          else upiT += a;
+          rev += Number(t.amount || 0);
+          addTxModeBreakdown(t, oTotals);
         }
       });
+      var cashT = oTotals.cash, upiT = oTotals.upi, cardT = oTotals.card;
       state.expenses.forEach(function(e) { if (!e.voided) exp += Number(e.amount || 0); });
       var chart = build6MonthChartData();
       var maxV = Math.max.apply(null, chart.map(function(c) { return c.rev; }).concat([1000]));
@@ -2128,7 +2315,7 @@
         ) +
         '<div class="section-head"><span>Payment History</span><span>' + txs.length + '</span></div>' +
         (txs.length ? txs.map(function(t) {
-          return '<div class="rich-card"><div class="row-between"><b>' + esc(t.receiptNo) + '</b><b style="color:var(--ink);">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
+          return '<div class="rich-card" style="' + (t.reversed ? 'opacity:0.55;' : '') + '"><div class="row-between"><div><b style="' + (t.reversed ? 'text-decoration:line-through;' : '') + '">' + esc(t.receiptNo) + '</b>' + (t.reversed ? ' <span class="pill pill-danger">Reversed</span>' : '') + '</div><b style="color:' + (t.reversed ? 'var(--muted)' : 'var(--ink)') + ';">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
         }).join('') : '<div class="sub-txt">No paid receipts recorded yet.</div>') +
       '</div>';
   }
@@ -2150,13 +2337,16 @@
     var qrSec = document.getElementById('col-qr-section');
     var toggleBtn = document.getElementById('col-qr-toggle');
     var panel = document.getElementById('col-qr-panel');
-    var qrAmt = mode === 'Split' ? Number((document.getElementById('col-upi') || {}).value || 0) : Number(amtEl.value || 0);
+    var curTotal = parseWholeRupee(amtEl.value);
+    var qrRaw = mode === 'Split' ? ((document.getElementById('col-upi') || {}).value) : amtEl.value;
+    var qrAmt = parseWholeRupee(qrRaw);
     var showMode = mode === 'UPI' || mode === 'Split';
 
     if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
     if (!showMode) return;
 
-    var validQR = qrAmt > 0 && qrAmt <= maxDue;
+    var cap = (isFinite(curTotal) && curTotal > 0) ? Math.min(maxDue, curTotal) : maxDue;
+    var validQR = isFinite(qrAmt) && qrAmt > 0 && qrAmt <= cap;
     if (toggleBtn) {
       toggleBtn.textContent = ui.collectQROpen
         ? 'Hide UPI QR'
@@ -2167,7 +2357,7 @@
     if (!ui.collectQROpen) return;
 
     if (!validQR) {
-      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(maxDue) + ' to generate QR.</div>';
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(cap) + ' to generate QR.</div>';
       return;
     }
     var npciHtml = qrAmt > 2000
@@ -2224,13 +2414,16 @@
     var qrSec = document.getElementById('ren-qr-section');
     var toggleBtn = document.getElementById('ren-qr-toggle');
     var panel = document.getElementById('ren-qr-panel');
-    var qrAmt = mode === 'Split' ? Number((document.getElementById('ren-upi') || {}).value || 0) : Number(amtEl.value || 0);
+    var curTotal = parseWholeRupee(amtEl.value);
+    var qrRaw = mode === 'Split' ? ((document.getElementById('ren-upi') || {}).value) : amtEl.value;
+    var qrAmt = parseWholeRupee(qrRaw);
     var showMode = mode === 'UPI' || mode === 'Split';
 
     if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
     if (!showMode) return;
 
-    var validQR = qrAmt > 0 && (!maxPay || qrAmt <= maxPay);
+    var cap = (isFinite(curTotal) && curTotal > 0) ? (maxPay ? Math.min(maxPay, curTotal) : curTotal) : maxPay;
+    var validQR = isFinite(qrAmt) && qrAmt > 0 && (!cap || qrAmt <= cap);
     if (toggleBtn) {
       toggleBtn.textContent = ui.renewQROpen
         ? 'Hide UPI QR'
@@ -2241,7 +2434,7 @@
     if (!ui.renewQROpen) return;
 
     if (!validQR) {
-      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a valid UPI amount between \u20B91 and ' + fmtINR(maxPay || 99999) + ' to generate QR.</div>';
+      panel.innerHTML = '<div class="banner danger" style="margin:0;">Enter a whole-rupee UPI amount between \u20B91 and ' + fmtINR(cap || 99999) + ' to generate QR.</div>';
       return;
     }
     var npciHtml = qrAmt > 2000
@@ -2442,11 +2635,11 @@
 
   function updateSmartUPIPreview() {
     var inp = document.getElementById('upi-amt'); if (!inp) return;
-    var amt = Number(inp.value || 0), maxDue = Number(inp.dataset.max || 0);
+    var amt = parseWholeRupee(inp.value), maxDue = Number(inp.dataset.max || 0);
     var errEl = document.getElementById('upi-err'), npciEl = document.getElementById('upi-npci');
     var box = document.getElementById('upi-qr-box'), img = document.getElementById('upi-qr-img');
     var btns = ['upi-btn-copy','upi-btn-png','upi-btn-wa','upi-btn-ios'].map(function(i) { return document.getElementById(i); });
-    var invalid = !(amt > 0) || (maxDue > 0 && amt > maxDue);
+    var invalid = !isFinite(amt) || !(amt > 0) || (maxDue > 0 && amt > maxDue);
     if (invalid) {
       errEl.textContent = maxDue > 0 ? ('Enter \u20B91 \u2013 ' + fmtINR(maxDue) + ' (cannot exceed balance due)') : 'Enter a valid amount above \u20B90';
       npciEl.innerHTML = '';
@@ -2511,7 +2704,7 @@
     if (!modeEl || !amtEl) return;
     var mode = modeEl.value;
     var planPrice = state.settings.prices[planEl ? planEl.value : 'monthly'] || 1500;
-    var qrAmt = Number(amtEl.value || 0);
+    var qrAmt = parseWholeRupee(amtEl.value);
     var qrSec = document.getElementById('fa-qr-section');
     var toggleBtn = document.getElementById('fa-qr-toggle');
     var panel = document.getElementById('fa-qr-panel');
@@ -2520,7 +2713,7 @@
     if (qrSec) qrSec.style.display = showMode ? 'block' : 'none';
     if (!showMode) return;
 
-    var validQR = qrAmt > 0 && qrAmt <= planPrice;
+    var validQR = isFinite(qrAmt) && qrAmt > 0 && qrAmt <= planPrice;
     if (toggleBtn) {
       toggleBtn.textContent = ui.fastAddQROpen
         ? 'Hide UPI QR'
@@ -2735,9 +2928,22 @@
       if (splitBox) splitBox.style.display = val === 'Split' ? 'grid' : 'none';
       var refWrap = document.getElementById('col-ref-wrap');
       if (refWrap) refWrap.style.display = val === 'Cash' ? 'none' : 'block';
+      var refEl = document.getElementById('col-ref');
+      if (val === 'Cash' && refEl) refEl.value = '';
       var refLbl = document.getElementById('col-ref-lbl');
       if (refLbl) refLbl.textContent = val === 'Card' ? 'Card Ref (Optional)' : 'UPI UTR (Optional)';
+      if (val === 'Split') {
+        var curA = parseWholeRupee((document.getElementById('col-amt') || {}).value);
+        var cEl = document.getElementById('col-cash'), uEl = document.getElementById('col-upi');
+        if (isFinite(curA) && curA > 0 && cEl && uEl) {
+          var cV = parseWholeRupee(cEl.value), uV = parseWholeRupee(uEl.value);
+          if (!isFinite(cV) || !isFinite(uV) || cV + uV !== curA) {
+            cEl.value = '0'; uEl.value = String(curA);
+          }
+        }
+      }
       if (val !== 'UPI' && val !== 'Split') ui.collectQROpen = false;
+      var colErr = document.getElementById('col-err'); if (colErr) colErr.textContent = '';
       updateCollectQR();
       return;
     }
@@ -2771,9 +2977,22 @@
       if (rSplitBox) rSplitBox.style.display = val === 'Split' ? 'grid' : 'none';
       var rRefWrap = document.getElementById('ren-ref-wrap');
       if (rRefWrap) rRefWrap.style.display = val === 'Cash' ? 'none' : 'block';
+      var rRefEl = document.getElementById('ren-ref');
+      if (val === 'Cash' && rRefEl) rRefEl.value = '';
       var rRefLbl = document.getElementById('ren-ref-lbl');
       if (rRefLbl) rRefLbl.textContent = val === 'Card' ? 'Card Ref (Optional)' : 'UPI UTR (Optional)';
+      if (val === 'Split') {
+        var rCurA = parseWholeRupee((document.getElementById('ren-amt') || {}).value);
+        var rcEl = document.getElementById('ren-cash'), ruEl = document.getElementById('ren-upi');
+        if (isFinite(rCurA) && rCurA > 0 && rcEl && ruEl) {
+          var rcV = parseWholeRupee(rcEl.value), ruV = parseWholeRupee(ruEl.value);
+          if (!isFinite(rcV) || !isFinite(ruV) || rcV + ruV !== rCurA) {
+            rcEl.value = '0'; ruEl.value = String(rCurA);
+          }
+        }
+      }
       if (val !== 'UPI' && val !== 'Split') ui.renewQROpen = false;
+      var renErr = document.getElementById('ren-err'); if (renErr) renErr.textContent = '';
       updateRenewQR();
       return;
     }
@@ -2888,34 +3107,42 @@
     if (act === 'confirm-collect') {
       var cm = state.members.filter(function(x) { return x.id === id; })[0]; if (!cm) return;
       var rawAmt = document.getElementById('col-amt').value.trim();
-      var amt = Number(rawAmt);
+      var amt = parseWholeRupee(rawAmt);
       var mode = document.getElementById('col-mode').value;
       var ref = mode === 'Cash' ? '' : document.getElementById('col-ref').value.trim();
       var errEl = document.getElementById('col-err');
-      if (!rawAmt || isNaN(amt) || amt <= 0 || amt > cm.balanceDue) {
-        errEl.textContent = 'Enter \u20B91 \u2013 ' + fmtINR(cm.balanceDue) + ' (cannot be blank, zero, negative, or above due)';
+      if (!isFinite(amt) || amt <= 0 || amt > cm.balanceDue) {
+        errEl.textContent = 'Enter a whole rupee amount between \u20B91 and ' + fmtINR(cm.balanceDue) + '.';
         return;
       }
+      var splitCash = null, splitUpi = null;
       if (mode === 'Split') {
-        var cA = Number(document.getElementById('col-cash').value);
-        var uA = Number(document.getElementById('col-upi').value);
-        if (isNaN(cA) || isNaN(uA) || cA < 0 || uA < 0 || cA + uA !== amt) {
-          errEl.textContent = 'Cash + UPI must be non-negative and equal ' + fmtINR(amt);
+        splitCash = parseWholeRupee(document.getElementById('col-cash').value);
+        splitUpi = parseWholeRupee(document.getElementById('col-upi').value);
+        if (!isFinite(splitCash) || !isFinite(splitUpi) || splitCash <= 0 || splitUpi <= 0) {
+          errEl.textContent = 'For Split, enter whole-rupee Cash and UPI both above \u20B90 (or switch to Cash/UPI).';
+          return;
+        }
+        if (splitCash + splitUpi !== amt) {
+          errEl.textContent = 'Cash + UPI (' + fmtINR(splitCash + splitUpi) + ') must equal ' + fmtINR(amt) + '.';
           return;
         }
       }
       errEl.textContent = '';
       var today = getISTDate(), rNo = nextReceiptNo(today);
       cm.balanceDue = Math.max(0, cm.balanceDue - amt);
-      state.ledger.push({ id:'tx-' + Date.now(), receiptNo:rNo, memberId:cm.id, memberName:cm.name, type:'balance', planLabel:'Balance Due', amount:amt, balanceAfter:cm.balanceDue, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:cm.expiryDate, reversed:false });
+      var colTx = { id:'tx-' + Date.now(), receiptNo:rNo, memberId:cm.id, memberName:cm.name, type:'balance', planLabel:'Balance Due', amount:amt, balanceAfter:cm.balanceDue, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:cm.expiryDate, reversed:false };
+      if (mode === 'Split') { colTx.cashAmount = splitCash; colTx.upiAmount = splitUpi; }
+      state.ledger.push(colTx);
       saveState(); render();
-      var waMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Received ' + fmtINR(amt) + ' (' + mode + '). Remaining balance: ' + fmtINR(cm.balanceDue) + '. Valid till ' + fmtDate(cm.expiryDate) + '.';
+      var modeLabel = formatModeRef(colTx);
+      var waMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Received ' + fmtINR(amt) + ' (' + modeLabel + '). Remaining balance: ' + fmtINR(cm.balanceDue) + '. Valid till ' + fmtDate(cm.expiryDate) + '.';
       replaceTopModal({
         key: 'payment-recorded:' + cm.id,
         buildHtml: function() {
           return '<div class="modal-head"><h3>Payment Recorded</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
-              buildDoneHero(fmtINR(amt), 'Receipt ' + rNo + ' · ' + mode) +
+              buildDoneHero(fmtINR(amt), 'Receipt ' + rNo + ' · ' + modeLabel) +
               '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share Sheet (iOS)</button></div>' +
               '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(cm.id) + '">' + ico('receipt', 15) + '<span>View Official Receipt PNG</span></button>' +
             '</div>';
@@ -2930,7 +3157,7 @@
       var rm = state.members.filter(function(x) { return x.id === id; })[0]; if (!rm) return;
       var pk = document.getElementById('ren-plan').value;
       var rawAmt = document.getElementById('ren-amt').value.trim();
-      var amt = Number(rawAmt);
+      var amt = parseWholeRupee(rawAmt);
       var mode = document.getElementById('ren-mode').value;
       var ref = mode === 'Cash' ? '' : document.getElementById('ren-ref').value.trim();
       var backdate = document.getElementById('ren-backdate').checked;
@@ -2939,19 +3166,24 @@
       var planFee = state.settings.prices[pk] || 1500;
       var totalDue = planFee + (balOpt === 'clear' ? rm.balanceDue : 0);
 
-      if (!rawAmt || isNaN(amt) || amt <= 0) {
-        errEl.textContent = 'Enter a valid payment amount greater than \u20B90.';
+      if (!isFinite(amt) || amt <= 0) {
+        errEl.textContent = 'Enter a whole rupee amount greater than \u20B90.';
         return;
       }
       if (amt > totalDue) {
         errEl.textContent = 'Amount cannot exceed total payable (' + fmtINR(totalDue) + ').';
         return;
       }
+      var rSplitCash = null, rSplitUpi = null;
       if (mode === 'Split') {
-        var rC = Number(document.getElementById('ren-cash').value);
-        var rU = Number(document.getElementById('ren-upi').value);
-        if (isNaN(rC) || isNaN(rU) || rC < 0 || rU < 0 || rC + rU !== amt) {
-          errEl.textContent = 'Cash + UPI must be non-negative and equal ' + fmtINR(amt);
+        rSplitCash = parseWholeRupee(document.getElementById('ren-cash').value);
+        rSplitUpi = parseWholeRupee(document.getElementById('ren-upi').value);
+        if (!isFinite(rSplitCash) || !isFinite(rSplitUpi) || rSplitCash <= 0 || rSplitUpi <= 0) {
+          errEl.textContent = 'For Split, enter whole-rupee Cash and UPI both above \u20B90 (or switch to Cash/UPI).';
+          return;
+        }
+        if (rSplitCash + rSplitUpi !== amt) {
+          errEl.textContent = 'Cash + UPI (' + fmtINR(rSplitCash + rSplitUpi) + ') must equal ' + fmtINR(amt) + '.';
           return;
         }
       }
@@ -2962,10 +3194,13 @@
       var newBal = balOpt === 'clear' ? Math.max(0, totalDue - amt) : (rm.balanceDue + Math.max(0, planFee - amt));
       rm.planKey = pk; rm.expiryDate = newExp; rm.balanceDue = newBal; rm.frozenUntil = null; rm.frozenAt = null;
       var rNo = nextReceiptNo(today);
-      state.ledger.push({ id:'tx-' + Date.now(), receiptNo:rNo, memberId:rm.id, memberName:rm.name, type:'renewal', planLabel:planLabel(pk), amount:amt, balanceAfter:newBal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:newExp, reversed:false });
+      var renTx = { id:'tx-' + Date.now(), receiptNo:rNo, memberId:rm.id, memberName:rm.name, type:'renewal', planLabel:planLabel(pk), amount:amt, balanceAfter:newBal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:newExp, reversed:false };
+      if (mode === 'Split') { renTx.cashAmount = rSplitCash; renTx.upiAmount = rSplitUpi; }
+      state.ledger.push(renTx);
       saveState(); render();
 
-      var waRenMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Renewed ' + planLabel(pk) + ' plan. Paid ' + fmtINR(amt) + ' (' + mode + '). Balance Due: ' + fmtINR(newBal) + '. Valid till ' + fmtDate(newExp) + '.';
+      var renModeLbl = formatModeRef(renTx);
+      var waRenMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Renewed ' + planLabel(pk) + ' plan. Paid ' + fmtINR(amt) + ' (' + renModeLbl + '). Balance Due: ' + fmtINR(newBal) + '. Valid till ' + fmtDate(newExp) + '.';
       replaceTopModal({
         key: 'payment-recorded:' + rm.id,
         buildHtml: function() {
@@ -3030,6 +3265,8 @@
       if (fModeEl) fModeEl.value = val;
       var fRefWrap = document.getElementById('fa-ref-wrap');
       if (fRefWrap) fRefWrap.style.display = val === 'Cash' ? 'none' : 'block';
+      var fRefEl = document.getElementById('fa-ref');
+      if (val === 'Cash' && fRefEl) fRefEl.value = '';
       var fRefLbl = document.getElementById('fa-ref-lbl');
       if (fRefLbl) fRefLbl.textContent = val === 'Card' ? 'Card Ref (Optional)' : 'UPI UTR (Optional)';
       if (val !== 'UPI') ui.fastAddQROpen = false;
@@ -3054,7 +3291,7 @@
       var phone = normalizePhone(document.getElementById('fa-phone').value);
       var pk = document.getElementById('fa-plan').value, batch = document.getElementById('fa-batch').value;
       var paidRaw = document.getElementById('fa-paid').value.trim();
-      var paid = Number(paidRaw), mode = document.getElementById('fa-mode').value, ref = mode === 'Cash' ? '' : document.getElementById('fa-ref').value.trim();
+      var paid = parseWholeRupee(paidRaw), mode = document.getElementById('fa-mode').value, ref = mode === 'Cash' ? '' : document.getElementById('fa-ref').value.trim();
       var price = state.settings.prices[pk] || 1500;
       var errEl = document.getElementById('fa-err');
 
@@ -3062,12 +3299,12 @@
       if (!phoneOk || !isValidIndianMobile(phone)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === phone; })[0];
       if (dup) { errEl.textContent = 'Phone already registered to ' + dup.name + ' (' + dup.id + ').'; return; }
-      if (paidRaw === '' || isNaN(paid) || paid < 0) { errEl.textContent = 'Paid amount cannot be blank or negative.'; return; }
+      if (!isFinite(paid) || paid < 0) { errEl.textContent = 'Enter a whole rupee amount (\u20B90 or more, no paise).'; return; }
       if (paid > price) { errEl.textContent = 'Paid amount cannot exceed plan fee (' + fmtINR(price) + ').'; return; }
 
       errEl.textContent = '';
       var today = getISTDate(), exp = addMonthsIST(today, planMonths(pk));
-      var bal = Math.max(0, price - paid), mId = 'IP-' + (state.meta.nextMemberNum++);
+      var bal = Math.max(0, price - paid), mId = (state.meta.isDemo ? 'IP-' : 'GYM-') + (state.meta.nextMemberNum++);
       state.members.unshift({ id:mId, name:name, phone:phone, planKey:pk, batch:batch, startDate:today, expiryDate:exp, balanceDue:bal, archived:false, frozenUntil:null, frozenAt:null, visits:[{date:today, time:getISTTime()}] });
       if (paid > 0) {
         state.ledger.push({ id:'tx-' + Date.now(), receiptNo:nextReceiptNo(today), memberId:mId, memberName:name, type:'new', planLabel:planLabel(pk), amount:paid, balanceAfter:bal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:exp, reversed:false });
@@ -3242,8 +3479,10 @@
         buildHtml: function() {
           return '<div class="modal-head"><h3>Reset Owner PIN</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
-              '<div class="banner ok">Demo Recovery Code: <b>' + esc(state.meta.recoveryCode) + '</b></div>' +
-              '<div class="field"><label>Recovery Code</label><input id="rec-code" class="input" placeholder="GYM-4829-K7" autocapitalize="characters" /></div>' +
+              (state.meta.isDemo
+                ? '<div class="banner ok">Demo Recovery Code: <b>' + esc(state.meta.recoveryCode) + '</b></div>'
+                : '<div class="banner warn">Enter the Recovery Code saved when you launched your live workspace.</div>') +
+              '<div class="field"><label>Recovery Code</label><input id="rec-code" class="input" placeholder="GYM-XXXX-XX" autocapitalize="characters" /></div>' +
               '<div class="field"><label>New 4-Digit Owner PIN</label><input id="rec-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
             '</div>' +
             '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-pin-recovery">Verify &amp; Reset PIN</button></div>';
@@ -3256,7 +3495,9 @@
       var np = document.getElementById('rec-pin').value.trim();
       if (rc !== state.meta.recoveryCode) { showToast('Invalid recovery code', 'danger'); return; }
       if (!/^\d{4}$/.test(np)) { showToast('Enter a 4-digit PIN', 'danger'); return; }
-      state.meta.ownerPinHash = hashPin(np, state.meta.salt);
+      var nextHash = hashPin(np, state.meta.salt);
+      if (nextHash === state.meta.staffPinHash) { showToast('Owner PIN cannot match Staff PIN', 'danger'); return; }
+      state.meta.ownerPinHash = nextHash;
       ui.role = 'owner'; saveState(); closeAllModals(); render(); showToast('Owner PIN updated & unlocked');
       return;
     }
@@ -3279,10 +3520,10 @@
       return;
     }
     if (act === 'save-expense') {
-      var et = document.getElementById('ex-title').value.trim(), ea = Number(document.getElementById('ex-amt').value);
+      var et = document.getElementById('ex-title').value.trim(), ea = parseWholeRupee(document.getElementById('ex-amt').value);
       var errEl = document.getElementById('ex-err');
       if (!et) { errEl.textContent = 'Enter an expense title.'; return; }
-      if (isNaN(ea) || ea <= 0) { errEl.textContent = 'Enter an amount greater than \u20B90.'; return; }
+      if (!isFinite(ea) || ea <= 0) { errEl.textContent = 'Enter a whole rupee amount greater than \u20B90.'; return; }
       if (id) {
         var ex = state.expenses.filter(function(x) { return x.id === id; })[0];
         if (ex) { ex.title = et; ex.amount = ea; }
@@ -3293,23 +3534,33 @@
       return;
     }
     if (act === 'void-expense') {
+      if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
       var ex = state.expenses.filter(function(x) { return x.id === id; })[0];
-      if (ex) {
-        ex.voided = true; saveState(); render();
-        showToast('Expense voided (Net Profit updated)', 'warn', function() {
-          ex.voided = false; saveState(); render(); showToast('Expense restored');
-        });
-      }
+      if (!ex || ex.voided) return;
+      ex.voided = true; saveState(); render();
+      showToast('Expense voided (Net Profit updated)', 'warn', function() {
+        if (!ex.voided) return;
+        ex.voided = false; saveState(); render(); showToast('Expense restored');
+      });
       return;
     }
     if (act === 'void-ledger') {
+      if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
       var lx = state.ledger.filter(function(x) { return x.id === id; })[0];
-      if (lx) {
-        lx.reversed = true; saveState(); render();
-        showToast('Receipt ' + lx.receiptNo + ' reversed', 'warn', function() {
-          lx.reversed = false; saveState(); render(); showToast('Reversal undone');
-        });
-      }
+      if (!lx || lx.reversed) return;
+      var lm = state.members.filter(function(m) { return m.id === lx.memberId; })[0];
+      var delta = Math.round(Number(lx.amount || 0));
+      lx.reversed = true;
+      if (lm) lm.balanceDue = Math.max(0, Math.round(Number(lm.balanceDue || 0) + delta));
+      saveState(); render();
+      showToast('Receipt ' + lx.receiptNo + ' reversed' + (lm ? ' (balance updated)' : ''), 'warn', function() {
+        if (!lx.reversed) return;
+        lx.reversed = false;
+        if (lm) lm.balanceDue = Math.max(0, Math.round(Number(lm.balanceDue || 0) - delta));
+        saveState(); render();
+        var topM = getTopModal(); if (topM) refreshModalItem(topM);
+        showToast('Reversal undone');
+      });
       return;
     }
 
@@ -3321,26 +3572,36 @@
       var gpl = document.getElementById('set-glink').value.trim();
       var opin = document.getElementById('set-opin').value.trim();
       var spin = document.getElementById('set-spin').value.trim();
-      var pM = Number(document.getElementById('set-p-m').value);
-      var pQ = Number(document.getElementById('set-p-q').value);
-      var pH = Number(document.getElementById('set-p-h').value);
-      var pA = Number(document.getElementById('set-p-a').value);
+      var pM = parseWholeRupee(document.getElementById('set-p-m').value);
+      var pQ = parseWholeRupee(document.getElementById('set-p-q').value);
+      var pH = parseWholeRupee(document.getElementById('set-p-h').value);
+      var pA = parseWholeRupee(document.getElementById('set-p-a').value);
       var setErr = document.getElementById('set-err');
 
+      if (!gName || gName.length < 2 || gName.length > 40) {
+        setErr.textContent = 'Gym name must be between 2 and 40 characters.';
+        return;
+      }
       if (!isValidUPI(upi)) {
         document.getElementById('set-upi-err').textContent = 'Enter a valid UPI ID like gymname@okicici';
         return;
       }
       document.getElementById('set-upi-err').textContent = '';
       if (!(pM > 0) || !(pQ > 0) || !(pH > 0) || !(pA > 0)) {
-        setErr.textContent = 'All plan prices must be greater than \u20B90.';
+        setErr.textContent = 'All plan prices must be whole rupees greater than \u20B90.';
         return;
       }
       if (opin && !/^\d{4}$/.test(opin)) { setErr.textContent = 'Owner PIN must be exactly 4 digits.'; return; }
       if (spin && !/^\d{4}$/.test(spin)) { setErr.textContent = 'Staff PIN must be exactly 4 digits.'; return; }
+      var nextOHash = opin ? hashPin(opin, state.meta.salt) : state.meta.ownerPinHash;
+      var nextSHash = spin ? hashPin(spin, state.meta.salt) : state.meta.staffPinHash;
+      if (nextOHash === nextSHash) {
+        setErr.textContent = 'Owner PIN and Staff PIN must be different.';
+        return;
+      }
       setErr.textContent = '';
 
-      if (gName) state.settings.gymName = gName;
+      state.settings.gymName = gName;
       state.settings.upiId = upi;
       state.settings.prices.monthly = pM;
       state.settings.prices.quarterly = pQ;
@@ -3348,8 +3609,8 @@
       state.settings.prices.annual = pA;
       state.settings.waGroupName = gpn;
       state.settings.waGroupLink = gpl;
-      if (/^\d{4}$/.test(opin)) state.meta.ownerPinHash = hashPin(opin, state.meta.salt);
-      if (/^\d{4}$/.test(spin)) state.meta.staffPinHash = hashPin(spin, state.meta.salt);
+      state.meta.ownerPinHash = nextOHash;
+      state.meta.staffPinHash = nextSHash;
       saveState(); render(); showToast('Settings saved');
       return;
     }
@@ -3360,14 +3621,22 @@
     if (act === 'export-csv') {
       var lines = ['ID,Name,Phone,Plan,ValidTill,BalanceDue,Status'];
       sortMembersAZ(state.members).forEach(function(m) {
-        lines.push([m.id, '"' + m.name.replace(/"/g, '""') + '"', m.phone, planLabel(m.planKey), m.expiryDate, m.balanceDue, getMemberStatus(m).label].join(','));
+        lines.push([
+          csvCell(m.id),
+          csvCell(m.name),
+          csvCell(m.phone),
+          csvCell(planLabel(m.planKey)),
+          csvCell(m.expiryDate),
+          csvCell(m.balanceDue),
+          csvCell(getMemberStatus(m).label)
+        ].join(','));
       });
-      shareFileOrDownload('gymly-members-' + getISTDate() + '.csv', 'text/csv', lines.join('\n'), false);
+      shareFileOrDownload('gymly-members-' + getISTDate() + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + lines.join('\r\n'), false);
       return;
     }
     if (act === 'open-import-backup') {
       var fi = document.getElementById('import-file-input');
-      if (fi) fi.click();
+      if (fi) { fi.value = ''; fi.click(); }
       return;
     }
     if (act === 'open-setup-wizard') {
@@ -3377,9 +3646,13 @@
           return '<div class="modal-head"><h3>Launch My Gym · Setup</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="banner ok">Switch from Demo Mode to your real gym workspace in 30 seconds.</div>' +
-              '<div class="field"><label>Your Gym Name *</label><input id="wiz-name" class="input" placeholder="e.g. Apex Fitness Studio" /></div>' +
-              '<div class="field"><label>Your Gym UPI ID (name@handle) *</label><input id="wiz-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" placeholder="apexfitness@okicici" /></div>' +
-              '<div class="field"><label>New 4-Digit Owner PIN *</label><input id="wiz-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Avoid 1234" /></div>' +
+              '<div class="field"><label>Your Gym Name *</label><input id="wiz-name" class="input" maxlength="40" placeholder="e.g. Apex Fitness Studio" /></div>' +
+              '<div class="field"><label>Your Gym UPI ID (name@handle) *</label><input id="wiz-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>New Owner PIN *</label><input id="wiz-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
+                '<div class="field"><label>New Staff PIN (Optional)</label><input id="wiz-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Default 0000" /></div>' +
+              '</div>' +
+              '<div id="wiz-err" class="field-err"></div>' +
             '</div>' +
             '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-wizard">Launch Live Workspace</button></div>';
         }
@@ -3390,13 +3663,50 @@
       var wn = document.getElementById('wiz-name').value.trim();
       var wu = document.getElementById('wiz-upi').value.trim();
       var wp = document.getElementById('wiz-pin').value.trim();
-      if (!wn || !isValidUPI(wu) || !/^\d{4}$/.test(wp)) { showToast('Enter valid gym name, UPI ID & 4-digit PIN', 'danger'); return; }
+      var wsp = (document.getElementById('wiz-spin') || {}).value ? document.getElementById('wiz-spin').value.trim() : '';
+      var wErr = document.getElementById('wiz-err');
+      if (wn.length < 2 || wn.length > 40) { if (wErr) wErr.textContent = 'Enter a gym name (2–40 characters).'; return; }
+      if (!isValidUPI(wu)) { if (wErr) wErr.textContent = 'Enter a valid UPI ID like apexfitness@okicici.'; return; }
+      if (!/^\d{4}$/.test(wp)) { if (wErr) wErr.textContent = 'Owner PIN must be exactly 4 digits.'; return; }
+      if (wsp && !/^\d{4}$/.test(wsp)) { if (wErr) wErr.textContent = 'Staff PIN must be exactly 4 digits.'; return; }
+      var nextWOHash = hashPin(wp, state.meta.salt);
+      var nextWSHash = wsp ? hashPin(wsp, state.meta.salt) : state.meta.staffPinHash;
+      if (nextWOHash === nextWSHash) {
+        if (wErr) wErr.textContent = 'Owner PIN and Staff PIN must be different (cannot both be ' + wp + ').';
+        return;
+      }
+      if (wErr) wErr.textContent = '';
+      var newRecCode = generateRecoveryCode();
       state.meta.isDemo = false;
       state.settings.gymName = wn;
       state.settings.upiId = wu;
-      state.meta.ownerPinHash = hashPin(wp, state.meta.salt);
+      state.settings.waGroupName = wn + ' Members';
+      state.settings.waGroupLink = '';
+      state.meta.ownerPinHash = nextWOHash;
+      state.meta.staffPinHash = nextWSHash;
+      state.meta.recoveryCode = newRecCode;
+      state.meta.nextMemberNum = 101;
+      state.meta.nextReceiptSeq = 1;
       state.members = []; state.ledger = []; state.expenses = []; state.leads = []; state.sentLog = {};
-      saveState(); closeAllModals(); render(); showToast(wn + ' is now live!');
+      ui.chartSel = null;
+      saveState(); render();
+      replaceTopModal({
+        key: 'wizard-done',
+        buildHtml: function() {
+          return '<div class="modal-head"><h3>Workspace Live</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              buildDoneHero(wn, 'Live Workspace Ready · ' + wu) +
+              '<div class="banner warn">Save your Owner Recovery Code securely (shown once): <b>' + esc(newRecCode) + '</b></div>' +
+              '<button class="btn btn-secondary btn-full" data-action="copy-recovery-code" data-val="' + esc(newRecCode) + '">Copy Recovery Code</button>' +
+            '</div>' +
+            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="close-modal">Start Adding Members</button></div>';
+        }
+      });
+      showToast(wn + ' is now live!');
+      return;
+    }
+    if (act === 'copy-recovery-code') {
+      copyText(val || state.meta.recoveryCode, 'Recovery code copied');
       return;
     }
 
@@ -3450,15 +3760,26 @@
   // Select & File Change Handlers
   document.addEventListener('change', function(e) {
     if (e.target && e.target.id === 'import-file-input' && e.target.files && e.target.files[0]) {
+      var file = e.target.files[0];
+      e.target.value = '';
+      if (!file.size) { showToast('Backup file is empty', 'danger'); return; }
       var reader = new FileReader();
+      reader.onerror = function() { showToast('Could not read backup file', 'danger'); };
       reader.onload = function(ev) {
         try {
-          var parsed = JSON.parse(ev.target.result);
-          if (!parsed || !Array.isArray(parsed.members) || !parsed.settings) throw new Error('Invalid backup');
-          state = parsed; saveState(); render(); showToast('Backup restored successfully');
-        } catch (err) { showToast('Invalid backup file', 'danger'); }
+          var text = String(ev.target.result || '').trim();
+          if (!text) throw new Error('Backup file is empty.');
+          var parsed = JSON.parse(text);
+          var sanitized = validateAndSanitizeBackup(parsed);
+          state = sanitized;
+          ui.chartSel = null;
+          saveState(); render();
+          showToast('Backup restored (' + state.members.length + ' members)');
+        } catch (err) {
+          showToast((err && err.message && err.message.length < 70) ? err.message : 'Invalid or corrupted backup file', 'danger');
+        }
       };
-      reader.readAsText(e.target.files[0]);
+      reader.readAsText(file);
       return;
     }
     var ch = e.target.dataset.change;
