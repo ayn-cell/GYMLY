@@ -52,9 +52,10 @@
     --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0) 100%);
     --frost-bg: rgba(18, 20, 24, 0.76);
+    --sheet-bg: rgba(18, 20, 24, 0.94);
     --bar-bg: rgba(14, 15, 18, 0.72);
     --dock-bg: rgba(20, 22, 26, 0.74);
-    --scrim: rgba(5, 6, 8, 0.58);
+    --scrim: rgba(5, 6, 8, 0.56);
     --ambient-bg: radial-gradient(ellipse 85% 34% at 92% 0%, rgba(199, 255, 46, 0.14), transparent 70%),
                   radial-gradient(ellipse 70% 35% at 0% 42%, rgba(56, 189, 248, 0.065), transparent 72%),
                   radial-gradient(ellipse 80% 26% at 50% 100%, rgba(199, 255, 46, 0.095), transparent 70%);
@@ -108,9 +109,10 @@
     --card-shadow: 0 4px 16px rgba(15, 23, 12, 0.06);
     --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0) 100%);
     --frost-bg: rgba(255, 255, 255, 0.80);
+    --sheet-bg: rgba(250, 251, 248, 0.96);
     --bar-bg: rgba(242, 244, 238, 0.78);
     --dock-bg: rgba(255, 255, 255, 0.80);
-    --scrim: rgba(12, 14, 12, 0.42);
+    --scrim: rgba(12, 14, 12, 0.38);
     --ambient-bg: radial-gradient(ellipse 85% 32% at 92% 0%, rgba(199, 255, 46, 0.24), transparent 70%),
                   radial-gradient(ellipse 70% 35% at 0% 45%, rgba(6, 182, 212, 0.07), transparent 72%),
                   radial-gradient(ellipse 80% 24% at 50% 100%, rgba(199, 255, 46, 0.16), transparent 70%);
@@ -158,13 +160,7 @@
     position: relative; z-index: 1; display: flex; flex-direction: column;
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
-  html.modal-open, html.modal-open body { overflow: hidden; }
-  html.modal-open .topbar,
-  html.modal-open .bnav,
-  html.modal-open .header-add-btn {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  /* Body scroll lock handled on document.body only (avoids iOS/Android <html> root reflow) */
 
   .demo-bar {
     background: var(--warn-soft); color: var(--warn-text);
@@ -177,10 +173,13 @@
     padding: 5px 11px; border-radius: var(--pill); white-space: nowrap;
   }
 
-  /* Frosted Glass Surface Utility (Calibrated 10px blur + 165% saturate + diagonal sheen + specular rim) */
-  .topbar, .bnav, .modal-sheet {
+  /* Frosted Glass Hero Chrome (10px blur + 165% saturate on static floating topbar & dock) */
+  .topbar, .bnav {
     -webkit-backdrop-filter: blur(10px) saturate(165%);
     backdrop-filter: blur(10px) saturate(165%);
+    background-image: var(--glass-sheen);
+  }
+  .modal-sheet {
     background-image: var(--glass-sheen);
   }
   .topbar::before, .bnav::before, .modal-sheet::before {
@@ -470,52 +469,58 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Stacked Modals — Isolated Static 8px Satin Scrim (Opacity-Only) + Frosted 10px Glass Sheets */
+  /* Stacked Modals — Single 10px Satin Scrim + Pure GPU translate3d/scale3d Sheets (60/120 FPS Lock) */
   @keyframes fadeIn { from { opacity: 0; transform: translate3d(0, -4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
   #modal-host {
     display: none; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   }
   #modal-host.open { display: block; pointer-events: auto; }
+  .modal-scrim {
+    position: fixed; inset: 0; z-index: 79;
+    background-color: var(--scrim);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: opacity;
+  }
+  #modal-host.has-active .modal-scrim { opacity: 1; pointer-events: auto; }
   .modal-layer {
     position: fixed; inset: 0;
     display: flex; align-items: flex-end; justify-content: center;
     contain: layout style;
   }
-  .modal-scrim {
+  .modal-dim {
     position: absolute; inset: 0; z-index: 0;
-    background-color: var(--scrim);
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    background-color: transparent;
     opacity: 0;
     transition: opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1);
     will-change: opacity;
   }
-  .modal-layer.is-open .modal-scrim { opacity: 1; }
+  .modal-layer.is-stacked .modal-dim { background-color: rgba(5, 6, 8, 0.36); }
+  .modal-layer.is-stacked.is-open .modal-dim { opacity: 1; }
   .modal-layer.is-closing { pointer-events: none; }
-  .modal-layer.is-closing .modal-scrim { opacity: 0; }
+  .modal-layer.is-closing .modal-dim { opacity: 0; pointer-events: none; }
   .modal-layer.is-under { pointer-events: none; }
-  .modal-layer.is-under .modal-scrim {
-    opacity: 0;
-    -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
+  .modal-layer.is-under .modal-dim { opacity: 0; }
   .modal-sheet {
     position: relative; z-index: 1; width: 100%; max-width: 480px; max-height: 90dvh;
-    background-color: var(--frost-bg); border-top: var(--rim);
+    background-color: var(--sheet-bg); border-top: var(--rim);
     border-radius: var(--r24) var(--r24) 0 0;
-    box-shadow: inset 0 1.5px 0 var(--spec-top), 0 -16px 44px rgba(0, 0, 0, 0.48);
+    box-shadow: inset 0 1.5px 0 var(--spec-top), 0 -14px 40px rgba(0, 0, 0, 0.46);
     display: flex; flex-direction: column; overflow: hidden;
     transform: translate3d(0, 102%, 0); opacity: 1;
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     will-change: transform, opacity;
   }
   .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); opacity: 1; }
   .modal-layer.is-closing .modal-sheet {
     transform: translate3d(0, 102%, 0);
-    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+    transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
   }
   .modal-layer.is-under .modal-sheet {
-    transform: translate3d(0, -10px, 0) scale(0.95);
+    transform: translate3d(0, -10px, 0) scale3d(0.95, 0.95, 1);
     opacity: 0.72;
-    -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .sheet-handle {
     width: 40px; height: 4px; border-radius: var(--pill);
@@ -652,9 +657,11 @@
     pointer-events: none;
   }
   .card-img-frame {
-    width: 100%; border-radius: var(--r12); background: var(--card);
+    position: relative; width: 100%; border-radius: var(--r12); background: var(--card);
     border: var(--rim); overflow: hidden;
   }
+  .card-img.is-pending { opacity: 0; }
+  .card-img.is-ready { opacity: 1; transition: opacity 0.14s ease-out; }
   .toast {
     background: var(--frost-bg); color: var(--text); border: 1px solid var(--a20);
     -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
@@ -683,7 +690,7 @@
   <main class="main" id="main"></main>
   <nav class="bnav" id="bnav"></nav>
 </div>
-<div id="modal-host"></div>
+<div id="modal-host"><div id="modal-scrim" class="modal-scrim" data-action="backdrop-close"></div></div>
 
 <script>
 (function() {
@@ -1241,7 +1248,33 @@
     return seed;
   })();
 
-  function saveState() { safeSet(STORAGE_KEY, JSON.stringify(state)); }
+  var stateVersion = 0;
+  function getModalVersionStamp() { return stateVersion + ':' + (ui.role || ''); }
+  function saveState() {
+    stateVersion++;
+    safeSet(STORAGE_KEY, JSON.stringify(state));
+  }
+  var mediaCache = { rcpt: {}, pass: {}, upi: {}, order: { rcpt: [], pass: [], upi: [] } };
+  function putMediaCache(bucket, key, val) {
+    if (!mediaCache[bucket][key]) {
+      mediaCache.order[bucket].push(key);
+      if (mediaCache.order[bucket].length > 40) {
+        var oldKey = mediaCache.order[bucket].shift();
+        delete mediaCache[bucket][oldKey];
+      }
+    }
+    mediaCache[bucket][key] = val;
+    return val;
+  }
+  function getReceiptCacheKey(tx, m) {
+    return [tx.receiptNo, tx.amount, tx.balanceAfter, tx.mode, tx.ref || '', tx.validTill, state.settings.gymName, state.settings.upiId, state.settings.gymPhone || '', m ? m.phone : ''].join('|');
+  }
+  function getQRPassCacheKey(m) {
+    return [m.id, m.name, m.phone, m.planKey, m.batch, m.expiryDate, m.balanceDue, m.frozenUntil || '', m.archived ? 1 : 0, state.settings.gymName, getISTDate()].join('|');
+  }
+  function getCachedUPIQR(upiURI) {
+    return mediaCache.upi[upiURI] || putMediaCache('upi', upiURI, QRGen.toDataURL(upiURI, 6));
+  }
 
   var ui = {
     tab: 'desk',
@@ -1389,7 +1422,7 @@
   }
 
   var modalStack = [];
-  var MODAL_CLOSE_MS = 320;
+  var MODAL_CLOSE_MS = 240;
 
   function getActiveModals() {
     return modalStack.filter(function(item) { return !item.closing; });
@@ -1405,9 +1438,27 @@
     active.forEach(function(item, idx) {
       var isTop = idx === active.length - 1;
       item.el.style.zIndex = String(80 + idx * 2);
+      item.el.classList.toggle('is-stacked', idx > 0);
       item.el.classList.toggle('is-under', !isTop);
       item.el.classList.toggle('is-top', isTop);
     });
+  }
+
+  function runAfterSlide(item, sheet) {
+    if (!item || typeof item.onAfterSlide !== 'function' || !sheet) return;
+    var done = false;
+    var fire = function() {
+      if (done || item.closing || item._removed) return;
+      done = true;
+      sheet.removeEventListener('transitionend', onEnd);
+      item.onAfterSlide(sheet);
+    };
+    var onEnd = function(ev) {
+      if (ev.target !== sheet || ev.propertyName !== 'transform') return;
+      fire();
+    };
+    sheet.addEventListener('transitionend', onEnd);
+    setTimeout(fire, 300);
   }
 
   function refreshModalItem(item) {
@@ -1417,14 +1468,16 @@
     var prevBody = sheet.querySelector('.modal-body');
     var prevScroll = prevBody ? prevBody.scrollTop : 0;
     sheet.innerHTML = '<div class="sheet-handle"></div>' + item.buildHtml();
+    item.stateVersion = getModalVersionStamp();
     var nextBody = sheet.querySelector('.modal-body');
     if (nextBody && prevScroll) nextBody.scrollTop = prevScroll;
     if (typeof item.onMount === 'function') item.onMount();
-    requestAnimationFrame(function() {
-      if (item.closing || item._removed) return;
-      syncAllSegs(sheet, false);
-      if (typeof item.onAfterFrame === 'function') item.onAfterFrame(sheet);
-    });
+    syncAllSegs(sheet, false);
+    if (typeof item.onAfterSlide === 'function') {
+      requestAnimationFrame(function() {
+        if (!item.closing && !item._removed) item.onAfterSlide(sheet);
+      });
+    }
   }
 
   function pushModal(opts) {
@@ -1437,23 +1490,26 @@
     if (top && cfg.key && top.key === cfg.key) {
       top.buildHtml = cfg.buildHtml;
       top.onMount = cfg.onMount || null;
-      top.onAfterFrame = cfg.onAfterFrame || null;
+      top.onAfterSlide = cfg.onAfterSlide || null;
       top.onClose = cfg.onClose || null;
       refreshModalItem(top);
       return;
     }
 
+    var activeBefore = getActiveModals().length;
     var layer = document.createElement('div');
-    layer.className = 'modal-layer';
-    layer.innerHTML = '<div class="modal-scrim" data-action="backdrop-close"></div>' +
+    layer.className = activeBefore > 0 ? 'modal-layer is-stacked' : 'modal-layer';
+    layer.style.zIndex = String(80 + activeBefore * 2);
+    layer.innerHTML = '<div class="modal-dim" data-action="backdrop-close"></div>' +
       '<div class="modal-sheet"><div class="sheet-handle"></div>' + cfg.buildHtml() + '</div>';
 
     var item = {
       key: cfg.key || ('modal-' + Date.now()),
       buildHtml: cfg.buildHtml,
       onMount: cfg.onMount || null,
-      onAfterFrame: cfg.onAfterFrame || null,
+      onAfterSlide: cfg.onAfterSlide || null,
       onClose: cfg.onClose || null,
+      stateVersion: getModalVersionStamp(),
       el: layer,
       closing: false
     };
@@ -1461,19 +1517,23 @@
     modalStack.push(item);
     host.appendChild(layer);
     host.classList.add('open');
-    document.documentElement.classList.add('modal-open');
-    syncModalStackClasses();
+    document.body.style.overflow = 'hidden';
 
     if (typeof item.onMount === 'function') item.onMount();
+    syncAllSegs(layer, false);
 
+    // Commit initial offscreen transform on the isolated layer (and scrim opacity:0 if first modal)
+    void layer.offsetHeight;
+
+    var sheet = layer.querySelector('.modal-sheet');
+    if (typeof item.onAfterSlide === 'function') runAfterSlide(item, sheet);
+
+    // Start scrim fade, under-sheet scale-back, and incoming slide on the EXACT SAME frame
     requestAnimationFrame(function() {
       if (item.closing || item._removed) return;
+      host.classList.add('has-active');
+      syncModalStackClasses();
       layer.classList.add('is-open');
-      requestAnimationFrame(function() {
-        if (item.closing || item._removed) return;
-        syncAllSegs(layer, false);
-        if (typeof item.onAfterFrame === 'function') item.onAfterFrame(layer.querySelector('.modal-sheet'));
-      });
     });
   }
 
@@ -1487,7 +1547,7 @@
     top.key = cfg.key || top.key;
     top.buildHtml = cfg.buildHtml;
     top.onMount = cfg.onMount || null;
-    top.onAfterFrame = cfg.onAfterFrame || null;
+    top.onAfterSlide = cfg.onAfterSlide || null;
     top.onClose = cfg.onClose || null;
     refreshModalItem(top);
     syncModalStackClasses();
@@ -1501,8 +1561,8 @@
     if (idx !== -1) modalStack.splice(idx, 1);
     if (modalStack.length === 0) {
       var host = document.getElementById('modal-host');
-      if (host) host.classList.remove('open');
-      document.documentElement.classList.remove('modal-open');
+      if (host) host.classList.remove('open', 'has-active');
+      document.body.style.overflow = '';
     } else {
       syncModalStackClasses();
     }
@@ -1517,9 +1577,9 @@
     if (typeof top.onClose === 'function') top.onClose();
 
     var revealed = active.length >= 2 ? active[active.length - 2] : null;
-    if (revealed) {
-      if (refreshRevealed !== false) refreshModalItem(revealed);
-      syncModalStackClasses();
+    var isLastModal = !revealed;
+    if (revealed && refreshRevealed !== false && revealed.stateVersion !== getModalVersionStamp()) {
+      refreshModalItem(revealed);
     }
 
     var sheet = top.el.querySelector('.modal-sheet');
@@ -1532,9 +1592,15 @@
       sheet.addEventListener('transitionend', onEnd);
     }
 
+    var host = document.getElementById('modal-host');
+    // Start top-sheet slide-down AND revealed-sheet scale-up on the EXACT SAME frame
     requestAnimationFrame(function() {
+      if (revealed) syncModalStackClasses();
       top.el.classList.remove('is-open', 'is-top', 'is-under');
       top.el.classList.add('is-closing');
+      if (isLastModal && host && getActiveModals().length === 0) {
+        host.classList.remove('has-active');
+      }
     });
 
     setTimeout(function() { finalizeRemovedModal(top); }, MODAL_CLOSE_MS + 60);
@@ -1544,13 +1610,17 @@
     var host = document.getElementById('modal-host');
     var snapshot = modalStack.slice();
     if (!snapshot.length) {
-      if (host) { host.classList.remove('open'); host.innerHTML = ''; }
-      document.documentElement.classList.remove('modal-open');
+      if (host) {
+        host.classList.remove('open', 'has-active');
+        host.querySelectorAll('.modal-layer').forEach(function(el) { if (el.parentNode) el.parentNode.removeChild(el); });
+      }
+      document.body.style.overflow = '';
       ui.collectQROpen = false;
       ui.renewQROpen = false;
       ui.fastAddQROpen = false;
       return;
     }
+    if (host) host.classList.remove('has-active');
     snapshot.forEach(function(item) {
       if (item.closing) return;
       item.closing = true;
@@ -1563,7 +1633,7 @@
       ui.collectQROpen = false;
       ui.renewQROpen = false;
       ui.fastAddQROpen = false;
-    }, MODAL_CLOSE_MS + 20);
+    }, MODAL_CLOSE_MS + 30);
   }
 
   function openModal(html, key) {
@@ -2447,7 +2517,7 @@
               '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>' +
             '</div>'
         ) +
-        '<div id="member-history-slot"></div>' +
+        buildMemberPaymentHistoryHTML(id) +
       '</div>';
   }
 
@@ -2455,12 +2525,7 @@
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     pushModal({
       key: 'member:' + id,
-      buildHtml: function() { return buildMemberModalHTML(id); },
-      onAfterFrame: function(sheet) {
-        if (!sheet) return;
-        var slot = sheet.querySelector('#member-history-slot');
-        if (slot) slot.innerHTML = buildMemberPaymentHistoryHTML(id);
-      }
+      buildHtml: function() { return buildMemberModalHTML(id); }
     });
   }
 
@@ -2529,7 +2594,7 @@
       ? '<div class="banner warn" style="text-align:left;">NPCI &gt; \u20B92,000: Scan live at desk or copy UPI ID.</div>'
       : '';
     var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + qrAmt + '&cu=INR';
-    var dataURL = QRGen.toDataURL(upiURI, 6);
+    var dataURL = getCachedUPIQR(upiURI);
     panel.innerHTML = npciHtml +
       '<div class="qr-wrap" style="margin-top:4px;"><img src="' + dataURL + '" alt="Collect UPI QR" /></div>' +
       '<div style="font-size:13px;font-weight:800;">Scan to pay ' + fmtINR(qrAmt) + '</div>' +
@@ -2637,7 +2702,7 @@
       ? '<div class="banner warn" style="text-align:left;">NPCI &gt; \u20B92,000: Scan live at desk or copy UPI ID.</div>'
       : '';
     var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + qrAmt + '&cu=INR';
-    var dataURL = QRGen.toDataURL(upiURI, 6);
+    var dataURL = getCachedUPIQR(upiURI);
     panel.innerHTML = npciHtml +
       '<div class="qr-wrap" style="margin-top:4px;"><img src="' + dataURL + '" alt="Renew UPI QR" /></div>' +
       '<div style="font-size:13px;font-weight:800;">Scan to pay ' + fmtINR(qrAmt) + '</div>' +
@@ -2808,6 +2873,8 @@
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var isDue = m.balanceDue > 0, defAmt = isDue ? m.balanceDue : (state.settings.prices[m.planKey] || 1500);
     var maxDue = isDue ? m.balanceDue : 0;
+    var initURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + defAmt + '&cu=INR';
+    var qrURL = getCachedUPIQR(initURI);
     pushModal({
       key: 'smart-upi:' + id,
       buildHtml: function() {
@@ -2815,7 +2882,7 @@
           '<div class="modal-body">' +
             '<div class="field"><label>Payable Amount (\u20B9)' + (maxDue ? ' · Max ' + fmtINR(maxDue) : '') + '</label><input id="upi-amt" class="input" type="number" inputmode="numeric" value="' + defAmt + '" data-max="' + maxDue + '" data-id="' + esc(m.id) + '" /><div id="upi-err" class="field-err"></div></div>' +
             '<div id="upi-npci"></div>' +
-            '<div id="upi-qr-box" class="qr-wrap" style="min-height:208px;"><img id="upi-qr-img" alt="Offline Desk UPI QR" /></div>' +
+            '<div id="upi-qr-box" class="qr-wrap" style="min-height:208px;"><img id="upi-qr-img" class="card-img is-ready" src="' + qrURL + '" alt="Offline Desk UPI QR" /></div>' +
             '<div class="grid-2" style="margin-top:10px;">' +
               '<button id="upi-btn-copy" class="btn btn-secondary btn-sm" data-action="upi-copy" data-id="' + esc(m.id) + '">Copy UPI + Amt</button>' +
               '<button id="upi-btn-png" class="btn btn-secondary btn-sm" data-action="upi-share-png" data-id="' + esc(m.id) + '">Share QR PNG</button>' +
@@ -2824,11 +2891,11 @@
             '</div>' +
           '</div>';
       },
-      onAfterFrame: function() { updateSmartUPIPreview(); }
+      onMount: function() { updateSmartUPIPreview(false); }
     });
   }
 
-  function updateSmartUPIPreview() {
+  function updateSmartUPIPreview(renderQR) {
     var inp = document.getElementById('upi-amt'); if (!inp) return;
     var amt = parseWholeRupee(inp.value), maxDue = Number(inp.dataset.max || 0);
     var errEl = document.getElementById('upi-err'), npciEl = document.getElementById('upi-npci');
@@ -2848,8 +2915,11 @@
     npciEl.innerHTML = amt > 2000
       ? '<div class="banner warn">NPCI &gt; \u20B92,000 Guardrail: Gallery QR uploads above \u20B92,000 may be blocked by UPI apps. Scan live at desk or copy UPI ID.</div>'
       : '<div class="banner ok">Within NPCI \u2264 \u20B92,000 limit: Works for live desk scans &amp; WhatsApp gallery uploads.</div>';
+    if (renderQR === false) return;
     var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + amt + '&cu=INR';
-    img.src = QRGen.toDataURL(upiURI, 6);
+    img.src = getCachedUPIQR(upiURI);
+    img.classList.remove('is-pending');
+    img.classList.add('is-ready');
   }
 
   function openReceiptModal(id) {
@@ -2866,20 +2936,27 @@
       });
     }
     var tx = txs[txs.length - 1];
+    var rKey = getReceiptCacheKey(tx, m);
+    var cached = mediaCache.rcpt[rKey] || '';
     pushModal({
       key: 'receipt:' + id,
       buildHtml: function() {
         return '<div class="modal-head"><div><h3>Receipt · ' + esc(tx.receiptNo) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-          '<div class="modal-body"><div class="card-img-frame" style="aspect-ratio:720/960;"><img id="rcpt-img" class="card-img" alt="Official Receipt" /></div></div>' +
+          '<div class="modal-body"><div class="card-img-frame" style="aspect-ratio:720/960;"><img id="rcpt-img" class="card-img ' + (cached ? 'is-ready' : 'is-pending') + '"' + (cached ? (' src="' + cached + '"') : '') + ' alt="Official Receipt" /></div></div>' +
           '<div class="modal-foot"><div class="grid-2">' +
-            '<button id="rcpt-share-btn" class="btn btn-primary" disabled data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
+            '<button id="rcpt-share-btn" class="btn btn-primary"' + (cached ? '' : ' disabled') + ' data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
             '<button class="btn btn-secondary" data-action="share-rcpt-wa" data-id="' + esc(m.id) + '" data-rcpt="' + esc(tx.receiptNo) + '">Send WA Text</button>' +
           '</div></div>';
       },
-      onAfterFrame: function(sheet) {
+      onAfterSlide: cached ? null : function(sheet) {
         if (!sheet) return;
         var img = sheet.querySelector('#rcpt-img');
-        if (img) img.src = buildReceiptPNG(tx, m);
+        var dataURL = mediaCache.rcpt[rKey] || putMediaCache('rcpt', rKey, buildReceiptPNG(tx, m));
+        if (img) {
+          img.src = dataURL;
+          img.classList.remove('is-pending');
+          img.classList.add('is-ready');
+        }
         var sbtn = sheet.querySelector('#rcpt-share-btn');
         if (sbtn) sbtn.disabled = false;
       }
@@ -2888,17 +2965,24 @@
 
   function openQRPassModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
+    var pKey = getQRPassCacheKey(m);
+    var cached = mediaCache.pass[pKey] || '';
     pushModal({
       key: 'qr-pass:' + id,
       buildHtml: function() {
         return '<div class="modal-head"><div><h3>QR Pass · ' + esc(m.id) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-          '<div class="modal-body"><div class="card-img-frame" style="aspect-ratio:720/920;"><img id="pass-img" class="card-img" alt="Member QR Pass" /></div></div>' +
-          '<div class="modal-foot"><button id="pass-share-btn" class="btn btn-primary btn-full" disabled data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>';
+          '<div class="modal-body"><div class="card-img-frame" style="aspect-ratio:720/920;"><img id="pass-img" class="card-img ' + (cached ? 'is-ready' : 'is-pending') + '"' + (cached ? (' src="' + cached + '"') : '') + ' alt="Member QR Pass" /></div></div>' +
+          '<div class="modal-foot"><button id="pass-share-btn" class="btn btn-primary btn-full"' + (cached ? '' : ' disabled') + ' data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>';
       },
-      onAfterFrame: function(sheet) {
+      onAfterSlide: cached ? null : function(sheet) {
         if (!sheet) return;
         var img = sheet.querySelector('#pass-img');
-        if (img) img.src = buildQRPassPNG(m);
+        var dataURL = mediaCache.pass[pKey] || putMediaCache('pass', pKey, buildQRPassPNG(m));
+        if (img) {
+          img.src = dataURL;
+          img.classList.remove('is-pending');
+          img.classList.add('is-ready');
+        }
         var sbtn = sheet.querySelector('#pass-share-btn');
         if (sbtn) sbtn.disabled = false;
       }
@@ -2956,7 +3040,7 @@
       ? '<div class="banner warn" style="text-align:left;">NPCI &gt; \u20B92,000: Scan live at desk or copy UPI ID.</div>'
       : '';
     var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + qrAmt + '&cu=INR';
-    var dataURL = QRGen.toDataURL(upiURI, 6);
+    var dataURL = getCachedUPIQR(upiURI);
     panel.innerHTML = npciHtml +
       '<div class="qr-wrap" style="margin-top:4px;"><img src="' + dataURL + '" alt="Fast Add UPI QR" /></div>' +
       '<div style="font-size:13px;font-weight:800;">Scan to pay ' + fmtINR(qrAmt) + '</div>' +
@@ -3177,7 +3261,7 @@
     // Modal Openers & Closers (Stack-Aware)
     if (act === 'backdrop-close') {
       var activeTop = getTopModal();
-      if (activeTop && (e.target === activeTop.el || activeTop.el.contains(e.target))) popModal(true);
+      if (activeTop && (e.target.id === 'modal-scrim' || e.target.classList.contains('modal-dim'))) popModal(true);
       return;
     }
     if (act === 'close-modal') { popModal(true); return; }
@@ -4090,7 +4174,7 @@
       var clr2 = document.getElementById('member-search-clear');
       if (clr2) clr2.classList.toggle('hidden', !ui.memberSearch);
     } else if (t.id === 'upi-amt') {
-      updateSmartUPIPreview();
+      updateSmartUPIPreview(true);
     } else if (t.id === 'col-amt' || t.id === 'col-upi' || t.id === 'col-cash') {
       updateCollectQR();
     } else if (t.id === 'ren-amt' || t.id === 'ren-upi' || t.id === 'ren-cash') {
