@@ -51,14 +51,14 @@
     --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.048) 0%, rgba(255, 255, 255, 0.008) 100%);
     --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0) 100%);
-    --frost-bg: rgba(20, 22, 26, 0.58);
-    --bar-bg: rgba(14, 15, 18, 0.56);
-    --dock-bg: rgba(22, 24, 28, 0.56);
-    --scrim: rgba(5, 6, 8, 0.52);
+    --frost-bg: rgba(18, 20, 24, 0.76);
+    --bar-bg: rgba(14, 15, 18, 0.72);
+    --dock-bg: rgba(20, 22, 26, 0.74);
+    --scrim: rgba(5, 6, 8, 0.58);
     --ambient-bg: radial-gradient(ellipse 85% 34% at 92% 0%, rgba(199, 255, 46, 0.14), transparent 70%),
                   radial-gradient(ellipse 70% 35% at 0% 42%, rgba(56, 189, 248, 0.065), transparent 72%),
                   radial-gradient(ellipse 80% 26% at 50% 100%, rgba(199, 255, 46, 0.095), transparent 70%);
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='1' height='1' fill='%23fff' opacity='.05'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23fff' opacity='.035'/%3E%3C/svg%3E");
     --font: 'Inter', 'Helvetica Neue', -apple-system, BlinkMacSystemFont, sans-serif;
 
     /* Semantic aliases for Pass 1-2 compatibility */
@@ -107,10 +107,10 @@
     --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.72) 100%);
     --card-shadow: 0 4px 16px rgba(15, 23, 12, 0.06);
     --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0) 100%);
-    --frost-bg: rgba(255, 255, 255, 0.68);
-    --bar-bg: rgba(242, 244, 238, 0.66);
-    --dock-bg: rgba(255, 255, 255, 0.68);
-    --scrim: rgba(12, 14, 12, 0.36);
+    --frost-bg: rgba(255, 255, 255, 0.80);
+    --bar-bg: rgba(242, 244, 238, 0.78);
+    --dock-bg: rgba(255, 255, 255, 0.80);
+    --scrim: rgba(12, 14, 12, 0.42);
     --ambient-bg: radial-gradient(ellipse 85% 32% at 92% 0%, rgba(199, 255, 46, 0.24), transparent 70%),
                   radial-gradient(ellipse 70% 35% at 0% 45%, rgba(6, 182, 212, 0.07), transparent 72%),
                   radial-gradient(ellipse 80% 24% at 50% 100%, rgba(199, 255, 46, 0.16), transparent 70%);
@@ -140,15 +140,30 @@
     background: #140808; color: #FCA5A5; padding: 24px; overflow: auto;
   }
 
-  /* App Shell — Obsidian canvas + static multi-point ambient light (60fps safe) */
-  .app-shell {
-    max-width: 480px; margin: 0 auto; min-height: 100dvh;
+  /* Fixed GPU Ambient Canvas (replaces background-attachment:fixed for 60 FPS Android scroll) */
+  .ambient-canvas {
+    position: fixed; top: 0; bottom: 0; left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    width: 100%; max-width: 480px;
     background-color: var(--base);
     background-image: var(--ambient-bg);
-    background-attachment: fixed;
     background-repeat: no-repeat;
-    position: relative; display: flex; flex-direction: column;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* App Shell — Transparent over GPU ambient canvas (zero scroll repaint) */
+  .app-shell {
+    max-width: 480px; margin: 0 auto; min-height: 100dvh;
+    background: transparent;
+    position: relative; z-index: 1; display: flex; flex-direction: column;
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+  html.modal-open, html.modal-open body { overflow: hidden; }
+  html.modal-open .topbar,
+  html.modal-open .bnav,
+  html.modal-open .header-add-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .demo-bar {
@@ -162,15 +177,15 @@
     padding: 5px 11px; border-radius: var(--pill); white-space: nowrap;
   }
 
-  /* Frosted Glass Surface Utility (24px blur + 185% saturate + diagonal sheen + specular rim) */
+  /* Frosted Glass Surface Utility (Calibrated 10px blur + 165% saturate + diagonal sheen + specular rim) */
   .topbar, .bnav, .modal-sheet {
-    -webkit-backdrop-filter: blur(24px) saturate(185%);
-    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(10px) saturate(165%);
+    backdrop-filter: blur(10px) saturate(165%);
     background-image: var(--glass-sheen);
   }
   .topbar::before, .bnav::before, .modal-sheet::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image: var(--grain); opacity: 0.32; border-radius: inherit; z-index: 0;
+    background-image: var(--grain); opacity: 0.55; border-radius: inherit; z-index: 0;
   }
   .topbar > *, .bnav > *, .modal-sheet > * { position: relative; z-index: 1; }
 
@@ -205,11 +220,11 @@
     color: var(--ink);
     border: 1px solid rgba(199, 255, 46, 0.55);
     box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), inset 0 -6px 12px rgba(199, 255, 46, 0.16), 0 4px 18px rgba(199, 255, 46, 0.22);
-    -webkit-backdrop-filter: blur(18px) saturate(190%);
-    backdrop-filter: blur(18px) saturate(190%);
+    -webkit-backdrop-filter: blur(8px) saturate(170%);
+    backdrop-filter: blur(8px) saturate(170%);
     display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
   }
   [data-theme="light"] .header-add-btn {
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.85) 0%, rgba(199, 255, 46, 0.62) 45%, rgba(199, 255, 46, 0.28) 100%);
@@ -243,24 +258,25 @@
     will-change: transform, opacity;
   }
 
-  /* Cards — Smoked-Glass Sheen + Specular Top Rim (Zero backdrop-filter for 60 FPS scrolling) */
+  /* Cards — Smoked-Glass Sheen + Specular Top Rim (Zero backdrop-filter + layout containment for 60 FPS) */
   .card {
     background-color: var(--card); background-image: var(--card-sheen);
     border: var(--rim); box-shadow: inset 0 1px 0 var(--card-spec), var(--card-shadow);
     border-radius: var(--r16); padding: 14px; margin-bottom: 12px;
+    contain: layout style;
   }
   .rich-card {
     background-color: var(--card); background-image: var(--card-sheen);
     border: var(--rim); box-shadow: inset 0 1px 0 var(--card-spec), var(--card-shadow);
     border-radius: var(--r16); padding: 13px 14px; margin-bottom: 10px;
+    contain: layout style;
   }
   .rich-card.tappable {
     cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.15s ease;
+    transition: transform 0.12s ease;
   }
   .rich-card.tappable:active {
-    transform: scale(0.985);
-    border-color: var(--ink);
+    transform: scale3d(0.985, 0.985, 1);
   }
   .rich-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .rich-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -406,7 +422,8 @@
     position: absolute; top: 4px; bottom: 4px; left: 0;
     border-radius: 9px; background: var(--accent);
     box-shadow: 0 2px 10px var(--a20);
-    transition: transform 0.38s cubic-bezier(0.32, 1.28, 0.58, 1), width 0.38s cubic-bezier(0.32, 1.28, 0.58, 1);
+    transition: transform 0.34s cubic-bezier(0.32, 1.24, 0.58, 1), opacity 0.16s ease;
+    will-change: transform, opacity;
     pointer-events: none; z-index: 0; opacity: 0;
   }
   .seg button {
@@ -421,7 +438,7 @@
   /* Floating 4-Tab Frosted Bottom Dock with Sliding Pill (.ind) */
   .bnav {
     position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%;
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
     width: calc(100% - 24px); max-width: 456px; z-index: 35;
     background-color: var(--dock-bg);
     border: var(--rim); border-radius: var(--r24);
@@ -433,7 +450,8 @@
     position: absolute; top: 6px; bottom: 6px; left: 0;
     border-radius: 18px;
     background: var(--a12); border: 1px solid var(--a20);
-    transition: transform 0.38s cubic-bezier(0.32, 1.28, 0.58, 1), width 0.38s cubic-bezier(0.32, 1.28, 0.58, 1);
+    transition: transform 0.34s cubic-bezier(0.32, 1.24, 0.58, 1), opacity 0.16s ease;
+    will-change: transform, opacity;
     pointer-events: none; z-index: 0; opacity: 0;
   }
   .bnav button {
@@ -452,52 +470,52 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Stacked Modals — Satin Blur (32px) Backdrop + Frosted Glass Sheets */
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  /* Stacked Modals — Isolated Static 8px Satin Scrim (Opacity-Only) + Frosted 10px Glass Sheets */
+  @keyframes fadeIn { from { opacity: 0; transform: translate3d(0, -4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
   #modal-host {
     display: none; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   }
   #modal-host.open { display: block; pointer-events: auto; }
   .modal-layer {
     position: fixed; inset: 0;
-    background-color: rgba(5, 5, 6, 0);
-    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
     display: flex; align-items: flex-end; justify-content: center;
-    transition: background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1), backdrop-filter 0.28s ease, -webkit-backdrop-filter 0.28s ease;
-    will-change: background-color;
+    contain: layout style;
   }
-  .modal-layer.is-open {
+  .modal-scrim {
+    position: absolute; inset: 0; z-index: 0;
     background-color: var(--scrim);
-    -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: opacity;
   }
-  .modal-layer.is-closing {
-    background-color: rgba(5, 5, 6, 0);
-    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
-    pointer-events: none;
-  }
-  .modal-layer.is-under {
-    pointer-events: none;
-    background-color: rgba(5, 5, 6, 0.36);
-    -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
+  .modal-layer.is-open .modal-scrim { opacity: 1; }
+  .modal-layer.is-closing { pointer-events: none; }
+  .modal-layer.is-closing .modal-scrim { opacity: 0; }
+  .modal-layer.is-under { pointer-events: none; }
+  .modal-layer.is-under .modal-scrim {
+    opacity: 0;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .modal-sheet {
-    position: relative; width: 100%; max-width: 480px; max-height: 90dvh;
+    position: relative; z-index: 1; width: 100%; max-width: 480px; max-height: 90dvh;
     background-color: var(--frost-bg); border-top: var(--rim);
     border-radius: var(--r24) var(--r24) 0 0;
     box-shadow: inset 0 1.5px 0 var(--spec-top), 0 -16px 44px rgba(0, 0, 0, 0.48);
     display: flex; flex-direction: column; overflow: hidden;
-    transform: translate3d(0, 102%, 0);
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.26s ease;
-    will-change: transform;
+    transform: translate3d(0, 102%, 0); opacity: 1;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    will-change: transform, opacity;
   }
-  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); opacity: 1; }
   .modal-layer.is-closing .modal-sheet {
     transform: translate3d(0, 102%, 0);
-    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
   }
   .modal-layer.is-under .modal-sheet {
     transform: translate3d(0, -10px, 0) scale(0.95);
-    filter: brightness(0.72);
+    opacity: 0.72;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .sheet-handle {
     width: 40px; height: 4px; border-radius: var(--pill);
@@ -617,6 +635,7 @@
     background-color: var(--card); background-image: var(--card-sheen);
     border: var(--rim); box-shadow: inset 0 1px 0 var(--card-spec), var(--card-shadow);
     border-radius: var(--r16); padding: 12px;
+    contain: layout style;
   }
   .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
   .stat-val { font-size: 18px; font-weight: 900; margin-top: 4px; letter-spacing: -0.02em; }
@@ -632,9 +651,13 @@
     transform: translateX(-50%); z-index: 99999; width: calc(100% - 28px); max-width: 440px;
     pointer-events: none;
   }
+  .card-img-frame {
+    width: 100%; border-radius: var(--r12); background: var(--card);
+    border: var(--rim); overflow: hidden;
+  }
   .toast {
     background: var(--frost-bg); color: var(--text); border: 1px solid var(--a20);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
     padding: 11px 14px; border-radius: var(--r16); font-size: 13px; font-weight: 800;
     box-shadow: inset 0 1px 0 var(--spec-top), 0 12px 30px rgba(0,0,0,0.42);
     text-align: center; pointer-events: auto;
@@ -652,6 +675,7 @@
 <body>
 <div id="fatal-banner"></div>
 <div id="toast-host"></div>
+<div class="ambient-canvas" aria-hidden="true"></div>
 
 <div class="app-shell">
   <div id="demo-bar-host"></div>
@@ -1234,6 +1258,7 @@
     renewQROpen: false,
     fastAddQROpen: false,
     lastViewKey: '',
+    lastTopbarKey: '',
     freezeDays: 7,
     versionTaps: 0,
     versionTapTimer: null,
@@ -1248,42 +1273,107 @@
     var ind = segEl.querySelector('.seg-ind');
     var btns = Array.prototype.slice.call(segEl.querySelectorAll('button'));
     var activeIdx = -1;
-    btns.forEach(function(b, i) { if (b.classList.contains('active')) activeIdx = i; });
+    for (var i = 0; i < btns.length; i++) { if (btns[i].classList.contains('active')) { activeIdx = i; break; } }
     if (!ind || activeIdx < 0) return;
     var activeBtn = btns[activeIdx];
     var key = segEl.dataset.segKey;
     var prevIdx = key != null && ui.prevSegIdx[key] != null ? ui.prevSegIdx[key] : null;
+    var actW = activeBtn.offsetWidth;
+    var actL = activeBtn.offsetLeft;
 
     if (animate === 'from-prev' && prevIdx !== null && prevIdx !== activeIdx && btns[prevIdx]) {
-      var prevBtn = btns[prevIdx];
+      var prevW = btns[prevIdx].offsetWidth;
+      var prevL = btns[prevIdx].offsetLeft;
       ind.style.transition = 'none';
       ind.style.opacity = '1';
-      ind.style.width = prevBtn.offsetWidth + 'px';
-      ind.style.transform = 'translate3d(' + prevBtn.offsetLeft + 'px, 0, 0)';
-      void ind.offsetWidth;
-      ind.style.transition = '';
-      ind.style.width = activeBtn.offsetWidth + 'px';
-      ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
-    } else {
-      if (animate === false) ind.style.transition = 'none';
+      ind.style.width = prevW + 'px';
+      ind.style.transform = 'translate3d(' + prevL + 'px, 0, 0)';
+      requestAnimationFrame(function() {
+        ind.style.transition = '';
+        ind.style.width = actW + 'px';
+        ind.style.transform = 'translate3d(' + actL + 'px, 0, 0)';
+      });
+    } else if (animate === false) {
+      ind.style.transition = 'none';
       ind.style.opacity = '1';
-      ind.style.width = activeBtn.offsetWidth + 'px';
-      ind.style.transform = 'translate3d(' + activeBtn.offsetLeft + 'px, 0, 0)';
-      if (animate === false) { void ind.offsetWidth; ind.style.transition = ''; }
+      ind.style.width = actW + 'px';
+      ind.style.transform = 'translate3d(' + actL + 'px, 0, 0)';
+      requestAnimationFrame(function() { ind.style.transition = ''; });
+    } else {
+      ind.style.opacity = '1';
+      ind.style.width = actW + 'px';
+      ind.style.transform = 'translate3d(' + actL + 'px, 0, 0)';
     }
     if (key != null) ui.prevSegIdx[key] = activeIdx;
   }
 
   function syncAllSegs(root, animateMode) {
     var scope = root || document;
-    scope.querySelectorAll('.seg').forEach(function(s) {
-      if (!s.querySelector('.seg-ind')) {
-        var ind = document.createElement('span');
+    var segs = scope.querySelectorAll('.seg');
+    if (!segs.length) return;
+    var jobs = [];
+    for (var si = 0; si < segs.length; si++) {
+      var s = segs[si];
+      var ind = s.querySelector('.seg-ind');
+      if (!ind) {
+        ind = document.createElement('span');
         ind.className = 'seg-ind';
         s.insertBefore(ind, s.firstChild);
       }
-      syncSegIndicator(s, animateMode);
-    });
+      var btns = s.querySelectorAll('button');
+      var activeIdx = -1;
+      for (var bi = 0; bi < btns.length; bi++) {
+        if (btns[bi].classList.contains('active')) { activeIdx = bi; break; }
+      }
+      if (activeIdx < 0) continue;
+      var key = s.dataset.segKey;
+      var prevIdx = key != null && ui.prevSegIdx[key] != null ? ui.prevSegIdx[key] : null;
+      var actBtn = btns[activeIdx];
+      var prevBtn = (animateMode === 'from-prev' && prevIdx !== null && prevIdx !== activeIdx) ? btns[prevIdx] : null;
+      jobs.push({
+        ind: ind,
+        key: key,
+        activeIdx: activeIdx,
+        actW: actBtn.offsetWidth,
+        actL: actBtn.offsetLeft,
+        prevW: prevBtn ? prevBtn.offsetWidth : null,
+        prevL: prevBtn ? prevBtn.offsetLeft : null
+      });
+    }
+    var needRestore = [];
+    for (var ji = 0; ji < jobs.length; ji++) {
+      var j = jobs[ji];
+      if (j.prevW !== null) {
+        j.ind.style.transition = 'none';
+        j.ind.style.opacity = '1';
+        j.ind.style.width = j.prevW + 'px';
+        j.ind.style.transform = 'translate3d(' + j.prevL + 'px, 0, 0)';
+        needRestore.push(j);
+      } else if (animateMode === false) {
+        j.ind.style.transition = 'none';
+        j.ind.style.opacity = '1';
+        j.ind.style.width = j.actW + 'px';
+        j.ind.style.transform = 'translate3d(' + j.actL + 'px, 0, 0)';
+        needRestore.push({ ind: j.ind, restoreOnly: true });
+      } else {
+        j.ind.style.opacity = '1';
+        j.ind.style.width = j.actW + 'px';
+        j.ind.style.transform = 'translate3d(' + j.actL + 'px, 0, 0)';
+      }
+      if (j.key != null) ui.prevSegIdx[j.key] = j.activeIdx;
+    }
+    if (needRestore.length) {
+      requestAnimationFrame(function() {
+        for (var ri = 0; ri < needRestore.length; ri++) {
+          var r = needRestore[ri];
+          r.ind.style.transition = '';
+          if (!r.restoreOnly) {
+            r.ind.style.width = r.actW + 'px';
+            r.ind.style.transform = 'translate3d(' + r.actL + 'px, 0, 0)';
+          }
+        }
+      });
+    }
   }
 
   /* ---------- 7. TOAST, STACKED MODAL ENGINE & SHARE HELPERS ---------- */
@@ -1330,7 +1420,11 @@
     var nextBody = sheet.querySelector('.modal-body');
     if (nextBody && prevScroll) nextBody.scrollTop = prevScroll;
     if (typeof item.onMount === 'function') item.onMount();
-    requestAnimationFrame(function() { syncAllSegs(sheet, false); });
+    requestAnimationFrame(function() {
+      if (item.closing || item._removed) return;
+      syncAllSegs(sheet, false);
+      if (typeof item.onAfterFrame === 'function') item.onAfterFrame(sheet);
+    });
   }
 
   function pushModal(opts) {
@@ -1343,6 +1437,7 @@
     if (top && cfg.key && top.key === cfg.key) {
       top.buildHtml = cfg.buildHtml;
       top.onMount = cfg.onMount || null;
+      top.onAfterFrame = cfg.onAfterFrame || null;
       top.onClose = cfg.onClose || null;
       refreshModalItem(top);
       return;
@@ -1350,13 +1445,14 @@
 
     var layer = document.createElement('div');
     layer.className = 'modal-layer';
-    layer.setAttribute('data-action', 'backdrop-close');
-    layer.innerHTML = '<div class="modal-sheet"><div class="sheet-handle"></div>' + cfg.buildHtml() + '</div>';
+    layer.innerHTML = '<div class="modal-scrim" data-action="backdrop-close"></div>' +
+      '<div class="modal-sheet"><div class="sheet-handle"></div>' + cfg.buildHtml() + '</div>';
 
     var item = {
       key: cfg.key || ('modal-' + Date.now()),
       buildHtml: cfg.buildHtml,
       onMount: cfg.onMount || null,
+      onAfterFrame: cfg.onAfterFrame || null,
       onClose: cfg.onClose || null,
       el: layer,
       closing: false
@@ -1365,15 +1461,18 @@
     modalStack.push(item);
     host.appendChild(layer);
     host.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    document.documentElement.classList.add('modal-open');
+    syncModalStackClasses();
 
     if (typeof item.onMount === 'function') item.onMount();
-    requestAnimationFrame(function() { syncAllSegs(layer, false); });
 
-    syncModalStackClasses();
     requestAnimationFrame(function() {
+      if (item.closing || item._removed) return;
+      layer.classList.add('is-open');
       requestAnimationFrame(function() {
-        if (!item.closing) layer.classList.add('is-open');
+        if (item.closing || item._removed) return;
+        syncAllSegs(layer, false);
+        if (typeof item.onAfterFrame === 'function') item.onAfterFrame(layer.querySelector('.modal-sheet'));
       });
     });
   }
@@ -1388,6 +1487,7 @@
     top.key = cfg.key || top.key;
     top.buildHtml = cfg.buildHtml;
     top.onMount = cfg.onMount || null;
+    top.onAfterFrame = cfg.onAfterFrame || null;
     top.onClose = cfg.onClose || null;
     refreshModalItem(top);
     syncModalStackClasses();
@@ -1402,7 +1502,7 @@
     if (modalStack.length === 0) {
       var host = document.getElementById('modal-host');
       if (host) host.classList.remove('open');
-      document.body.style.overflow = '';
+      document.documentElement.classList.remove('modal-open');
     } else {
       syncModalStackClasses();
     }
@@ -1445,7 +1545,7 @@
     var snapshot = modalStack.slice();
     if (!snapshot.length) {
       if (host) { host.classList.remove('open'); host.innerHTML = ''; }
-      document.body.style.overflow = '';
+      document.documentElement.classList.remove('modal-open');
       ui.collectQROpen = false;
       ui.renewQROpen = false;
       ui.fastAddQROpen = false;
@@ -1848,22 +1948,27 @@
         '<div class="demo-bar"><span>Demo Mode · Sample Gym</span><button data-action="reset-demo">Reset Demo</button></div>'
       ) : '';
 
-      var roleBtn = ui.role === 'owner'
-        ? '<button class="role-pill owner" data-action="lock-session">' + ico('owner', 14) + '<span>Owner · Lock</span></button>'
-        : ui.role === 'staff'
-        ? '<button class="role-pill staff" data-action="lock-session">' + ico('lock', 13) + '<span>Staff · Lock</span></button>'
-        : '<button class="role-pill" data-action="nav" data-tab="owner">' + ico('lock', 13) + '<span>Locked</span></button>';
+      var activeCnt = getActiveMemberCount();
+      var topbarKey = state.settings.gymName + '|' + activeCnt + '|' + (ui.role || 'locked');
+      if (ui.lastTopbarKey !== topbarKey) {
+        ui.lastTopbarKey = topbarKey;
+        var roleBtn = ui.role === 'owner'
+          ? '<button class="role-pill owner" data-action="lock-session">' + ico('owner', 14) + '<span>Owner · Lock</span></button>'
+          : ui.role === 'staff'
+          ? '<button class="role-pill staff" data-action="lock-session">' + ico('lock', 13) + '<span>Staff · Lock</span></button>'
+          : '<button class="role-pill" data-action="nav" data-tab="owner">' + ico('lock', 13) + '<span>Locked</span></button>';
 
-      document.getElementById('topbar').innerHTML =
-        '<div class="brand-left">' +
-          '<span class="brand-name">' + esc(state.settings.gymName) + '</span>' +
-          '<span class="gymly-pill">GYMLY</span>' +
-          '<span class="active-pill">' + getActiveMemberCount() + ' Active</span>' +
-        '</div>' +
-        '<div class="topbar-right">' +
-          '<button id="header-add-btn" class="header-add-btn" data-action="open-fast-add" aria-label="Add Member" title="Add Member">' + ico('plus', 19) + '</button>' +
-          roleBtn +
-        '</div>';
+        document.getElementById('topbar').innerHTML =
+          '<div class="brand-left">' +
+            '<span class="brand-name">' + esc(state.settings.gymName) + '</span>' +
+            '<span class="gymly-pill">GYMLY</span>' +
+            '<span class="active-pill">' + activeCnt + ' Active</span>' +
+          '</div>' +
+          '<div class="topbar-right">' +
+            '<button id="header-add-btn" class="header-add-btn" data-action="open-fast-add" aria-label="Add Member" title="Add Member">' + ico('plus', 19) + '</button>' +
+            roleBtn +
+          '</div>';
+      }
 
       var main = document.getElementById('main');
       var viewKey = ui.tab + ':' + (ui.tab === 'engage' ? ui.engageSub : (ui.tab === 'owner' ? (ui.role ? ui.ownerSub : 'pin') : ''));
@@ -2286,10 +2391,27 @@
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
+  function buildMemberVisitHistoryHTML(m) {
+    var visits = m.visits || [], vCnt = visits.length;
+    return '<div class="sub-txt" style="margin-bottom:6px;"><b>Check-In History (IST)</b></div>' +
+      (vCnt ? visits.slice().reverse().slice(0, 8).map(function(v) {
+        return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' at ' + esc(v.time) + ' IST</span>' +
+          (v.override ? '<span class="pill pill-danger" style="font-size:10px;padding:1px 6px;">Override</span>' : '') +
+        '</div>';
+      }).join('') : '<div class="sub-txt">No check-ins recorded yet.</div>');
+  }
+
+  function buildMemberPaymentHistoryHTML(id) {
+    var txs = state.ledger.filter(function(t) { return t.memberId === id; }).reverse();
+    return '<div class="section-head"><span>Payment History</span><span>' + txs.length + '</span></div>' +
+      (txs.length ? txs.map(function(t) {
+        return '<div class="rich-card" style="' + (t.reversed ? 'opacity:0.55;' : '') + '"><div class="row-between"><div><b style="' + (t.reversed ? 'text-decoration:line-through;' : '') + '">' + esc(t.receiptNo) + '</b>' + (t.reversed ? ' <span class="pill pill-danger">Reversed</span>' : '') + '</div><b style="color:' + (t.reversed ? 'var(--muted)' : 'var(--ink)') + ';">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
+      }).join('') : '<div class="sub-txt">No paid receipts recorded yet.</div>');
+  }
+
   function buildMemberModalHTML(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return '';
     var st = getMemberStatus(m), isOwner = ui.role === 'owner', vCnt = (m.visits || []).length;
-    var txs = state.ledger.filter(function(t) { return t.memberId === m.id; }).reverse();
     var checkBtn = st.code === 'frozen'
       ? '<button class="btn btn-info" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze &amp; In</span></button>'
       : st.code === 'expired'
@@ -2301,17 +2423,10 @@
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
           '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
           '<span class="pill pill-muted">' + esc(planLabel(m.planKey)) + '</span>' +
-          '<button class="pill pill-muted" data-action="toggle-visits"><span>' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + '</span>' + ico('chevron', 13) + '</button>' +
+          '<button class="pill pill-muted" data-action="toggle-visits" data-id="' + esc(m.id) + '"><span>' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + '</span>' + ico('chevron', 13) + '</button>' +
           (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
         '</div>' +
-        '<div id="visit-history-box" class="card" style="display:none;padding:10px 12px;">' +
-          '<div class="sub-txt" style="margin-bottom:6px;"><b>Check-In History (IST)</b></div>' +
-          (vCnt ? m.visits.slice().reverse().slice(0, 8).map(function(v) {
-            return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' at ' + esc(v.time) + ' IST</span>' +
-              (v.override ? '<span class="pill pill-danger" style="font-size:10px;padding:1px 6px;">Override</span>' : '') +
-            '</div>';
-          }).join('') : '<div class="sub-txt">No check-ins recorded yet.</div>') +
-        '</div>' +
+        '<div id="visit-history-box" class="card" style="display:none;padding:10px 12px;" data-loaded="0"></div>' +
         '<div class="card" style="padding:10px 12px;">' +
           '<div class="row-between"><span class="sub-txt">Valid Till</span><b class="nowrap-date">' + fmtDate(m.expiryDate) + '</b></div>' +
           (st.code === 'frozen' && m.frozenUntil ? '<div class="row-between" style="margin-top:5px;"><span class="sub-txt">Frozen Until</span><b style="color:var(--cyan-text);">' + fmtDate(m.frozenUntil) + '</b></div>' : '') +
@@ -2332,10 +2447,7 @@
               '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>' +
             '</div>'
         ) +
-        '<div class="section-head"><span>Payment History</span><span>' + txs.length + '</span></div>' +
-        (txs.length ? txs.map(function(t) {
-          return '<div class="rich-card" style="' + (t.reversed ? 'opacity:0.55;' : '') + '"><div class="row-between"><div><b style="' + (t.reversed ? 'text-decoration:line-through;' : '') + '">' + esc(t.receiptNo) + '</b>' + (t.reversed ? ' <span class="pill pill-danger">Reversed</span>' : '') + '</div><b style="color:' + (t.reversed ? 'var(--muted)' : 'var(--ink)') + ';">' + fmtINR(t.amount) + '</b></div><div class="sub-txt">' + fmtDate(t.date) + ' · ' + esc(t.planLabel) + ' · ' + esc(formatModeRef(t)) + '</div></div>';
-        }).join('') : '<div class="sub-txt">No paid receipts recorded yet.</div>') +
+        '<div id="member-history-slot"></div>' +
       '</div>';
   }
 
@@ -2343,7 +2455,12 @@
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     pushModal({
       key: 'member:' + id,
-      buildHtml: function() { return buildMemberModalHTML(id); }
+      buildHtml: function() { return buildMemberModalHTML(id); },
+      onAfterFrame: function(sheet) {
+        if (!sheet) return;
+        var slot = sheet.querySelector('#member-history-slot');
+        if (slot) slot.innerHTML = buildMemberPaymentHistoryHTML(id);
+      }
     });
   }
 
@@ -2698,7 +2815,7 @@
           '<div class="modal-body">' +
             '<div class="field"><label>Payable Amount (\u20B9)' + (maxDue ? ' · Max ' + fmtINR(maxDue) : '') + '</label><input id="upi-amt" class="input" type="number" inputmode="numeric" value="' + defAmt + '" data-max="' + maxDue + '" data-id="' + esc(m.id) + '" /><div id="upi-err" class="field-err"></div></div>' +
             '<div id="upi-npci"></div>' +
-            '<div id="upi-qr-box" class="qr-wrap"><img id="upi-qr-img" alt="Offline Desk UPI QR" /></div>' +
+            '<div id="upi-qr-box" class="qr-wrap" style="min-height:208px;"><img id="upi-qr-img" alt="Offline Desk UPI QR" /></div>' +
             '<div class="grid-2" style="margin-top:10px;">' +
               '<button id="upi-btn-copy" class="btn btn-secondary btn-sm" data-action="upi-copy" data-id="' + esc(m.id) + '">Copy UPI + Amt</button>' +
               '<button id="upi-btn-png" class="btn btn-secondary btn-sm" data-action="upi-share-png" data-id="' + esc(m.id) + '">Share QR PNG</button>' +
@@ -2707,7 +2824,7 @@
             '</div>' +
           '</div>';
       },
-      onMount: function() { updateSmartUPIPreview(); }
+      onAfterFrame: function() { updateSmartUPIPreview(); }
     });
   }
 
@@ -2748,29 +2865,42 @@
         }
       });
     }
-    var tx = txs[txs.length - 1], dataURL = buildReceiptPNG(tx, m);
+    var tx = txs[txs.length - 1];
     pushModal({
       key: 'receipt:' + id,
       buildHtml: function() {
         return '<div class="modal-head"><div><h3>Receipt · ' + esc(tx.receiptNo) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-          '<div class="modal-body"><img id="rcpt-img" class="card-img" src="' + dataURL + '" alt="Official Receipt" /></div>' +
+          '<div class="modal-body"><div class="card-img-frame" style="aspect-ratio:720/960;"><img id="rcpt-img" class="card-img" alt="Official Receipt" /></div></div>' +
           '<div class="modal-foot"><div class="grid-2">' +
-            '<button class="btn btn-primary" data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
+            '<button id="rcpt-share-btn" class="btn btn-primary" disabled data-action="share-rcpt-png" data-rcpt="' + esc(tx.receiptNo) + '">Share Receipt PNG</button>' +
             '<button class="btn btn-secondary" data-action="share-rcpt-wa" data-id="' + esc(m.id) + '" data-rcpt="' + esc(tx.receiptNo) + '">Send WA Text</button>' +
           '</div></div>';
+      },
+      onAfterFrame: function(sheet) {
+        if (!sheet) return;
+        var img = sheet.querySelector('#rcpt-img');
+        if (img) img.src = buildReceiptPNG(tx, m);
+        var sbtn = sheet.querySelector('#rcpt-share-btn');
+        if (sbtn) sbtn.disabled = false;
       }
     });
   }
 
   function openQRPassModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
-    var dataURL = buildQRPassPNG(m);
     pushModal({
       key: 'qr-pass:' + id,
       buildHtml: function() {
         return '<div class="modal-head"><div><h3>QR Pass · ' + esc(m.id) + '</h3><div class="sub-txt">Long-press image to Save to Photos</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-          '<div class="modal-body"><img id="pass-img" class="card-img" src="' + dataURL + '" alt="Member QR Pass" /></div>' +
-          '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>';
+          '<div class="modal-body"><div class="card-img-frame" style="aspect-ratio:720/920;"><img id="pass-img" class="card-img" alt="Member QR Pass" /></div></div>' +
+          '<div class="modal-foot"><button id="pass-share-btn" class="btn btn-primary btn-full" disabled data-action="share-pass-png" data-id="' + esc(m.id) + '">Share Pass PNG</button></div>';
+      },
+      onAfterFrame: function(sheet) {
+        if (!sheet) return;
+        var img = sheet.querySelector('#pass-img');
+        if (img) img.src = buildQRPassPNG(m);
+        var sbtn = sheet.querySelector('#pass-share-btn');
+        if (sbtn) sbtn.disabled = false;
       }
     });
   }
@@ -3047,7 +3177,7 @@
     // Modal Openers & Closers (Stack-Aware)
     if (act === 'backdrop-close') {
       var activeTop = getTopModal();
-      if (activeTop && e.target === activeTop.el) popModal(true);
+      if (activeTop && (e.target === activeTop.el || activeTop.el.contains(e.target))) popModal(true);
       return;
     }
     if (act === 'close-modal') { popModal(true); return; }
@@ -3062,7 +3192,14 @@
     if (act === 'open-archive-confirm') { openArchiveConfirmModal(id); return; }
     if (act === 'toggle-visits') {
       var vb = document.getElementById('visit-history-box');
-      if (vb) vb.style.display = vb.style.display === 'none' ? 'block' : 'none';
+      if (vb) {
+        if (vb.dataset.loaded !== '1') {
+          var vm = state.members.filter(function(x) { return x.id === id; })[0];
+          if (vm) vb.innerHTML = buildMemberVisitHistoryHTML(vm);
+          vb.dataset.loaded = '1';
+        }
+        vb.style.display = vb.style.display === 'none' ? 'block' : 'none';
+      }
       return;
     }
 
