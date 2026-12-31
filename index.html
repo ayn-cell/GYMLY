@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
 <title>Gymly — Gym OS</title>
 <style>
@@ -53,8 +53,8 @@
     --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0) 100%);
     --frost-bg: rgba(18, 20, 24, 0.76);
     --sheet-bg: rgba(18, 20, 24, 0.94);
-    --bar-bg: rgba(14, 15, 18, 0.72);
-    --dock-bg: rgba(20, 22, 26, 0.74);
+    --bar-bg: rgba(12, 13, 16, 0.94);
+    --dock-bg: rgba(18, 20, 24, 0.90);
     --scrim: rgba(5, 6, 8, 0.56);
     --ambient-bg: radial-gradient(ellipse 85% 34% at 92% 0%, rgba(199, 255, 46, 0.14), transparent 70%),
                   radial-gradient(ellipse 70% 35% at 0% 42%, rgba(56, 189, 248, 0.065), transparent 72%),
@@ -110,8 +110,8 @@
     --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0) 100%);
     --frost-bg: rgba(255, 255, 255, 0.80);
     --sheet-bg: rgba(250, 251, 248, 0.96);
-    --bar-bg: rgba(242, 244, 238, 0.78);
-    --dock-bg: rgba(255, 255, 255, 0.80);
+    --bar-bg: rgba(242, 244, 238, 0.95);
+    --dock-bg: rgba(255, 255, 255, 0.92);
     --scrim: rgba(12, 14, 12, 0.38);
     --ambient-bg: radial-gradient(ellipse 85% 32% at 92% 0%, rgba(199, 255, 46, 0.24), transparent 70%),
                   radial-gradient(ellipse 70% 35% at 0% 45%, rgba(6, 182, 212, 0.07), transparent 72%),
@@ -188,13 +188,20 @@
   }
   .topbar > *, .bnav > *, .modal-sheet > * { position: relative; z-index: 1; }
 
-  /* Sticky Topbar — Frosted Obsidian Glass */
+  /* Solid Status-Bar Safe-Area Cap (prevents cold-launch PWA gap jump & top blur bleed) */
+  .status-bar-cap {
+    position: fixed; top: 0; left: 50%; transform: translate3d(-50%, 0, 0);
+    width: 100%; max-width: 480px; height: env(safe-area-inset-top);
+    background: var(--base); z-index: 36; pointer-events: none;
+  }
+
+  /* Sticky Topbar — Crisp Smoked Obsidian Glass */
   .topbar {
-    position: sticky; top: 0; z-index: 30;
+    position: sticky; top: env(safe-area-inset-top); z-index: 30;
     background-color: var(--bar-bg);
-    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    padding: 10px 14px;
     border-bottom: var(--rim);
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 8px 24px rgba(0, 0, 0, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.22);
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .brand-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
@@ -327,6 +334,10 @@
   .btn-primary {
     background: var(--accent); color: var(--on-accent);
     box-shadow: 0 2px 14px var(--a12);
+  }
+  .btn-primary:disabled {
+    background: var(--e2); color: var(--muted);
+    border: var(--rim); box-shadow: none; opacity: 1;
   }
   .btn-secondary { background: var(--e1); color: var(--text); border: var(--rim); }
   .btn-warn { background: var(--warn); color: #0A0A0A; }
@@ -650,10 +661,18 @@
     color: var(--muted); user-select: none; cursor: pointer;
   }
 
-  /* Frosted Toast Host — strictly pointer-events:none so it NEVER blocks taps */
+  /* Subtle Bottom Scrim Behind Floating Dock (stops scrolling content bleeding behind dock) */
+  .bnav-scrim {
+    position: fixed; bottom: 0; left: 50%; transform: translate3d(-50%, 0, 0);
+    width: 100%; max-width: 480px; height: calc(88px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent 0%, var(--base) 74%);
+    pointer-events: none; z-index: 33;
+  }
+
+  /* Frosted Toast Host — smooth spring motion + swipe-up on normal toasts only */
   #toast-host {
-    position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%;
-    transform: translateX(-50%); z-index: 99999; width: calc(100% - 28px); max-width: 440px;
+    position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%;
+    transform: translate3d(-50%, 0, 0); z-index: 99999; width: calc(100% - 28px); max-width: 440px;
     pointer-events: none;
   }
   .card-img-frame {
@@ -663,20 +682,190 @@
   .card-img.is-pending { opacity: 0; }
   .card-img.is-ready { opacity: 1; transition: opacity 0.14s ease-out; }
   .toast {
+    position: relative;
     background: var(--frost-bg); color: var(--text); border: 1px solid var(--a20);
-    -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
-    padding: 11px 14px; border-radius: var(--r16); font-size: 13px; font-weight: 800;
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 12px 30px rgba(0,0,0,0.42);
+    -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+    padding: 11px 14px 13px; border-radius: var(--r16); font-size: 13px; font-weight: 800;
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 14px 34px rgba(0,0,0,0.44);
     text-align: center; pointer-events: auto;
     display: flex; align-items: center; justify-content: center; gap: 10px;
-    animation: fadeIn 0.16s ease-out;
+    transform: translate3d(0, -28px, 0) scale3d(0.96, 0.96, 1);
+    opacity: 0;
+    transition: transform 0.36s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.24s ease;
+    will-change: transform, opacity;
+    user-select: none; -webkit-user-select: none;
   }
+  .toast.is-swipeable { touch-action: none; cursor: grab; }
+  .toast.is-dragging { transition: none !important; cursor: grabbing; }
+  .toast.is-visible { transform: translate3d(0, 0, 0) scale3d(1, 1, 1); opacity: 1; }
+  .toast.is-leaving {
+    transform: translate3d(0, -34px, 0) scale3d(0.95, 0.95, 1);
+    opacity: 0; pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+  }
+  .toast-grip {
+    position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+    width: 28px; height: 3px; border-radius: var(--pill);
+    background: rgba(255, 255, 255, 0.24); pointer-events: none;
+  }
+  [data-theme="light"] .toast-grip { background: rgba(10, 10, 10, 0.18); }
   .toast-undo {
     background: var(--accent); color: var(--on-accent); padding: 5px 11px;
     border-radius: var(--r8); font-size: 11.5px; font-weight: 900; pointer-events: auto;
   }
-  .toast.warn { border-color: rgba(245,158,11,0.55); color: var(--warn-text); }
-  .toast.danger { border-color: rgba(239,68,68,0.55); color: var(--danger-text); }
+  .toast.warn { border-color: rgba(245,158,11,0.55); color: var(--warn-text); padding-bottom: 11px; }
+  .toast.danger { border-color: rgba(239,68,68,0.55); color: var(--danger-text); padding-bottom: 11px; }
+  .toast.is-protected { padding-bottom: 11px; }
+
+  /* ---------- MINIMALIST LIQUID GLASS AUTH GATE (0 KB PURE CSS · ANDROID 60 FPS) ---------- */
+  #auth-gate {
+    position: relative; z-index: 2; max-width: 480px; margin: 0 auto; min-height: 100dvh;
+    padding: calc(26px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+  }
+  /* Sculpted Volt-on-Obsidian 3D Wave Backdrop (Static inline SVG · 0 KB images · 60 FPS) */
+  .auth-bg-waves {
+    position: fixed; inset: 0; left: 50%; transform: translate3d(-50%, 0, 0);
+    width: 100%; max-width: 480px; pointer-events: none; z-index: 0;
+    background-color: #040505; overflow: hidden;
+  }
+  [data-theme="light"] .auth-bg-waves { background-color: var(--base); }
+  .auth-wave-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    pointer-events: none;
+    -webkit-filter: blur(18px); filter: blur(18px);
+    transform: scale(1.08) translate3d(0, 0, 0);
+    opacity: 0.78;
+  }
+  [data-theme="light"] .auth-wave-svg { opacity: 0.56; }
+  /* Subtle stippled analog grain + depth-of-field vignette so the Sign-In card stays hero */
+  .auth-bg-waves::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      var(--grain),
+      radial-gradient(ellipse 96% 74% at 50% 50%, rgba(4, 5, 5, 0.14) 24%, rgba(4, 5, 5, 0.82) 100%);
+    opacity: 0.94;
+  }
+  [data-theme="light"] .auth-bg-waves::after {
+    background-image:
+      var(--grain),
+      radial-gradient(ellipse 96% 74% at 50% 50%, rgba(238, 240, 233, 0.10) 24%, rgba(238, 240, 233, 0.80) 100%);
+    opacity: 0.74;
+  }
+  .auth-stage { position: relative; z-index: 1; width: 100%; }
+  .auth-card {
+    position: relative; z-index: 2; border-radius: 28px; padding: 24px 22px 22px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.025) 40%, rgba(6, 8, 9, 0.50) 100%);
+    background-color: rgba(8, 10, 10, 0.44);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      inset 1px 0 0 rgba(255, 255, 255, 0.12),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+      0 28px 68px rgba(0, 0, 0, 0.64);
+    overflow: hidden;
+    transition: border-color 0.25s ease;
+  }
+  .auth-card:focus-within { border-color: rgba(199, 255, 46, 0.34); }
+  .auth-card.is-locked {
+    border-color: rgba(239, 68, 68, 0.30);
+    box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.28), 0 26px 64px rgba(0, 0, 0, 0.56);
+  }
+  [data-theme="light"] .auth-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 100%);
+    background-color: rgba(255, 255, 255, 0.54);
+    border-color: rgba(10, 10, 10, 0.12);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.96), 0 20px 50px rgba(15, 23, 12, 0.10);
+  }
+  .auth-card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: var(--grain); opacity: 0.48; border-radius: inherit; z-index: 0;
+  }
+  .auth-card::after {
+    content: ""; position: absolute; top: 0; left: 10%; right: 42%; height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), rgba(199, 255, 46, 0.55), transparent);
+    opacity: 0.75; pointer-events: none; z-index: 2; transition: opacity 0.25s ease;
+  }
+  .auth-card:focus-within::after { opacity: 1; }
+  .auth-card.is-locked::after {
+    background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.65), transparent);
+  }
+  .auth-card > * { position: relative; z-index: 1; }
+  .auth-meta-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 24px; font-size: 11px; color: var(--muted); font-weight: 600;
+  }
+  .auth-brand-mark {
+    letter-spacing: 0.18em; font-weight: 800; color: var(--text); opacity: 0.88;
+    user-select: none; cursor: pointer;
+  }
+  .auth-shift-txt {
+    display: inline-flex; align-items: center; gap: 6px; color: var(--mist); opacity: 0.82;
+    font-weight: 600; letter-spacing: 0.01em;
+  }
+  .pulse-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 8px var(--accent); display: inline-block;
+  }
+  .pulse-dot.off { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .pulse-dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  .auth-head { text-align: left; margin-bottom: 22px; }
+  .auth-title {
+    margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
+  }
+  .auth-tagline {
+    margin: 8px 0 0; font-size: 13.5px; line-height: 1.48;
+    color: var(--muted); font-weight: 400; letter-spacing: -0.005em;
+  }
+  .auth-tagline span { color: var(--text); font-weight: 500; opacity: 0.94; }
+  .auth-input-wrap { position: relative; display: flex; align-items: center; }
+  .auth-input-wrap .input {
+    height: 48px; padding: 12px 44px 12px 15px; border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .auth-input-wrap .input:focus {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(199, 255, 46, 0.65);
+    box-shadow: 0 0 0 3px rgba(199, 255, 46, 0.12);
+  }
+  [data-theme="light"] .auth-input-wrap .input {
+    background: rgba(255, 255, 255, 0.68);
+    border-color: rgba(10, 10, 10, 0.12);
+  }
+  .auth-input-ico {
+    position: absolute; right: 10px; color: var(--muted);
+    width: 32px; height: 32px; border-radius: var(--pill);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .auth-input-ico.static { pointer-events: none; }
+  .auth-row-util {
+    display: flex; align-items: center; justify-content: flex-end;
+    margin: -4px 0 16px;
+  }
+  .auth-cta {
+    width: 100%; min-height: 48px; border-radius: var(--pill);
+    font-size: 14px; font-weight: 800; letter-spacing: -0.01em;
+    background: var(--accent); color: var(--on-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 8px 26px rgba(199, 255, 46, 0.22);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .auth-cta:active:not(:disabled) { transform: scale(0.98); opacity: 0.92; }
+  .auth-cta:disabled { opacity: 0.55; }
+  .auth-below {
+    text-align: center; margin-top: 18px; font-size: 11px; color: var(--muted);
+    letter-spacing: 0.14em; font-weight: 700; opacity: 0.55;
+    user-select: none; cursor: pointer; padding: 6px 12px;
+  }
+  .auth-link {
+    font-size: 12px; font-weight: 700; color: var(--ink);
+    padding: 4px 6px; border-radius: var(--r8);
+  }
+  .auth-link.muted { color: var(--mist); opacity: 0.78; font-weight: 500; }
 </style>
 </head>
 <body>
@@ -684,10 +873,13 @@
 <div id="toast-host"></div>
 <div class="ambient-canvas" aria-hidden="true"></div>
 
-<div class="app-shell">
+<div class="status-bar-cap" aria-hidden="true"></div>
+<div id="auth-gate" style="display:none;"></div>
+<div class="app-shell" id="app-shell">
   <div id="demo-bar-host"></div>
   <header class="topbar" id="topbar"></header>
   <main class="main" id="main"></main>
+  <div class="bnav-scrim" aria-hidden="true"></div>
   <nav class="bnav" id="bnav"></nav>
 </div>
 <div id="modal-host"><div id="modal-scrim" class="modal-scrim" data-action="backdrop-close"></div></div>
@@ -837,6 +1029,9 @@
   };
   var CLOUD_MIRROR_PREFIX = 'gymly_cloud_mirror_v1_';
   var CLOUD_SESSION_KEY = 'gymly_active_cloud_v1';
+  var GYMLY_ID_DOMAIN = '@gymly.app';
+  var DEMO_URL_FLAG = /[?&]demo=1(?:&|$)/.test((window.location && window.location.search) || '');
+  var DEMO_MEMBER_CAP = 8;
 
   function loadCloudSession() {
     var raw = safeGet(CLOUD_SESSION_KEY);
@@ -858,6 +1053,59 @@
   }
   function clearCloudSession() {
     safeRemove(CLOUD_SESSION_KEY);
+  }
+  function wipeAllCloudMirrors(specificGymId) {
+    clearCloudSession();
+    if (specificGymId) safeRemove(CLOUD_MIRROR_PREFIX + specificGymId);
+    try {
+      var toDel = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i);
+        if (k && k.indexOf(CLOUD_MIRROR_PREFIX) === 0) toDel.push(k);
+      }
+      toDel.forEach(function(k) { safeRemove(k); });
+    } catch (e) {}
+  }
+  function resolveLoginIdentifier(raw) {
+    var s = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!s) return '';
+    if (s.indexOf('@') !== -1) return s;
+    var clean = s.replace(/[^a-z0-9._-]/g, '');
+    return clean ? (clean + GYMLY_ID_DOMAIN) : '';
+  }
+  function displayLoginId(email) {
+    return String(email || '').replace(/@gymly\.app$/i, '');
+  }
+  function isSyntheticGymlyId(email) {
+    return /@gymly\.app$/i.test(String(email || '').trim());
+  }
+  function slugToken(str, fallback) {
+    var t = String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/)[0] || '';
+    return t.slice(0, 12) || fallback;
+  }
+  function makeStaffGymlyId(staffName, gymName) {
+    var sPart = slugToken(staffName, 'desk');
+    var gPart = slugToken(gymName, 'gym');
+    var base = sPart + '.' + gPart;
+    var taken = {};
+    (cloud.staffList || []).forEach(function(s) {
+      if (s && s.email) taken[displayLoginId(s.email).toLowerCase()] = true;
+    });
+    if (!taken[base]) return base;
+    for (var n = 2; n < 99; n++) {
+      if (!taken[base + n]) return base + n;
+    }
+    return base + Math.floor(10 + Math.random() * 89);
+  }
+  function getCleanAppUrl() {
+    try {
+      var h = window.location.host || '';
+      var p = (window.location.pathname || '').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+      if (h && h.indexOf('localhost') === -1 && h.indexOf('127.0.0.1') === -1) {
+        return h + p;
+      }
+    } catch (e) {}
+    return 'ayn-cell.github.io/GYMLY';
   }
   function generateEasyPassword() {
     var words = ['gym', 'fit', 'desk', 'iron', 'volt', 'core', 'peak'];
@@ -1063,36 +1311,69 @@
     return fb.loadingPromise;
   }
 
+  function wipeCloudStateToGate(targetView, wipeGymId) {
+    detachCloudListeners();
+    wipeAllCloudMirrors(wipeGymId || cloud.gymId);
+    cloud.uid = null;
+    cloud.email = null;
+    cloud.gymId = null;
+    cloud.role = null;
+    cloud.active = false;
+    cloud.connected = false;
+    cloud.bootedFromCache = false;
+    cloud.explicitSignIn = false;
+    cloud.status = 'local';
+    cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
+    cloud.hasPendingWrites = false;
+    cloud.fromCache = false;
+    if (!ui.demoMode) {
+      state.members = [];
+      state.ledger = [];
+      state.expenses = [];
+      state.leads = [];
+      ui.role = null;
+      ui.pinBuf = '';
+      ui.chartSel = null;
+      ui.tab = 'desk';
+      ui.authView = targetView || 'signin';
+      ui.founderUnlocked = false;
+    }
+    closeAllModals();
+    stateVersion++;
+    safeCloudRender();
+  }
+
+  function triggerInstantRevoke(gymIdToWipe) {
+    var prevGym = gymIdToWipe || cloud.gymId;
+    detachCloudListeners();
+    if (fb.auth && fb.authMod) {
+      fb.authMod.signOut(fb.auth).catch(function() {});
+    }
+    ui.demoMode = false;
+    wipeCloudStateToGate('revoked', prevGym);
+    showToast('Access revoked by Gym Owner', 'danger');
+  }
+
   function handleCloudAuthState(user) {
     detachCloudListeners();
     if (!user) {
       var wasConnected = cloud.connected || cloud.bootedFromCache;
-      clearCloudSession();
-      cloud.uid = null;
-      cloud.email = null;
-      cloud.gymId = null;
-      cloud.role = null;
-      cloud.active = false;
-      cloud.connected = false;
-      cloud.bootedFromCache = false;
-      cloud.explicitSignIn = false;
-      cloud.status = 'local';
-      cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
-      cloud.hasPendingWrites = false;
-      cloud.fromCache = false;
       if (wasConnected) {
-        state = loadLocalStorageState();
-        ui.role = null;
-        ui.pinBuf = '';
-        ui.chartSel = null;
-        stateVersion++;
-        safeCloudRender();
+        wipeCloudStateToGate(ui.authView === 'revoked' ? 'revoked' : 'signin', cloud.gymId);
+      } else {
+        cloud.uid = null; cloud.email = null; cloud.gymId = null; cloud.role = null;
+        cloud.active = false; cloud.connected = false; cloud.status = 'local';
+        if (!ui.demoMode && ui.authView !== 'revoked' && ui.authView !== 'founder_code' && ui.authView !== 'founder_create') {
+          ui.authView = 'signin';
+          safeCloudRender();
+        }
       }
       return;
     }
+    if (ui.demoMode) return; // Pitch Demo URL stays isolated from any background session
     cloud.uid = user.uid;
     cloud.email = user.email || '';
-    if (!cloud.bootedFromCache) cloud.status = 'resolving';
+    if (!cloud.bootedFromCache) { cloud.status = 'resolving'; safeCloudRender(); }
     resolveCloudTenant(user);
   }
 
@@ -1101,7 +1382,7 @@
     var fs = fb.fsMod;
     return fs.getDoc(fs.doc(fb.db, 'userDirectory', user.uid)).then(function(dirSnap) {
       if (!dirSnap.exists()) {
-        clearCloudSession();
+        wipeAllCloudMirrors(cloud.gymId);
         cloud.gymId = null;
         cloud.role = null;
         cloud.active = false;
@@ -1109,102 +1390,187 @@
         cloud.bootedFromCache = false;
         cloud.explicitSignIn = false;
         cloud.status = 'needs_setup';
-        cloud.bootstrapTab = 'unlinked';
+        ui.authView = ui.founderUnlocked ? 'founder_create' : 'unlinked';
+        closeAllModals();
         safeCloudRender();
-        openCloudBootstrapModal();
         return;
       }
       var dir = dirSnap.data() || {};
       var gymId = String(dir.gymId || '').trim();
       if (!gymId || dir.active === false) {
-        clearCloudSession();
-        var dropCached = cloud.bootedFromCache;
-        cloud.gymId = gymId || null;
-        cloud.role = dir.role || null;
-        cloud.active = false;
-        cloud.connected = false;
-        cloud.bootedFromCache = false;
-        cloud.explicitSignIn = false;
-        cloud.status = 'inactive';
-        if (dropCached) { state = loadLocalStorageState(); ui.role = null; }
-        safeCloudRender();
-        showToast('Access disabled — contact your gym owner', 'danger');
+        triggerInstantRevoke(gymId);
         return;
       }
       // Single-doc get() RBAC check at gyms/{gymId}/staff/{uid}
       return fs.getDoc(fs.doc(fb.db, 'gyms', gymId, 'staff', user.uid)).then(function(staffSnap) {
         if (!staffSnap.exists() || staffSnap.data().active !== true) {
-          clearCloudSession();
-          var dropCached2 = cloud.bootedFromCache;
-          cloud.gymId = gymId;
-          cloud.role = null;
-          cloud.active = false;
-          cloud.connected = false;
-          cloud.bootedFromCache = false;
-          cloud.explicitSignIn = false;
-          cloud.status = 'inactive';
-          if (dropCached2) { state = loadLocalStorageState(); ui.role = null; }
-          safeCloudRender();
-          showToast('Account access inactive — contact your gym owner', 'danger');
+          triggerInstantRevoke(gymId);
           return;
         }
         var staffData = staffSnap.data();
         var resolvedRole = staffData.role === 'owner' ? 'owner' : 'staff';
         var sameAsBootCache = !!(cloud.bootedFromCache && cloud.gymId === gymId && cloud.role === resolvedRole);
         var shouldToast = cloud.explicitSignIn || !sameAsBootCache;
-        cloud.gymId = gymId;
-        cloud.role = resolvedRole;
-        cloud.active = true;
-        cloud.connected = true;
-        cloud.status = 'connected';
-        cloud.explicitSignIn = false;
-        cloud.bootedFromCache = false;
-        saveCloudSession({ gymId: gymId, role: resolvedRole, email: cloud.email || '', billing: cloud.billing });
+        var isFreshLogin = !!cloud.explicitSignIn;
+        var mirrorRaw = !sameAsBootCache ? safeGet(CLOUD_MIRROR_PREFIX + gymId) : null;
+        var hasMirror = false;
+        if (!sameAsBootCache && mirrorRaw) {
+          try {
+            var mp = JSON.parse(mirrorRaw);
+            if (mp && mp.meta && mp.settings) { state = mp; hasMirror = true; }
+          } catch (e) {}
+        }
 
-        if (!sameAsBootCache) {
-          var mirrorRaw = safeGet(CLOUD_MIRROR_PREFIX + gymId);
-          if (mirrorRaw) {
-            try {
-              var mp = JSON.parse(mirrorRaw);
-              if (mp && mp.meta && mp.settings) state = mp;
-            } catch (e) {}
-          } else {
-            state = {
-              meta: {
-                isDemo: false, theme: state.meta.theme || 'dark',
-                salt: 'GYMLY_CLOUD_SALT', ownerPinHash: state.meta.ownerPinHash, staffPinHash: state.meta.staffPinHash,
-                recoveryCode: '', nextMemberNum: 101, nextReceiptSeq: 1
-              },
-              settings: {
-                gymName: 'Loading Gym...', gymPhone: '', upiId: 'gym@okicici',
-                waGroupName: '', waGroupLink: '',
-                prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 }
-              },
-              members: [], ledger: [], expenses: [], leads: [], sentLog: state.sentLog || {}
-            };
-          }
-          if (resolvedRole === 'staff') {
+        function finishCloudConnect() {
+          cloud.gymId = gymId;
+          cloud.role = resolvedRole;
+          cloud.active = true;
+          cloud.connected = true;
+          cloud.status = 'connected';
+          cloud.explicitSignIn = false;
+          cloud.bootedFromCache = false;
+          ui.demoMode = false;
+          ui.authView = 'signin';
+          ui.founderUnlocked = false;
+          if (!sameAsBootCache) {
+            ui.role = resolvedRole === 'staff' ? 'staff' : 'owner';
+            if (resolvedRole === 'staff') state.expenses = [];
+            ui.pinBuf = '';
+            ui.chartSel = null;
+          } else if (resolvedRole === 'staff') {
             ui.role = 'staff';
             state.expenses = [];
-          } else {
-            ui.role = 'owner';
           }
-          ui.pinBuf = '';
-          ui.chartSel = null;
-        } else if (resolvedRole === 'staff') {
-          ui.role = 'staff';
-          state.expenses = [];
+          if (isFreshLogin) ui.tab = 'desk';
+          saveCloudSession({ gymId: gymId, role: resolvedRole, email: cloud.email || '', billing: cloud.billing });
+          persistCloudMirror();
+          attachGymListeners(gymId, resolvedRole);
+          stateVersion++;
+          safeCloudRender();
+          if (shouldToast) {
+            showToast('Signed in (' + (resolvedRole === 'owner' ? 'Owner' : 'Reception') + ')');
+          }
         }
-        attachGymListeners(gymId, resolvedRole);
-        stateVersion++;
-        safeCloudRender();
-        if (shouldToast) {
-          showToast('Signed in (' + (resolvedRole === 'owner' ? 'Owner' : 'Reception Staff') + ')');
+
+        // Fast path: already hydrated from boot cache or local mirror
+        if (sameAsBootCache || hasMirror) {
+          finishCloudConnect();
+          return;
         }
+
+        // Cold login (no local mirror yet): prefetch core gym data in parallel BEFORE showing dashboard
+        var btnSign = document.getElementById('ca-submit-btn');
+        if (btnSign) btnSign.textContent = 'Loading workspace...';
+        var tasks = [
+          fs.getDoc(fs.doc(fb.db, 'gyms', gymId)),
+          fs.getDocs(fs.collection(fb.db, 'gyms', gymId, 'members')),
+          fs.getDocs(fs.collection(fb.db, 'gyms', gymId, 'checkins')),
+          fs.getDocs(fs.collection(fb.db, 'gyms', gymId, 'payments')),
+          fs.getDocs(fs.collection(fb.db, 'gyms', gymId, 'leads'))
+        ];
+        if (resolvedRole === 'owner') {
+          tasks.push(fs.getDocs(fs.collection(fb.db, 'gyms', gymId, 'expenses')));
+          tasks.push(fs.getDocs(fs.collection(fb.db, 'gyms', gymId, 'staff')));
+        }
+        return Promise.all(tasks).then(function(snaps) {
+          var gSnap = snaps[0], mSnap = snaps[1], cSnap = snaps[2], pSnap = snaps[3], lSnap = snaps[4];
+          var gData = (gSnap && gSnap.exists()) ? (gSnap.data() || {}) : {};
+          state = {
+            meta: {
+              isDemo: false,
+              theme: (state && state.meta && state.meta.theme) || 'dark',
+              salt: String(gData.salt || 'GYMLY_CLOUD_SALT'),
+              ownerPinHash: String(gData.ownerPinHash || (state && state.meta && state.meta.ownerPinHash) || ''),
+              staffPinHash: String(gData.staffPinHash || (state && state.meta && state.meta.staffPinHash) || ''),
+              recoveryCode: String(gData.recoveryCode || ''),
+              nextMemberNum: Math.max(101, Math.round(Number(gData.nextMemberNum || 101))),
+              nextReceiptSeq: Math.max(1, Math.round(Number(gData.nextReceiptSeq || 1)))
+            },
+            settings: {
+              gymName: String(gData.gymName || 'GYMLY'),
+              gymPhone: String(gData.gymPhone || ''),
+              upiId: String(gData.upiId || 'gym@okicici'),
+              waGroupName: String(gData.waGroupName || ''),
+              waGroupLink: String(gData.waGroupLink || ''),
+              prices: {
+                monthly: Number((gData.prices && gData.prices.monthly) || 1500),
+                quarterly: Number((gData.prices && gData.prices.quarterly) || 4000),
+                halfyearly: Number((gData.prices && gData.prices.halfyearly) || 7500),
+                annual: Number((gData.prices && gData.prices.annual) || 14000)
+              }
+            },
+            members: [], ledger: [], expenses: [], leads: [], sentLog: (state && state.sentLog) || {}
+          };
+          cloud.billing = {
+            planStatus: gData.planStatus || 'trial',
+            paidUntil: gData.paidUntil || null,
+            planTier: gData.planTier || 'founding_599'
+          };
+          if (mSnap) mSnap.forEach(function(ds) {
+            var d = ds.data() || {};
+            state.members.push({
+              id: String(d.id || ds.id), name: String(d.name || ''), phone: normalizePhone(d.phone || ''),
+              planKey: d.planKey || 'monthly', batch: d.batch || 'morning',
+              startDate: d.startDate || d.expiryDate || getISTDate(), expiryDate: d.expiryDate || getISTDate(),
+              balanceDue: Math.max(0, Math.round(Number(d.balanceDue || 0))), archived: !!d.archived,
+              frozenUntil: d.frozenUntil || null, frozenAt: d.frozenAt || null,
+              referredBy: d.referredBy || null, lastCheckInIst: d.lastCheckInIst || null, visits: []
+            });
+          });
+          cloud.cacheCheckins = [];
+          if (cSnap) cSnap.forEach(function(ds) {
+            var d = ds.data() || {};
+            cloud.cacheCheckins.push({
+              id: ds.id, memberId: String(d.memberId || ''), memberName: String(d.memberName || ''),
+              date: String(d.date || ''), time: String(d.time || '07:00'), override: !!d.override
+            });
+          });
+          mergeCheckinsIntoMembers();
+          if (pSnap) pSnap.forEach(function(ds) {
+            var d = ds.data() || {};
+            var tx = {
+              id: String(d.id || ds.id), receiptNo: String(d.receiptNo || ''), memberId: String(d.memberId || ''),
+              memberName: String(d.memberName || ''), type: String(d.type || 'new'), planLabel: String(d.planLabel || 'Monthly'),
+              amount: Math.round(Number(d.amount || 0)), balanceAfter: Math.max(0, Math.round(Number(d.balanceAfter || 0))),
+              mode: String(d.mode || 'UPI'), ref: String(d.ref || ''), date: String(d.date || ''), time: String(d.time || '09:00'),
+              validTill: String(d.validTill || d.date || ''), reversed: !!d.reversed
+            };
+            if (tx.mode === 'Split' && d.cashAmount != null && d.upiAmount != null) {
+              tx.cashAmount = Math.round(Number(d.cashAmount || 0));
+              tx.upiAmount = Math.round(Number(d.upiAmount || 0));
+            }
+            state.ledger.push(tx);
+          });
+          state.ledger.sort(function(a, b) {
+            var ka = String(a.date || '') + ' ' + String(a.time || '') + ' ' + String(a.receiptNo || '');
+            var kb = String(b.date || '') + ' ' + String(b.time || '') + ' ' + String(b.receiptNo || '');
+            return ka < kb ? -1 : (ka > kb ? 1 : 0);
+          });
+          if (lSnap) lSnap.forEach(function(ds) {
+            var d = ds.data() || {};
+            if (d.stage === 'Converted') return;
+            state.leads.push({
+              id: String(d.id || ds.id), name: String(d.name || ''), phone: normalizePhone(d.phone || ''),
+              planKey: d.planKey || 'monthly', batch: d.batch || 'morning', stage: d.stage || 'New',
+              date: d.date || getISTDate(), referredBy: d.referredBy || null
+            });
+          });
+          if (resolvedRole === 'owner') {
+            if (snaps[5]) snaps[5].forEach(function(ds) {
+              var d = ds.data() || {};
+              state.expenses.push({ id: String(d.id || ds.id), title: String(d.title || ''), amount: Math.round(Number(d.amount || 0)), date: String(d.date || getISTDate()), voided: !!d.voided });
+            });
+            cloud.staffList = [];
+            if (snaps[6]) snaps[6].forEach(function(ds) {
+              var d = ds.data() || {};
+              cloud.staffList.push({ uid: ds.id, role: d.role || 'staff', label: d.label || (d.role === 'owner' ? 'Owner Phone' : 'Reception Desk'), email: d.email || '', active: d.active !== false });
+            });
+          }
+          finishCloudConnect();
+        });
       });
     }).catch(function(err) {
       logAppError('cloud.resolveTenant', err, user.uid);
-      // If we booted cleanly from offline cache, stay smoothly in cached mode without error alarm
       if (cloud.bootedFromCache && cloud.gymId) {
         cloud.connected = true;
         cloud.status = 'connected';
@@ -1233,6 +1599,21 @@
     detachCloudListeners();
     var fs = fb.fsMod;
     var db = fb.db;
+
+    // 0. Real-Time Self-RBAC Kill-Switch (kicks revoked staff out in <1s and wipes local cache)
+    if (cloud.uid) {
+      cloud.unsubs.push(fs.onSnapshot(fs.doc(db, 'gyms', gymId, 'staff', cloud.uid), function(snap) {
+        if (!snap.exists() || snap.data().active !== true) {
+          triggerInstantRevoke(gymId);
+        }
+      }, function(err) {
+        if (err && err.code === 'permission-denied') {
+          triggerInstantRevoke(gymId);
+        } else {
+          logAppError('onSnapshot.selfStaff', err, gymId);
+        }
+      }));
+    }
 
     // 1. Gym Root Doc (Settings, Prices, PIN hashes, read-only Billing)
     cloud.unsubs.push(fs.onSnapshot(fs.doc(db, 'gyms', gymId), { includeMetadataChanges: true }, function(snap) {
@@ -2006,7 +2387,11 @@
     close: 'M6 6l12 12M18 6L6 18',
     chevron: 'M6 9l6 6 6-6',
     sparkle: 'M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z',
-    cloud: 'M7 18h10a4 4 0 00.8-7.9A5.5 5.5 0 007.2 8.5 3.5 3.5 0 007 18z'
+    cloud: 'M7 18h10a4 4 0 00.8-7.9A5.5 5.5 0 007.2 8.5 3.5 3.5 0 007 18z',
+    user: 'M12 11a4 4 0 100-8 4 4 0 000 8zM5 20c0-5 14-5 14 0',
+    eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
+    eyeOff: 'M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.9 5.2A10.5 10.5 0 0112 5c6.5 0 10 7 10 7a16.5 16.5 0 01-3.3 4.2M6.2 6.2A16.5 16.5 0 002 12s3.5 7 10 7a10.4 10.4 0 004.3-.9',
+    today: 'M8 3h8v3H8zM5 5h3v1h8V5h3v16H5V5zM9 13l2 2 4-4'
   };
   function ico(name, sz) {
     var s = sz || 16;
@@ -2264,8 +2649,12 @@
     };
   }
 
-  var _bootCloudPtr = loadCloudSession();
+  var _bootCloudPtr = DEMO_URL_FLAG ? null : loadCloudSession();
   var state = (function loadState() {
+    if (DEMO_URL_FLAG) {
+      // RAM-only Pitch Demo (?demo=1): zero localStorage persistence, resets on refresh
+      return createSeedState();
+    }
     if (_bootCloudPtr && _bootCloudPtr.gymId) {
       var mRaw = safeGet(CLOUD_MIRROR_PREFIX + _bootCloudPtr.gymId);
       if (mRaw) {
@@ -2287,18 +2676,8 @@
         } catch (e) {}
       }
     }
-    var raw = safeGet(STORAGE_KEY);
-    if (raw) {
-      try {
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.meta && parsed.settings && Array.isArray(parsed.members) && Array.isArray(parsed.ledger) && Array.isArray(parsed.expenses)) {
-          return parsed;
-        }
-      } catch (e) {}
-    }
-    var seed = createSeedState();
-    safeSet(STORAGE_KEY, JSON.stringify(seed));
-    return seed;
+    // Unauthenticated main URL starts clean on the Sign-In Gate (zero Demo Mode exposure)
+    return createSeedState();
   })();
 
   var stateVersion = 0;
@@ -2307,9 +2686,8 @@
     stateVersion++;
     if (cloud.connected && cloud.gymId) {
       persistCloudMirror();
-    } else {
-      safeSet(STORAGE_KEY, JSON.stringify(state));
     }
+    // Pitch Demo (?demo=1) is strictly RAM-only — zero localStorage writes
   }
   var mediaCache = { rcpt: {}, pass: {}, upi: {}, order: { rcpt: [], pass: [], upi: [] } };
   function putMediaCache(bucket, key, val) {
@@ -2355,8 +2733,27 @@
     toastTimer: null,
     undoFn: null,
     prevSegIdx: {},
-    dockBuilt: false
+    dockBuilt: false,
+    dockMode: '',
+    demoMode: DEMO_URL_FLAG,
+    authView: 'signin',
+    signInPassShown: false,
+    founderUnlocked: false,
+    gateLogoTaps: 0,
+    gateLogoTimer: null,
+    forgotCooldownUntil: 0,
+    forgotTimer: null
   };
+  var FP_COOLDOWN_KEY = 'gymly_fp_cooldown_v1';
+  function getForgotCooldownUntil() {
+    var stored = 0;
+    try { stored = Number(window.sessionStorage.getItem(FP_COOLDOWN_KEY) || 0); } catch (e) {}
+    return Math.max(ui.forgotCooldownUntil || 0, isFinite(stored) ? stored : 0);
+  }
+  function setForgotCooldownUntil(ts) {
+    ui.forgotCooldownUntil = ts;
+    try { window.sessionStorage.setItem(FP_COOLDOWN_KEY, String(ts)); } catch (e) {}
+  }
 
   function syncSegIndicator(segEl, animate) {
     if (!segEl) return;
@@ -2466,16 +2863,80 @@
     }
   }
 
-  /* ---------- 7. TOAST, STACKED MODAL ENGINE & SHARE HELPERS ---------- */
+  /* ---------- 7. TOAST (SPRING + SWIPE-UP ON NORMAL), STACKED MODAL ENGINE & SHARE HELPERS ---------- */
+  function dismissToast(instant) {
+    var host = document.getElementById('toast-host');
+    if (!host) return;
+    clearTimeout(ui.toastTimer);
+    var el = host.querySelector('.toast');
+    if (!el || instant) {
+      host.innerHTML = '';
+      ui.undoFn = null;
+      return;
+    }
+    el.classList.remove('is-visible', 'is-dragging');
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.classList.add('is-leaving');
+    ui.undoFn = null;
+    setTimeout(function() {
+      if (el.parentNode === host) host.removeChild(el);
+    }, 260);
+  }
+
   function showToast(msg, kind, undoFn) {
     var host = document.getElementById('toast-host');
     if (!host) return;
     clearTimeout(ui.toastTimer);
     ui.undoFn = typeof undoFn === 'function' ? undoFn : null;
-    host.innerHTML = '<div class="toast ' + (kind || '') + '"><span>' + esc(msg) + '</span>' +
+    var isProtected = !!(kind === 'warn' || kind === 'danger' || ui.undoFn);
+    var cls = 'toast ' + (kind || '') + (isProtected ? ' is-protected' : ' is-swipeable');
+    host.innerHTML = '<div class="' + cls.trim() + '"><span>' + esc(msg) + '</span>' +
       (ui.undoFn ? '<button class="toast-undo" data-action="toast-undo">UNDO</button>' : '') +
+      (!isProtected ? '<span class="toast-grip" aria-hidden="true"></span>' : '') +
     '</div>';
-    ui.toastTimer = setTimeout(function() { host.innerHTML = ''; ui.undoFn = null; }, ui.undoFn ? 4200 : 2600);
+    var toastEl = host.querySelector('.toast');
+    if (toastEl) {
+      void toastEl.offsetHeight;
+      requestAnimationFrame(function() {
+        if (toastEl && toastEl.parentNode === host) toastEl.classList.add('is-visible');
+      });
+      if (!isProtected) {
+        var startY = 0, dy = 0, dragging = false;
+        toastEl.addEventListener('touchstart', function(ev) {
+          if (!ev.touches || !ev.touches[0]) return;
+          startY = ev.touches[0].clientY;
+          dy = 0; dragging = true;
+          clearTimeout(ui.toastTimer);
+          toastEl.classList.add('is-dragging');
+        }, { passive: true });
+        toastEl.addEventListener('touchmove', function(ev) {
+          if (!dragging || !ev.touches || !ev.touches[0]) return;
+          var raw = ev.touches[0].clientY - startY;
+          dy = raw < 0 ? raw : Math.min(18, raw * 0.25); // 1:1 drag up, soft rubber-band down
+          toastEl.style.transform = 'translate3d(0, ' + dy + 'px, 0)';
+          toastEl.style.opacity = String(Math.max(0.25, 1 + (dy < 0 ? dy / 90 : 0)));
+        }, { passive: true });
+        var endDrag = function() {
+          if (!dragging) return;
+          dragging = false;
+          toastEl.classList.remove('is-dragging');
+          if (dy <= -24) {
+            toastEl.style.transition = 'transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s ease';
+            toastEl.style.transform = 'translate3d(0, -68px, 0) scale3d(0.95, 0.95, 1)';
+            toastEl.style.opacity = '0';
+            setTimeout(function() { if (toastEl.parentNode === host) host.removeChild(toastEl); }, 210);
+          } else {
+            toastEl.style.transform = '';
+            toastEl.style.opacity = '';
+            ui.toastTimer = setTimeout(function() { dismissToast(false); }, 1800);
+          }
+        };
+        toastEl.addEventListener('touchend', endDrag, { passive: true });
+        toastEl.addEventListener('touchcancel', endDrag, { passive: true });
+      }
+    }
+    ui.toastTimer = setTimeout(function() { dismissToast(false); }, ui.undoFn ? 4200 : (isProtected ? 3200 : 2600));
   }
 
   var modalStack = [];
@@ -2877,12 +3338,24 @@
   function isSentToday(key) { return state.sentLog[key] === getISTDate(); }
   function markSentToday(key) { state.sentLog[key] = getISTDate(); saveState(); }
 
+  function nextMemberId() {
+    var pfx = (ui.demoMode || (state.meta.isDemo && !cloud.connected))
+      ? 'IP-'
+      : (cloud.connected ? (cloud.role === 'staff' ? 'GYM-S-' : 'GYM-O-') : 'GYM-');
+    while (state.members.some(function(x) { return x.id === pfx + state.meta.nextMemberNum; })) {
+      state.meta.nextMemberNum++;
+    }
+    return pfx + (state.meta.nextMemberNum++);
+  }
+
   function nextReceiptNo(today) {
     var seq = state.meta.nextReceiptSeq || (state.ledger.length + 1);
     state.meta.nextReceiptSeq = seq + 1;
     var s = String(seq); while (s.length < 4) s = '0' + s;
-    var pfx = state.meta.isDemo ? 'IP-' : 'GYM-';
-    return pfx + getFY(today || getISTDate()) + '-' + s;
+    var isDemoNow = ui.demoMode || (state.meta.isDemo && !cloud.connected);
+    if (isDemoNow) return 'IP-' + getFY(today || getISTDate()) + '-' + s;
+    var roleTag = cloud.connected ? (cloud.role === 'staff' ? 'S-' : 'O-') : '';
+    return 'GYM-' + getFY(today || getISTDate()) + '-' + roleTag + s;
   }
 
   function formatModeRef(tx) {
@@ -2915,7 +3388,7 @@
     ctx.fillRect(28, 28, 664, 904); ctx.strokeRect(28, 28, 664, 904);
 
     ctx.fillStyle = '#C7FF2E'; ctx.font = '800 22px -apple-system, sans-serif';
-    ctx.fillText('GYMLY · OFFICIAL RECEIPT', 60, 86);
+    ctx.fillText((ui.demoMode || state.meta.isDemo) ? 'GYMLY · SAMPLE RECEIPT' : 'GYMLY · OFFICIAL RECEIPT', 60, 86);
     ctx.fillStyle = '#F7F7F1'; ctx.font = '900 34px -apple-system, sans-serif';
     ctx.fillText(state.settings.gymName, 60, 132, 600);
     ctx.fillStyle = '#868E97'; ctx.font = '600 20px -apple-system, sans-serif';
@@ -3024,17 +3497,256 @@
     return c.toDataURL('image/png');
   }
 
-  /* ---------- 10. RENDER SHELL ---------- */
+  /* ---------- 10. RENDER SHELL & VOLT/OBSIDIAN AUTH GATE ---------- */
+  function getISTShiftLabel() {
+    if (!cloud.online) return { text: 'Offline Mode', off: true };
+    var hr = getISTNow().getHours();
+    return { text: (hr < 13 ? 'Morning Shift · IST' : 'Evening Shift · IST'), off: false };
+  }
+
+  function renderAuthBackdrop(isLocked) {
+    var cHot = isLocked ? '#FCA5A5' : '#D9FF66';
+    var cCore = isLocked ? '#EF4444' : '#A3E635';
+    var cMid = isLocked ? '#B91C1C' : '#4D7C0F';
+    var cDeep = isLocked ? '#450A0A' : '#1A2E05';
+    var idP = isLocked ? 'wl' : 'wv';
+    // Sculpted 3D toroidal light ribbons — zero heavy SVG filters (multi-pass soft gradient strokes for instant 60 FPS on budget Android)
+    return '<div class="auth-bg-waves' + (isLocked ? ' is-locked' : '') + '" aria-hidden="true">' +
+      '<svg class="auth-wave-svg" viewBox="0 0 430 932" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs>' +
+          '<linearGradient id="' + idP + '1" x1="8%" y1="6%" x2="94%" y2="34%">' +
+            '<stop offset="0%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+            '<stop offset="28%" stop-color="' + cMid + '" stop-opacity="0.92"/>' +
+            '<stop offset="62%" stop-color="' + cCore + '" stop-opacity="1"/>' +
+            '<stop offset="86%" stop-color="' + cHot + '" stop-opacity="0.95"/>' +
+            '<stop offset="100%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="' + idP + '2" x1="0%" y1="34%" x2="100%" y2="74%">' +
+            '<stop offset="0%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+            '<stop offset="22%" stop-color="' + cCore + '" stop-opacity="0.95"/>' +
+            '<stop offset="52%" stop-color="' + cMid + '" stop-opacity="0.58"/>' +
+            '<stop offset="82%" stop-color="' + cCore + '" stop-opacity="0.92"/>' +
+            '<stop offset="100%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="' + idP + '3" x1="95%" y1="68%" x2="4%" y2="94%">' +
+            '<stop offset="0%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+            '<stop offset="30%" stop-color="' + cHot + '" stop-opacity="0.95"/>' +
+            '<stop offset="66%" stop-color="' + cCore + '" stop-opacity="0.92"/>' +
+            '<stop offset="100%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="' + idP + 'g1" cx="72%" cy="18%" r="44%">' +
+            '<stop offset="0%" stop-color="' + cCore + '" stop-opacity="0.42"/>' +
+            '<stop offset="48%" stop-color="' + cMid + '" stop-opacity="0.16"/>' +
+            '<stop offset="100%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="' + idP + 'g2" cx="22%" cy="54%" r="42%">' +
+            '<stop offset="0%" stop-color="' + cCore + '" stop-opacity="0.34"/>' +
+            '<stop offset="52%" stop-color="' + cMid + '" stop-opacity="0.12"/>' +
+            '<stop offset="100%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="' + idP + 'g3" cx="70%" cy="84%" r="46%">' +
+            '<stop offset="0%" stop-color="' + cCore + '" stop-opacity="0.44"/>' +
+            '<stop offset="50%" stop-color="' + cMid + '" stop-opacity="0.16"/>' +
+            '<stop offset="100%" stop-color="' + cDeep + '" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="' + idP + 'void" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#040505" stop-opacity="0.96"/>' +
+            '<stop offset="62%" stop-color="#040505" stop-opacity="0.72"/>' +
+            '<stop offset="100%" stop-color="#040505" stop-opacity="0"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        // Ambient depth halos behind each ribbon
+        '<circle cx="310" cy="175" r="220" fill="url(#' + idP + 'g1)"/>' +
+        '<circle cx="95" cy="500" r="210" fill="url(#' + idP + 'g2)"/>' +
+        '<circle cx="300" cy="785" r="230" fill="url(#' + idP + 'g3)"/>' +
+        // Upper sweeping 3D torus ribbon (top-left arching up & cutting behind top-right of card)
+        '<g fill="none" stroke-linecap="round">' +
+          '<path d="M-30 160 C 70 30, 315 24, 468 158 C 362 248, 206 238, 128 184" stroke="url(#' + idP + '1)" stroke-width="104" opacity="0.20"/>' +
+          '<path d="M-30 160 C 70 30, 315 24, 468 158 C 362 248, 206 238, 128 184" stroke="url(#' + idP + '1)" stroke-width="64" opacity="0.42"/>' +
+          '<path d="M-30 160 C 70 30, 315 24, 468 158 C 362 248, 206 238, 128 184" stroke="url(#' + idP + '1)" stroke-width="32" opacity="0.76"/>' +
+          '<path d="M-16 154 C 78 40, 308 32, 456 154" stroke="' + cHot + '" stroke-width="10" opacity="0.70"/>' +
+        '</g>' +
+        // Pitch-black hollow inside upper ring (sculpts the 3D torus void like IMG_2339)
+        '<ellipse cx="222" cy="148" rx="92" ry="38" transform="rotate(-8 222 148)" fill="url(#' + idP + 'void)"/>' +
+        // Mid diagonal sweeping ribbon crossing behind card edges for crisp Liquid Glass refraction
+        '<g fill="none" stroke-linecap="round">' +
+          '<path d="M-46 492 C 58 346, 174 374, 242 478 C 304 574, 384 624, 480 546" stroke="url(#' + idP + '2)" stroke-width="108" opacity="0.18"/>' +
+          '<path d="M-46 492 C 58 346, 174 374, 242 478 C 304 574, 384 624, 480 546" stroke="url(#' + idP + '2)" stroke-width="62" opacity="0.38"/>' +
+          '<path d="M-46 492 C 58 346, 174 374, 242 478 C 304 574, 384 624, 480 546" stroke="url(#' + idP + '2)" stroke-width="28" opacity="0.72"/>' +
+          '<path d="M-32 486 C 62 356, 170 382, 236 480 C 298 572, 378 618, 466 544" stroke="' + cHot + '" stroke-width="8" opacity="0.58"/>' +
+        '</g>' +
+        // Lower sweeping 3D ring curving under the bottom of the card
+        '<g fill="none" stroke-linecap="round">' +
+          '<path d="M472 720 C 374 872, 114 888, -42 764 C 66 672, 250 676, 336 734" stroke="url(#' + idP + '3)" stroke-width="104" opacity="0.20"/>' +
+          '<path d="M472 720 C 374 872, 114 888, -42 764 C 66 672, 250 676, 336 734" stroke="url(#' + idP + '3)" stroke-width="62" opacity="0.44"/>' +
+          '<path d="M472 720 C 374 872, 114 888, -42 764 C 66 672, 250 676, 336 734" stroke="url(#' + idP + '3)" stroke-width="30" opacity="0.80"/>' +
+          '<path d="M454 728 C 362 864, 122 878, -24 764" stroke="' + cHot + '" stroke-width="10" opacity="0.72"/>' +
+        '</g>' +
+        // Pitch-black hollow inside lower ring
+        '<ellipse cx="216" cy="776" rx="102" ry="42" transform="rotate(-5 216 776)" fill="url(#' + idP + 'void)"/>' +
+      '</svg>' +
+    '</div>';
+  }
+
+  function renderAuthGate() {
+    var shift = getISTShiftLabel();
+    var view = ui.authView || 'signin';
+
+    if (view === 'revoked') {
+      return renderAuthBackdrop(true) +
+        '<div class="auth-stage">' +
+          '<div class="auth-card is-locked">' +
+            '<div class="auth-meta-bar">' +
+              '<span class="auth-brand-mark" data-action="tap-gate-badge">GYMLY</span>' +
+              '<span class="auth-shift-txt"><span class="pulse-dot bad"></span><span>Access Paused</span></span>' +
+            '</div>' +
+            '<div class="auth-head">' +
+              '<h1 class="auth-title">Device revoked</h1>' +
+              '<p class="auth-tagline">Your gym owner has switched off access for this device. <span>Local gym data has been cleared.</span></p>' +
+            '</div>' +
+            '<button class="auth-cta" data-action="gate-to-signin">Back to Sign in</button>' +
+          '</div>' +
+          '<div class="auth-below" data-action="tap-gate-badge">GYMLY · GYM OS</div>' +
+        '</div>';
+    }
+
+    if (view === 'unlinked') {
+      return renderAuthBackdrop(true) +
+        '<div class="auth-stage">' +
+          '<div class="auth-card is-locked">' +
+            '<div class="auth-meta-bar">' +
+              '<span class="auth-brand-mark" data-action="tap-gate-badge">GYMLY</span>' +
+              '<span class="auth-shift-txt"><span class="pulse-dot off"></span><span>Not Linked</span></span>' +
+            '</div>' +
+            '<div class="auth-head">' +
+              '<h1 class="auth-title">Account not linked</h1>' +
+              '<p class="auth-tagline"><span>' + esc(displayLoginId(cloud.email || '')) + '</span> is not connected to a gym yet. Ask your gym owner to create your desk login from Settings.</p>' +
+            '</div>' +
+            '<button class="auth-cta" style="margin-bottom:10px;" data-action="cb-refresh-access">Check access again</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="cloud-sign-out">Sign out</button>' +
+          '</div>' +
+          '<div class="auth-below" data-action="tap-gate-badge">GYMLY · GYM OS</div>' +
+        '</div>';
+    }
+
+    if (view === 'founder_code') {
+      return renderAuthBackdrop(false) +
+        '<div class="auth-stage">' +
+          '<div class="auth-card">' +
+            '<div class="auth-meta-bar">' +
+              '<span class="auth-brand-mark">GYMLY</span>' +
+              '<span class="auth-shift-txt"><span class="pulse-dot"></span><span>Founder Access</span></span>' +
+            '</div>' +
+            '<div class="auth-head">' +
+              '<h1 class="auth-title">Founder code</h1>' +
+              '<p class="auth-tagline">Verify your passcode to provision a new gym or open Pitch Demo.</p>' +
+            '</div>' +
+            '<div class="field">' +
+              '<div class="auth-input-wrap">' +
+                '<input id="fc-pass" class="input" type="password" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Founder passcode" />' +
+                '<span class="auth-input-ico static">' + ico('lock', 16) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div id="fc-err" class="field-err" style="display:none;margin-bottom:10px;"></div>' +
+            '<button class="auth-cta" style="margin-bottom:10px;" data-action="verify-founder-code">Continue</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="gate-back-from-founder">← Back</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    if (view === 'founder_menu') {
+      return renderAuthBackdrop(false) +
+        '<div class="auth-stage">' +
+          '<div class="auth-card">' +
+            '<div class="auth-meta-bar">' +
+              '<span class="auth-brand-mark">GYMLY</span>' +
+              '<span class="auth-shift-txt"><span class="pulse-dot"></span><span>Founder Unlocked</span></span>' +
+            '</div>' +
+            '<div class="auth-head">' +
+              '<h1 class="auth-title">Founder tools</h1>' +
+              '<p class="auth-tagline">Provision a new paying gym or launch the offline Pitch Demo.</p>' +
+            '</div>' +
+            '<button class="auth-cta" style="margin-bottom:10px;" data-action="founder-open-create">Create New Gym Workspace</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);margin-bottom:10px;" data-action="founder-launch-demo">Launch Pitch Demo (RAM-Only)</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="gate-back-from-founder">← Back to Sign in</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    if (view === 'founder_create') {
+      var hasSignedUid = !!(cloud.uid && fb.auth && fb.auth.currentUser);
+      return renderAuthBackdrop(false) +
+        '<div class="auth-stage">' +
+          '<div class="auth-card">' +
+            '<div class="auth-meta-bar">' +
+              '<span class="auth-brand-mark">GYMLY</span>' +
+              '<span class="auth-shift-txt"><span class="pulse-dot"></span><span>New Gym</span></span>' +
+            '</div>' +
+            '<div class="auth-head" style="margin-bottom:16px;">' +
+              '<h1 class="auth-title" style="font-size:23px;">Create workspace</h1>' +
+              '<p class="auth-tagline">' + (hasSignedUid ? ('Owner: <span>' + esc(displayLoginId(cloud.email || '')) + '</span>') : 'Creates Owner login + 14-day trial workspace.') + '</p>' +
+            '</div>' +
+            (!hasSignedUid
+              ? '<div class="field"><label>Owner Gymly ID or Email *</label><input id="cb-owner-id" class="input" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="aayan@gmail.com or apex.owner" /></div>' +
+                '<div class="field"><label>Owner Password (6+ chars) *</label><input id="cb-owner-pass" class="input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(generateEasyPassword()) + '" /></div>'
+              : '') +
+            '<div class="field"><label>Gym Name (2–40 chars) *</label><input id="cb-name" class="input" maxlength="40" placeholder="Apex Fitness Studio" /></div>' +
+            '<div class="field"><label>Gym UPI ID (name@handle) *</label><input id="cb-upi" class="input" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
+            '<div class="field"><label>Owner 4-Digit Security PIN *</label><input id="cb-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="1234" /></div>' +
+            '<div id="cb-err" class="field-err" style="display:none;margin-bottom:10px;"></div>' +
+            '<button id="cb-submit-btn" class="auth-cta" style="margin-bottom:10px;" data-action="cb-create-gym">Create Gym Workspace</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="founder-back-menu">← Back</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // Default: Minimalist Liquid Glass Sign-In Gate (zero visible Founder buttons)
+    var isResolvingNow = cloud.status === 'resolving';
+    return renderAuthBackdrop(false) +
+      '<div class="auth-stage">' +
+        '<div class="auth-card">' +
+          '<div class="auth-meta-bar">' +
+            '<span class="auth-brand-mark" data-action="tap-gate-badge">GYMLY</span>' +
+            '<span class="auth-shift-txt"><span class="pulse-dot ' + (shift.off ? 'off' : '') + '"></span><span>' + esc(shift.text) + '</span></span>' +
+          '</div>' +
+          '<div class="auth-head">' +
+            '<h1 class="auth-title">Sign in</h1>' +
+            '<p class="auth-tagline">Spotters for your weights. <span>GYMLY for your cashflow.</span></p>' +
+          '</div>' +
+          (!cloud.online ? '<div class="banner warn">Offline — connect to Wi-Fi or mobile data to sign in.</div>' : '') +
+          '<div class="field">' +
+            '<div class="auth-input-wrap">' +
+              '<input id="ca-email" class="input" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Gymly ID or email" />' +
+              '<span class="auth-input-ico static">' + ico('user', 16) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field" style="margin-bottom:10px;">' +
+            '<div class="auth-input-wrap">' +
+              '<input id="ca-pass" class="input" type="' + (ui.signInPassShown ? 'text' : 'password') + '" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password" placeholder="Password" />' +
+              '<button type="button" class="auth-input-ico" data-action="toggle-signin-pass" aria-label="Show or hide password">' + ico(ui.signInPassShown ? 'eyeOff' : 'eye', 16) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="auth-row-util">' +
+            '<button type="button" class="auth-link muted" style="padding:2px 2px;" data-action="open-forgot-pass">Forgot password?</button>' +
+          '</div>' +
+          '<div id="ca-err" class="field-err" style="display:none;margin:0 0 12px;"></div>' +
+          '<button id="ca-submit-btn" class="auth-cta"' + (isResolvingNow ? ' disabled' : '') + ' data-action="cloud-sign-in">' + (isResolvingNow ? 'Loading workspace...' : 'Sign in') + '</button>' +
+        '</div>' +
+        '<div class="auth-below" data-action="tap-gate-badge">GYMLY · GYM OS</div>' +
+      '</div>';
+  }
+
   function updateBottomDock(unsent) {
     var bnav = document.getElementById('bnav');
     if (!bnav) return;
+    var mode = isCloudStaff() ? 'staff' : 'owner';
     var navItems = [
       ['desk', 'desk', 'Desk'],
       ['members', 'members', 'Members'],
       ['engage', 'engage', 'Engage'],
-      ['owner', 'owner', 'Owner']
+      mode === 'staff' ? ['owner', 'today', 'Today'] : ['owner', 'owner', 'Owner']
     ];
-    if (!ui.dockBuilt) {
+    if (!ui.dockBuilt || ui.dockMode !== mode) {
       bnav.innerHTML = '<span class="dock-ind" aria-hidden="true"></span>' + navItems.map(function(it) {
         return '<button data-action="nav" data-tab="' + it[0] + '">' +
           '<span class="bnav-ico">' + ico(it[1], 20) + '</span><span>' + it[2] + '</span>' +
@@ -3042,6 +3754,7 @@
         '</button>';
       }).join('');
       ui.dockBuilt = true;
+      ui.dockMode = mode;
     }
     var badge = document.getElementById('engage-nav-badge');
     if (badge) {
@@ -3071,17 +3784,33 @@
       var mtc = document.getElementById('meta-theme-color');
       if (mtc) mtc.setAttribute('content', th === 'light' ? '#EEF0E9' : '#0A0A0A');
 
-      document.getElementById('demo-bar-host').innerHTML = (state.meta.isDemo && !cloud.connected) ? (
-        '<div class="demo-bar"><span>Demo Mode · Sample Gym</span><button data-action="reset-demo">Reset Demo</button></div>'
+      var gateEl = document.getElementById('auth-gate');
+      var shellEl = document.getElementById('app-shell');
+      var isAllowedIn = cloud.connected || ui.demoMode;
+      if (!isAllowedIn) {
+        if (shellEl) shellEl.style.display = 'none';
+        if (gateEl) {
+          gateEl.style.display = 'flex';
+          gateEl.innerHTML = renderAuthGate();
+        }
+        return;
+      }
+      if (gateEl) { gateEl.style.display = 'none'; gateEl.innerHTML = ''; }
+      if (shellEl) shellEl.style.display = 'flex';
+
+      document.getElementById('demo-bar-host').innerHTML = (ui.demoMode && !cloud.connected) ? (
+        '<div class="demo-bar"><span>Demo Mode · Resets on Refresh</span><div class="row" style="gap:6px;"><button data-action="reset-demo">Reset</button><button data-action="exit-demo">Exit</button></div></div>'
       ) : (cloud.connected && !cloud.online) ? (
         '<div class="demo-bar"><span>Offline · Saved locally, will sync automatically</span><button data-action="open-cloud-auth">Status</button></div>'
       ) : '';
 
       var activeCnt = getActiveMemberCount();
-      var topbarKey = state.settings.gymName + '|' + activeCnt + '|' + (ui.role || 'locked');
+      var topbarKey = state.settings.gymName + '|' + activeCnt + '|' + (ui.role || 'locked') + '|' + (isCloudStaff() ? 'cs' : (isCloudOwner() ? 'co' : 'dm'));
       if (ui.lastTopbarKey !== topbarKey) {
         ui.lastTopbarKey = topbarKey;
-        var roleBtn = ui.role === 'owner'
+        var roleBtn = isCloudStaff()
+          ? '<button class="role-pill staff" data-action="open-cloud-auth">' + ico('cloud', 13) + '<span>Reception</span></button>'
+          : ui.role === 'owner'
           ? '<button class="role-pill owner" data-action="lock-session">' + ico('owner', 14) + '<span>Owner · Lock</span></button>'
           : ui.role === 'staff'
           ? '<button class="role-pill staff" data-action="lock-session">' + ico('lock', 13) + '<span>Staff · Lock</span></button>'
@@ -3358,17 +4087,15 @@
     var keys = ['1','2','3','4','5','6','7','8','9','C','0','\u232B'];
     return '<div class="card" style="text-align:center;padding:24px 16px;">' +
       '<div class="pin-lock-ico">' + ico('lock', 24) + '</div>' +
-      '<h2 style="margin:0;font-size:18px;font-weight:900;">Gymly Security PIN</h2>' +
-      '<div class="sub-txt" style="margin-top:4px;">' + (state.meta.isDemo ? 'Demo PINs: Owner <b>1234</b> · Staff <b>0000</b>' : 'Enter Owner or Staff 4-digit PIN') + '</div>' +
+      '<h2 style="margin:0;font-size:18px;font-weight:900;">' + (isCloudOwner() ? 'Owner Security PIN' : 'Gymly Security PIN') + '</h2>' +
+      '<div class="sub-txt" style="margin-top:4px;">' + (ui.demoMode ? 'Demo PINs: Owner <b>1234</b> · Staff <b>0000</b>' : 'Enter your 4-digit Owner PIN') + '</div>' +
       '<div class="pin-dots">' + dots + '</div>' +
       '<div class="pin-grid">' +
         keys.map(function(k) { return '<button class="pin-key" data-action="pin-key" data-val="' + k + '">' + k + '</button>'; }).join('') +
       '</div>' +
       '<div class="row" style="margin-top:18px;justify-content:center;flex-wrap:wrap;">' +
         '<button class="btn btn-secondary btn-sm" data-action="open-pin-recovery">Forgot Owner PIN?</button>' +
-        '<button class="btn btn-secondary btn-sm" data-action="open-cloud-auth">' + ico('cloud', 14) + '<span>' + (cloud.connected ? 'Cloud Connected' : (cloud.status === 'needs_setup' ? 'Finish Cloud Setup' : 'Cloud Sign In')) + '</span></button>' +
       '</div>' +
-      (cloud.connected ? '<div class="sub-txt" style="margin-top:8px;">Signed in: ' + esc(cloud.email || '') + ' (' + esc(cloud.role || '') + ')</div>' : '') +
     '</div>';
   }
 
@@ -3380,7 +4107,7 @@
     });
     var tCash = tTotals.cash, tUpi = tTotals.upi, tCard = tTotals.card;
     return '<div class="card">' +
-      '<div class="row-between" style="margin-bottom:12px;"><div><h2 style="margin:0;font-size:17px;font-weight:900;">Staff Desk Summary</h2><div class="sub-txt">Today (' + fmtDate(today) + ') · Owner reports hidden</div></div><span class="pill pill-cyan">Staff Mode</span></div>' +
+      '<div class="row-between" style="margin-bottom:12px;"><div><h2 style="margin:0;font-size:17px;font-weight:900;">Today\'s Desk Summary</h2><div class="sub-txt">' + fmtDate(today) + ' · Front-desk shift totals</div></div><span class="pill pill-cyan">Reception</span></div>' +
       '<div class="grid-2">' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Check-Ins</div><div class="stat-val">' + cis.length + '</div></div>' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Cash</div><div class="stat-val">' + fmtINR(tCash) + '</div></div>' +
@@ -3389,7 +4116,7 @@
       '</div>' +
       (cloud.connected
         ? '<div class="row-between" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--e1);border:var(--rim);">' +
-            '<div style="min-width:0;"><div style="font-size:12px;font-weight:800;">' + (cloud.online ? 'Cloud Sync Live' : 'Offline — Queued') + '</div><div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(cloud.email || '') + '</div></div>' +
+            '<div style="min-width:0;"><div style="font-size:12px;font-weight:800;">' + (cloud.online ? 'Cloud Sync Live' : 'Offline — Queued') + '</div><div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(displayLoginId(cloud.email || '')) + '</div></div>' +
             '<button class="btn btn-secondary btn-xs" data-action="cloud-sign-out">Sign Out</button>' +
           '</div>'
         : '<button class="btn btn-secondary btn-full" style="margin-top:12px;" data-action="lock-session">' + ico('lock', 15) + '<span>Lock Desk</span></button>') +
@@ -3499,26 +4226,24 @@
       '</div>' +
       '<div class="field"><label>Saved WA Group Name</label><input id="set-gname" class="input" value="' + esc(state.settings.waGroupName || '') + '" /></div>' +
       '<div class="field"><label>WA Group Invite Link</label><input id="set-glink" class="input" type="url" autocapitalize="off" value="' + esc(state.settings.waGroupLink || '') + '" /></div>' +
-      '<div class="grid-2">' +
-        '<div class="field"><label>New Owner PIN (4 digits)</label><input id="set-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Leave blank" /></div>' +
-        '<div class="field"><label>New Staff PIN (4 digits)</label><input id="set-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Leave blank" /></div>' +
-      '</div>' +
+      (cloud.connected
+        ? '<div class="field"><label>New Owner PIN (4 digits)</label><input id="set-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Leave blank to keep current" /></div>'
+        : '<div class="grid-2">' +
+            '<div class="field"><label>New Owner PIN (4 digits)</label><input id="set-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Leave blank" /></div>' +
+            '<div class="field"><label>New Staff PIN (4 digits)</label><input id="set-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Leave blank" /></div>' +
+          '</div>') +
       '<div id="set-err" class="field-err" style="margin-bottom:8px;"></div>' +
       '<button class="btn btn-primary btn-full" data-action="save-settings">Save Settings</button>' +
     '</div>' +
-    '<div class="card">' +
-      '<div class="row-between" style="margin-bottom:10px;">' +
-        '<div><b>Cloud Sync</b><div class="sub-txt">' +
-          (cloud.connected
-            ? (esc(cloud.email || '') + ' · ' + (cloud.online ? (cloud.hasPendingWrites ? 'Syncing...' : 'Synced') : 'Offline (Queued)'))
-            : 'Real-time sync across Owner &amp; Reception phones') +
-        '</div></div>' +
-        '<span class="pill ' + (cloud.connected ? (cloud.online ? 'pill-green' : 'pill-warn') : 'pill-muted') + '">' +
-          (cloud.connected ? (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') : 'LOCAL') +
-        '</span>' +
-      '</div>' +
-      (cloud.connected
-        ? '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:10px;font-size:12px;">' +
+    (cloud.connected
+      ? '<div class="card">' +
+          '<div class="row-between" style="margin-bottom:10px;">' +
+            '<div><b>Cloud Sync</b><div class="sub-txt">' +
+              esc(displayLoginId(cloud.email || '')) + ' · ' + (cloud.online ? (cloud.hasPendingWrites ? 'Syncing...' : 'Synced') : 'Offline (Queued)') +
+            '</div></div>' +
+            '<span class="pill ' + (cloud.online ? 'pill-green' : 'pill-warn') + '">' + (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') + '</span>' +
+          '</div>' +
+          '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:10px;font-size:12px;">' +
             '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
             '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Active') + '</span>' +
           '</div>' +
@@ -3530,33 +4255,33 @@
             ? '<div class="section-head" style="margin:6px 0 6px;"><span>Reception Staff Devices</span><span>' + cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length + '</span></div>' +
               cloud.staffList.filter(function(s) { return s.role === 'staff'; }).map(function(s) {
                 return '<div class="row-between" style="padding:7px 0;border-top:1px solid var(--border);font-size:12px;">' +
-                  '<div style="min-width:0;"><b>' + esc(s.label || 'Reception') + '</b>' + (!s.active ? ' <span class="pill pill-muted" style="font-size:10px;padding:1px 6px;">Disabled</span>' : '') + '<div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(s.email || 'Reception account') + '</div></div>' +
+                  '<div style="min-width:0;"><b>' + esc(s.label || 'Reception') + '</b>' + (!s.active ? ' <span class="pill pill-muted" style="font-size:10px;padding:1px 6px;">Disabled</span>' : '') + '<div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(displayLoginId(s.email || 'Reception account')) + '</div></div>' +
                   '<button class="btn ' + (s.active ? 'btn-danger' : 'btn-primary') + ' btn-xs" data-action="toggle-staff-active" data-id="' + esc(s.uid) + '" data-val="' + (s.active ? '0' : '1') + '">' + (s.active ? 'Revoke' : 'Enable') + '</button>' +
                 '</div>';
-              }).join('')
-            : '<div class="sub-txt">No reception staff added yet. Tap + Add Staff Device to create a login.</div>')
-        : '<button class="btn btn-primary btn-sm btn-full" data-action="open-cloud-auth">' + ico('cloud', 15) + '<span>Sign In / Enable Cloud Sync</span></button>') +
-    '</div>' +
+              }).join('') +
+              '<div class="sub-txt" style="margin-top:8px;font-size:11.5px;">Forgot a staff password? Revoke old login &amp; add a fresh one.</div>'
+            : '<div class="sub-txt">No reception staff added yet. Tap + Add Staff Device to create a login.</div>') +
+        '</div>'
+      : '') +
     '<div class="card">' +
       '<div class="section-head" style="margin:0 0 10px;"><span>Theme &amp; Backups</span><span>' + ico('settings', 13) + '</span></div>' +
       '<div class="seg" data-seg-key="theme" style="margin-bottom:12px;"><span class="seg-ind"></span>' +
         '<button class="' + (state.meta.theme !== 'light' ? 'active' : '') + '" data-action="set-theme" data-val="dark">' + ico('moon', 14) + '<span>Dark Obsidian</span></button>' +
         '<button class="' + (state.meta.theme === 'light' ? 'active' : '') + '" data-action="set-theme" data-val="light">' + ico('sun', 14) + '<span>Light Contrast</span></button>' +
       '</div>' +
-      '<div class="grid-2" style="margin-bottom:10px;">' +
+      '<div class="grid-2">' +
         '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export Backup File</button>' +
         '<button class="btn btn-secondary btn-sm" data-action="export-csv">Export Members CSV</button>' +
       '</div>' +
-      (state.meta.isDemo
-        ? '<div class="grid-2">' +
+      (ui.demoMode
+        ? '<div class="grid-2" style="margin-top:10px;">' +
             '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
-            '<button class="btn btn-secondary btn-sm" data-action="open-setup-wizard">Launch Setup Wizard</button>' +
-          '</div>' +
-          '<button class="btn btn-danger btn-sm btn-full" style="margin-top:10px;" data-action="reset-demo">Reset Demo Data</button>'
-        : '<button class="btn btn-secondary btn-sm btn-full" data-action="open-import-backup">Import Backup</button>') +
+            '<button class="btn btn-danger btn-sm" data-action="reset-demo">Reset Demo</button>' +
+          '</div>'
+        : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">Gymly v1.0 · Local Gym OS</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.0 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -3612,8 +4337,10 @@
               '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>QR Pass</span></button>' +
               '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">' + ico('whatsapp', 15) + '<span>WA Reminder</span></button>' +
               '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="open-freeze-confirm" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</span></button>' +
-              '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? ico('edit', 14) + '<span>Edit Member</span>' : ico('lock', 13) + '<span>Edit</span>') + '</button>' +
-              '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>' +
+              (!isCloudStaff()
+                ? '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? ico('edit', 14) + '<span>Edit Member</span>' : ico('lock', 13) + '<span>Edit</span>') + '</button>' +
+                  '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>'
+                : '') +
             '</div>'
         ) +
         buildMemberPaymentHistoryHTML(id) +
@@ -4238,8 +4965,10 @@
             '</div>' +
             '<div class="section-head"><span>Workspace Controls</span></div>' +
             '<div class="grid-2" style="margin-bottom:10px;">' +
-              '<button class="btn btn-secondary btn-sm" data-action="open-setup-wizard">Launch Setup Wizard</button>' +
-              '<button class="btn btn-danger btn-sm" data-action="dev-reset-demo">Reset to Demo</button>' +
+              '<button class="btn btn-secondary btn-sm" data-action="open-founder-gate">Founder Setup</button>' +
+              (ui.demoMode
+                ? '<button class="btn btn-danger btn-sm" data-action="dev-reset-demo">Reset Demo</button>'
+                : '<button class="btn btn-danger btn-sm" data-action="cloud-sign-out">Sign Out</button>') +
             '</div>' +
             '<div class="section-head"><span>Support &amp; Backups</span></div>' +
             '<div class="grid-2" style="margin-bottom:8px;">' +
@@ -4296,72 +5025,66 @@
               '</div>' +
               '<div class="card" style="padding:12px;">' +
                 '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Workspace</span><b>' + esc(state.settings.gymName || '') + '</b></div>' +
-                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Account</span><b>' + esc(cloud.email || '') + '</b></div>' +
-                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Role</span><span class="pill ' + (cloud.role === 'owner' ? 'pill-volt' : 'pill-cyan') + '">' + esc(cloud.role === 'owner' ? 'Owner' : 'Reception Staff') + '</span></div>' +
-                '<div class="row-between"><span class="sub-txt">Plan</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' +
+                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Login ID</span><b>' + esc(displayLoginId(cloud.email || '')) + '</b></div>' +
+                '<div class="row-between"' + (cloud.role === 'owner' ? ' style="margin-bottom:6px;"' : '') + '><span class="sub-txt">Role</span><span class="pill ' + (cloud.role === 'owner' ? 'pill-volt' : 'pill-cyan') + '">' + esc(cloud.role === 'owner' ? 'Owner' : 'Reception Staff') + '</span></div>' +
+                (cloud.role === 'owner' ? '<div class="row-between"><span class="sub-txt">Plan</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' : '') +
               '</div>' +
               (cloud.role === 'owner' ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-add-staff">+ Add Staff Device</button>' : '') +
-              '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out (Return to Demo Mode)</button>' +
+              '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out</button>' +
             '</div>';
         }
-        if (cloud.status === 'needs_setup' && cloud.uid) {
-          return '<div class="modal-head"><div><h3>Account Not Linked</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-            '<div class="modal-body">' +
-              '<div class="banner warn">Your account is signed in, but not linked to a gym yet.</div>' +
-              '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-cloud-bootstrap">Open Account Setup</button>' +
-              '<button class="btn btn-secondary btn-full" data-action="cloud-sign-out">Sign Out</button>' +
-            '</div>';
-        }
-        return '<div class="modal-head"><div><h3>Gymly Cloud Sign In</h3><div class="sub-txt">Sync Owner &amp; Reception devices</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        return '<div class="modal-head"><div><h3>Cloud Sync</h3><div class="sub-txt">Pitch Demo active</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
-            '<div class="banner ok">Sign in with your Gymly Owner or Reception Staff login. Demo Mode stays available offline anytime.</div>' +
-            (!cloud.online ? '<div class="banner warn">You are currently offline. Connect to Wi-Fi or mobile data for first-time sign-in.</div>' : '') +
-            '<div class="field"><label>Email *</label><input id="ca-email" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner@yourgym.com" /></div>' +
-            '<div class="field"><label>Password *</label><input id="ca-pass" class="input" type="password" enterkeyhint="go" placeholder="Password" /></div>' +
-            '<div id="ca-err" class="field-err" style="display:none;"></div>' +
-          '</div>' +
-          '<div class="modal-foot"><button id="ca-submit-btn" class="btn btn-primary btn-full" data-action="cloud-sign-in">' + ico('cloud', 16) + '<span>Sign In to Cloud</span></button></div>';
+            '<div class="banner ok">You are viewing the offline Pitch Demo. Exit Demo to sign in to a live gym account.</div>' +
+            '<button class="btn btn-primary btn-full" data-action="exit-demo">Go to Sign In</button>' +
+          '</div>';
       }
     });
   }
 
-  function openCloudBootstrapModal() {
+  function syncForgotPassCooldown() {
+    var fpBtn = document.getElementById('fp-submit-btn');
+    if (!fpBtn) {
+      if (ui.forgotTimer) { clearInterval(ui.forgotTimer); ui.forgotTimer = null; }
+      return;
+    }
+    if (fpBtn.dataset.sending === '1') return;
+    var remMs = getForgotCooldownUntil() - Date.now();
+    if (remMs > 0) {
+      var waitSec = Math.ceil(remMs / 1000);
+      fpBtn.disabled = true;
+      fpBtn.textContent = 'Wait ' + waitSec + 's...';
+    } else {
+      fpBtn.disabled = false;
+      fpBtn.textContent = 'Send Request';
+      if (ui.forgotTimer) { clearInterval(ui.forgotTimer); ui.forgotTimer = null; }
+    }
+  }
+
+  function openForgotPasswordModal() {
+    var prefill = ((document.getElementById('ca-email') || {}).value || '').trim();
     pushModal({
-      key: 'cloud-bootstrap',
+      key: 'forgot-pass',
       buildHtml: function() {
-        var isOwnerMode = cloud.bootstrapTab === 'owner';
-        if (!isOwnerMode) {
-          return '<div class="modal-head"><div><h3>Account Not Linked Yet</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-            '<div class="modal-body">' +
-              '<div class="banner warn">This login isn\'t connected to a gym yet. Ask your Gym Owner to add your login from <b>Owner → Settings → Cloud Sync</b>.</div>' +
-              '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="cb-refresh-access">Check Access Again</button>' +
-              '<button class="btn btn-secondary btn-full" style="margin-bottom:12px;" data-action="cloud-sign-out">Sign Out (Return to Demo Mode)</button>' +
-              '<details style="background:var(--e1);border:var(--rim);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
-                '<summary class="sub-txt" style="cursor:pointer;font-weight:700;">Need your Account ID for manual linking?</summary>' +
-                '<div style="font-family:monospace;font-size:12px;font-weight:800;word-break:break-all;margin:8px 0;color:var(--ink);">' + esc(cloud.uid || '') + '</div>' +
-                '<button class="btn btn-secondary btn-xs btn-full" data-action="copy-staff-uid">Copy Account ID</button>' +
-              '</details>' +
-            '</div>' +
-            '<div class="modal-foot" style="text-align:center;">' +
-              '<div class="sub-txt" style="margin-bottom:6px;">Setting up a brand-new gym as the Owner?</div>' +
-              '<button class="btn btn-secondary btn-sm btn-full" data-action="cb-set-tab" data-val="owner">Create New Gym Workspace</button>' +
-            '</div>';
-        }
-        return '<div class="modal-head"><div><h3>Create Gym Workspace</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        var remMs = getForgotCooldownUntil() - Date.now();
+        var waitSec = remMs > 0 ? Math.ceil(remMs / 1000) : 0;
+        return '<div class="modal-head"><div><h3>Password Help</h3><div class="sub-txt">Reset or recover access</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
-            '<div class="banner ok">Set up your gym workspace and 14-day free trial.</div>' +
-            '<div class="field"><label>Gym Name (2–40 chars) *</label><input id="cb-name" class="input" maxlength="40" placeholder="e.g. Apex Fitness Studio" /></div>' +
-            '<div class="field"><label>Gym UPI ID (name@handle) *</label><input id="cb-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
-            '<div class="grid-2">' +
-              '<div class="field"><label>Owner PIN (4 digits) *</label><input id="cb-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="1234" /></div>' +
-              '<div class="field"><label>Staff PIN (4 digits)</label><input id="cb-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Default 0000" /></div>' +
-            '</div>' +
-            '<div id="cb-err" class="field-err" style="display:none;"></div>' +
+            '<div class="banner ok"><b>Gym Owners (real email):</b> Enter your email below to receive a reset link.<br/><b>Reception Staff (Gymly ID):</b> Ask your Gym Owner to revoke your old desk login and add a fresh one.</div>' +
+            '<div class="field"><label>Owner Email Address</label><input id="fp-email" class="input" type="email" inputmode="email" enterkeyhint="send" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(prefill.indexOf('@') !== -1 && !isSyntheticGymlyId(prefill) ? prefill : '') + '" placeholder="owner@gmail.com" /></div>' +
+            '<div id="fp-err" class="field-err" style="display:none;margin-bottom:8px;"></div>' +
           '</div>' +
-          '<div class="modal-foot">' +
-            '<button id="cb-submit-btn" class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="cb-create-gym">Create Gym Workspace</button>' +
-            '<button class="btn btn-secondary btn-sm btn-full" data-action="cb-set-tab" data-val="unlinked">← Back</button>' +
-          '</div>';
+          '<div class="modal-foot"><button id="fp-submit-btn" class="btn btn-primary btn-full"' + (waitSec > 0 ? ' disabled' : '') + ' data-action="confirm-forgot-pass">' + (waitSec > 0 ? ('Wait ' + waitSec + 's...') : 'Send Request') + '</button></div>';
+      },
+      onMount: function() {
+        if (ui.forgotTimer) { clearInterval(ui.forgotTimer); ui.forgotTimer = null; }
+        syncForgotPassCooldown();
+        if (getForgotCooldownUntil() > Date.now()) {
+          ui.forgotTimer = setInterval(syncForgotPassCooldown, 400);
+        }
+      },
+      onClose: function() {
+        if (ui.forgotTimer) { clearInterval(ui.forgotTimer); ui.forgotTimer = null; }
       }
     });
   }
@@ -4371,27 +5094,18 @@
     pushModal({
       key: 'add-staff',
       buildHtml: function() {
+        var defId = makeStaffGymlyId('desk', state.settings.gymName);
         var defPass = generateEasyPassword();
-        return '<div class="modal-head"><div><h3>Add Reception Staff</h3><div class="sub-txt">Create a front-desk login for your receptionist</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        return '<div class="modal-head"><div><h3>Add Reception Staff</h3><div class="sub-txt">Create a front-desk login in 10 seconds</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="banner ok">Receptionists can check in members, collect fees, and send reminders. Expenses, Settings, and Reversals stay hidden.</div>' +
-            '<div class="field"><label>Staff Name / Desk Label *</label><input id="as-label" class="input" value="Reception Desk" maxlength="32" placeholder="e.g. Amit — Front Desk" /></div>' +
-            '<div class="field"><label>Staff Login Email *</label><input id="as-email" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="desk@yourgym.com" /></div>' +
+            '<div class="field"><label>Staff Name *</label><input id="as-label" class="input" maxlength="32" placeholder="e.g. Amit" /></div>' +
+            '<div class="field"><label>Gymly ID (Auto-generated, editable) *</label><input id="as-gid" class="input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(defId) + '" placeholder="e.g. amit.apex" data-custom="0" /></div>' +
             '<div class="field">' +
-              '<div class="row-between" style="margin-bottom:5px;"><label style="margin:0;">Staff Password (6+ chars) *</label><button class="btn btn-secondary btn-xs" style="min-height:26px;padding:3px 9px;" data-action="as-gen-pass">Generate</button></div>' +
-              '<input id="as-pass" class="input" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(defPass) + '" placeholder="e.g. desk4829" />' +
+              '<div class="row-between" style="margin-bottom:5px;"><label style="margin:0;">Password (6+ chars) *</label><button class="btn btn-secondary btn-xs" style="min-height:26px;padding:3px 9px;" data-action="as-gen-pass">Generate</button></div>' +
+              '<input id="as-pass" class="input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(defPass) + '" placeholder="e.g. volt4829" />' +
             '</div>' +
-            '<div id="as-err" class="field-err" style="display:none;margin-bottom:10px;"></div>' +
-            '<details style="background:var(--e1);border:var(--rim);border-radius:12px;padding:10px 12px;margin-top:8px;">' +
-              '<summary class="sub-txt" style="cursor:pointer;font-weight:700;">Already have an existing staff Account ID? Link manually</summary>' +
-              '<div style="margin-top:10px;">' +
-                '<div class="field"><label>Account ID *</label><input id="ls-uid" class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste Account ID" /></div>' +
-                '<div class="field"><label>Staff Email (Optional)</label><input id="ls-email" class="input" type="email" autocapitalize="off" placeholder="desk@yourgym.com" /></div>' +
-                '<div class="field"><label>Device Label</label><input id="ls-label" class="input" value="Reception Desk" maxlength="32" /></div>' +
-                '<div id="ls-err" class="field-err" style="display:none;margin-bottom:8px;"></div>' +
-                '<button id="ls-submit-btn" class="btn btn-secondary btn-sm btn-full" data-action="confirm-link-staff">Link Existing Account</button>' +
-              '</div>' +
-            '</details>' +
+            '<div id="as-err" class="field-err" style="display:none;margin-bottom:8px;"></div>' +
           '</div>' +
           '<div class="modal-foot"><button id="as-submit-btn" class="btn btn-primary btn-full" data-action="confirm-create-staff">Create Staff Login</button></div>';
       }
@@ -4509,19 +5223,149 @@
       ui.role = null; ui.pinBuf = ''; render(); showToast('Session locked'); return;
     }
     if (act === 'reset-demo') {
-      clearCloudSession();
-      if (cloud.connected && fb.auth && fb.authMod) {
-        fb.authMod.signOut(fb.auth).catch(function() {});
-        detachCloudListeners();
-        cloud.connected = false; cloud.bootedFromCache = false; cloud.status = 'local'; cloud.gymId = null; cloud.role = null;
+      state = createSeedState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo reset'); return;
+    }
+    if (act === 'exit-demo') {
+      ui.demoMode = false;
+      ui.role = null; ui.pinBuf = ''; ui.tab = 'desk'; ui.authView = 'signin';
+      try {
+        if (window.history && window.history.replaceState && /[?&]demo=1/.test(window.location.search)) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+      } catch (e) {}
+      closeAllModals();
+      if (fb.auth && fb.auth.currentUser) {
+        resolveCloudTenant(fb.auth.currentUser);
+      } else {
+        render();
       }
-      state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo data reset'); return;
+      return;
     }
 
-    // Cloud Sync & Error Log Actions
+    // Auth Gate, 6-Tap Hidden Founder Gate, Cloud Sync & Error Log Actions
+    if (act === 'tap-gate-badge') {
+      ui.gateLogoTaps++;
+      clearTimeout(ui.gateLogoTimer);
+      ui.gateLogoTimer = setTimeout(function() { ui.gateLogoTaps = 0; }, 2500);
+      if (ui.gateLogoTaps >= 6) {
+        ui.gateLogoTaps = 0;
+        ui.authView = 'founder_code';
+        render();
+      }
+      return;
+    }
+    if (act === 'toggle-signin-pass') {
+      ui.signInPassShown = !ui.signInPassShown;
+      var pEl = document.getElementById('ca-pass');
+      if (pEl) {
+        pEl.type = ui.signInPassShown ? 'text' : 'password';
+        btn.innerHTML = ico(ui.signInPassShown ? 'eyeOff' : 'eye', 16);
+      }
+      return;
+    }
+    if (act === 'gate-to-signin') {
+      ui.authView = 'signin';
+      ui.founderUnlocked = false;
+      render();
+      return;
+    }
+    if (act === 'open-founder-gate') {
+      closeAllModals();
+      if (cloud.connected && fb.auth && fb.authMod) {
+        detachCloudListeners();
+        wipeAllCloudMirrors(cloud.gymId);
+        fb.authMod.signOut(fb.auth).catch(function() {});
+        cloud.connected = false; cloud.bootedFromCache = false; cloud.uid = null; cloud.gymId = null; cloud.role = null;
+      }
+      ui.demoMode = false;
+      ui.authView = 'founder_code';
+      render();
+      return;
+    }
+    if (act === 'gate-back-from-founder') {
+      ui.founderUnlocked = false;
+      ui.authView = (cloud.uid && cloud.status === 'needs_setup') ? 'unlinked' : 'signin';
+      render();
+      return;
+    }
+    if (act === 'founder-back-menu') {
+      ui.authView = 'founder_menu';
+      render();
+      return;
+    }
+    if (act === 'founder-open-create') {
+      if (!ui.founderUnlocked) { ui.authView = 'founder_code'; render(); return; }
+      ui.authView = 'founder_create';
+      render();
+      return;
+    }
+    if (act === 'founder-launch-demo') {
+      if (!ui.founderUnlocked) { ui.authView = 'founder_code'; render(); return; }
+      ui.founderUnlocked = false;
+      ui.demoMode = true;
+      state = createSeedState();
+      ui.role = null; ui.pinBuf = ''; ui.tab = 'desk';
+      render();
+      showToast('Pitch Demo active (resets on refresh)');
+      return;
+    }
+    if (act === 'verify-founder-code') {
+      var fcEl = document.getElementById('fc-pass');
+      var fcErr = document.getElementById('fc-err');
+      var fcVal = fcEl ? fcEl.value.trim() : '';
+      if (!fcVal || hashPin(fcVal, DEV_AUTH_SALT) !== DEV_AUTH_HASH) {
+        if (fcEl) { fcEl.value = ''; fcEl.classList.add('is-invalid'); }
+        if (fcErr) { fcErr.textContent = 'Incorrect founder passcode.'; fcErr.style.display = 'block'; }
+        showToast('Invalid founder passcode', 'danger');
+        return;
+      }
+      ui.founderUnlocked = true;
+      ui.authView = 'founder_menu';
+      render();
+      return;
+    }
+    if (act === 'open-forgot-pass') { openForgotPasswordModal(); return; }
+    if (act === 'confirm-forgot-pass') {
+      var fpEmail = ((document.getElementById('fp-email') || {}).value || '').trim().toLowerCase();
+      var fpErr = document.getElementById('fp-err');
+      var fpBtn = document.getElementById('fp-submit-btn');
+      function setFpErr(msg) { if (fpErr) { fpErr.textContent = msg; fpErr.style.display = msg ? 'block' : 'none'; } }
+      if (getForgotCooldownUntil() > Date.now()) {
+        syncForgotPassCooldown();
+        if (!ui.forgotTimer) ui.forgotTimer = setInterval(syncForgotPassCooldown, 400);
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fpEmail) || isSyntheticGymlyId(fpEmail)) {
+        setFpErr('Enter a real owner email address (e.g. aayan@gmail.com). Reception staff should ask their Gym Owner.');
+        return;
+      }
+      if (!cloud.online) { setFpErr('Connect to internet to send a reset request.'); return; }
+      setFpErr('');
+      if (fpBtn) { fpBtn.dataset.sending = '1'; fpBtn.disabled = true; fpBtn.textContent = 'Sending...'; }
+      loadFirebaseSDK().then(function() {
+        return fb.authMod.sendPasswordResetEmail(fb.auth, fpEmail);
+      }).then(function() {
+        if (fpBtn) fpBtn.dataset.sending = '0';
+        setForgotCooldownUntil(Date.now() + 30000);
+        popModal(true);
+        showToast('If an owner account exists for that email, a reset link has been sent.');
+      }).catch(function(err) {
+        if (fpBtn) fpBtn.dataset.sending = '0';
+        logAppError('auth.resetPass', err, fpEmail);
+        var code = err && err.code ? err.code : '';
+        if (code === 'auth/user-not-found') {
+          setForgotCooldownUntil(Date.now() + 30000);
+          popModal(true);
+          showToast('If an owner account exists for that email, a reset link has been sent.');
+          return;
+        }
+        setFpErr('Could not process request right now — check connection and retry.');
+        syncForgotPassCooldown();
+      });
+      return;
+    }
     if (act === 'open-cloud-auth') { openCloudAuthModal(); return; }
-    if (act === 'open-cloud-bootstrap') { openCloudBootstrapModal(); return; }
-    if (act === 'open-add-staff' || act === 'open-link-staff') { openLinkStaffModal(); return; }
+    if (act === 'open-add-staff') { openLinkStaffModal(); return; }
     if (act === 'open-error-log') { openErrorLogModal(); return; }
     if (act === 'copy-error-log') {
       copyText(JSON.stringify(appErrors, null, 2), 'Error log copied (' + appErrors.length + ')');
@@ -4531,15 +5375,6 @@
       clearErrorLog();
       var topE = getTopModal(); if (topE) refreshModalItem(topE);
       showToast('Local error log cleared');
-      return;
-    }
-    if (act === 'cb-set-tab') {
-      cloud.bootstrapTab = val === 'owner' ? 'owner' : 'unlinked';
-      var topB = getTopModal(); if (topB) refreshModalItem(topB);
-      return;
-    }
-    if (act === 'copy-staff-uid') {
-      copyText(cloud.uid || '', 'Account ID copied');
       return;
     }
     if (act === 'cb-refresh-access') {
@@ -4556,122 +5391,152 @@
       return;
     }
     if (act === 'copy-staff-creds') {
-      copyText(btn.dataset.msg || '', 'Login details copied');
+      copyText(btn.dataset.msg || '', 'Login pass copied');
       return;
     }
     if (act === 'cloud-sign-in') {
-      var caEmail = (document.getElementById('ca-email') || {}).value || '';
+      var rawId = ((document.getElementById('ca-email') || {}).value || '').trim();
       var caPass = (document.getElementById('ca-pass') || {}).value || '';
       var caErr = document.getElementById('ca-err');
       var caBtn = document.getElementById('ca-submit-btn');
-      caEmail = caEmail.trim();
+      var resolvedEmail = resolveLoginIdentifier(rawId);
       function setCaErr(msg) { if (caErr) { caErr.textContent = msg; caErr.style.display = msg ? 'block' : 'none'; } }
-      if (!caEmail || caEmail.indexOf('@') === -1) { setCaErr('Enter a valid email address.'); return; }
+      if (!resolvedEmail || resolvedEmail.indexOf('@') < 2) { setCaErr('Enter your Gymly ID or email address.'); return; }
       if (caPass.length < 6) { setCaErr('Enter your password (6+ characters).'); return; }
-      if (!cloud.online) { setCaErr('Connect to internet for first-time sign-in.'); return; }
+      if (!cloud.online) { setCaErr('Connect to internet to sign in.'); return; }
       setCaErr('');
       if (caBtn) { caBtn.disabled = true; caBtn.textContent = 'Signing in...'; }
       cloud.explicitSignIn = true;
       loadFirebaseSDK().then(function() {
-        return fb.authMod.signInWithEmailAndPassword(fb.auth, caEmail, caPass);
+        return fb.authMod.signInWithEmailAndPassword(fb.auth, resolvedEmail, caPass);
       }).then(function() {
         closeAllModals();
-        showToast('Signed in — loading gym...');
       }).catch(function(err) {
         cloud.explicitSignIn = false;
-        logAppError('auth.signIn', err, caEmail);
+        logAppError('auth.signIn', err, resolvedEmail);
         var code = err && err.code ? err.code : '';
         var friendly = (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found')
-          ? 'Invalid email or password.'
+          ? 'Wrong Gymly ID or password — check auto-caps.'
           : (code === 'auth/too-many-requests' ? 'Too many attempts. Wait a minute and retry.' : 'Could not sign in — check your internet connection.');
         setCaErr(friendly);
-        if (caBtn) { caBtn.disabled = false; caBtn.innerHTML = ico('cloud', 16) + '<span>Sign In to Cloud</span>'; }
+        if (caBtn) { caBtn.disabled = false; caBtn.textContent = 'Sign in'; }
       });
       return;
     }
     if (act === 'cloud-sign-out') {
-      clearCloudSession();
+      var prevGymId = cloud.gymId;
       detachCloudListeners();
       var pOut = (fb.auth && fb.authMod) ? fb.authMod.signOut(fb.auth) : Promise.resolve();
       pOut.catch(function(err) { logAppError('auth.signOut', err); }).finally(function() {
-        cloud.uid = null; cloud.email = null; cloud.gymId = null; cloud.role = null;
-        cloud.active = false; cloud.connected = false; cloud.bootedFromCache = false; cloud.explicitSignIn = false; cloud.status = 'local';
-        cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
-        state = loadLocalStorageState();
-        ui.role = null; ui.pinBuf = ''; ui.chartSel = null;
-        closeAllModals();
-        render();
-        showToast('Signed out — Demo Mode restored');
+        ui.demoMode = false;
+        wipeCloudStateToGate('signin', prevGymId);
+        showToast('Signed out');
       });
       return;
     }
     if (act === 'cb-create-gym') {
+      if (!ui.founderUnlocked) { showToast('Founder passcode required', 'danger'); return; }
       var wn = ((document.getElementById('cb-name') || {}).value || '').trim();
       var wu = ((document.getElementById('cb-upi') || {}).value || '').trim();
       var wp = ((document.getElementById('cb-opin') || {}).value || '').trim();
-      var wsp = ((document.getElementById('cb-spin') || {}).value || '').trim() || '0000';
+      var ownerIdEl = document.getElementById('cb-owner-id');
+      var ownerPassEl = document.getElementById('cb-owner-pass');
       var cbErr = document.getElementById('cb-err');
       var cbBtn = document.getElementById('cb-submit-btn');
       function setCbErr(msg) { if (cbErr) { cbErr.textContent = msg; cbErr.style.display = msg ? 'block' : 'none'; } }
       if (wn.length < 2 || wn.length > 40) { setCbErr('Enter a gym name (2–40 characters).'); return; }
       if (!isValidUPI(wu)) { setCbErr('Enter a valid UPI ID like apexfitness@okicici.'); return; }
       if (!/^\d{4}$/.test(wp)) { setCbErr('Owner PIN must be exactly 4 digits.'); return; }
-      if (!/^\d{4}$/.test(wsp)) { setCbErr('Staff PIN must be exactly 4 digits.'); return; }
-      if (wp === wsp) { setCbErr('Owner PIN and Staff PIN must be different.'); return; }
-      if (!fb.db || !fb.fsMod || !cloud.uid) { setCbErr('Session not ready. Please retry sign-in.'); return; }
+      var needAuthCreate = !!(ownerIdEl && ownerPassEl);
+      var newOwnerEmail = needAuthCreate ? resolveLoginIdentifier(ownerIdEl.value) : (cloud.email || '');
+      var newOwnerPass = needAuthCreate ? ownerPassEl.value.trim() : '';
+      if (needAuthCreate && (!newOwnerEmail || newOwnerEmail.indexOf('@') < 2)) { setCbErr('Enter a valid Owner Gymly ID or email.'); return; }
+      if (needAuthCreate && newOwnerPass.length < 6) { setCbErr('Owner password must be at least 6 characters.'); return; }
+      if (!cloud.online) { setCbErr('Connect to internet to create a gym workspace.'); return; }
       setCbErr('');
       if (cbBtn) { cbBtn.disabled = true; cbBtn.textContent = 'Creating Gym Workspace...'; }
-      var fs = fb.fsMod;
       var newGymId = makeGymId(wn);
       var newSalt = 'GYMLY_' + Math.random().toString(36).slice(2, 10).toUpperCase();
       var newRec = generateRecoveryCode();
+      var internalStaffPin = String(Math.floor(1000 + Math.random() * 9000));
+      if (internalStaffPin === wp) internalStaffPin = wp === '9999' ? '1111' : '9999';
       var today = getISTDate();
       var trialEnd = addDaysIST(today, 14);
-      var batch = fs.writeBatch(fb.db);
-      // Atomic 3-doc Owner bootstrap: gyms/{gymId} + gyms/{gymId}/staff/{uid} + userDirectory/{uid}
-      batch.set(fs.doc(fb.db, 'gyms', newGymId), {
-        ownerUid: cloud.uid,
-        gymName: wn,
-        gymPhone: '',
-        upiId: wu,
-        waGroupName: wn + ' Members',
-        waGroupLink: '',
-        prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 },
-        salt: newSalt,
-        ownerPinHash: hashPin(wp, newSalt),
-        staffPinHash: hashPin(wsp, newSalt),
-        recoveryCode: newRec,
-        nextMemberNum: 101,
-        nextReceiptSeq: 1,
-        planStatus: 'trial',
-        planTier: 'founding_599',
-        paidUntil: trialEnd,
-        createdAt: fs.serverTimestamp(),
-        updatedAt: fs.serverTimestamp()
-      });
-      batch.set(fs.doc(fb.db, 'gyms', newGymId, 'staff', cloud.uid), {
-        role: 'owner',
-        active: true,
-        email: cloud.email || '',
-        label: 'Owner Phone',
-        createdAt: fs.serverTimestamp()
-      });
-      batch.set(fs.doc(fb.db, 'userDirectory', cloud.uid), {
-        gymId: newGymId,
-        role: 'owner',
-        active: true,
-        email: cloud.email || '',
-        createdAt: fs.serverTimestamp()
-      });
       cloud.explicitSignIn = true;
-      batch.commit().then(function() {
-        closeAllModals();
-        showToast(wn + ' workspace is live!');
-        if (fb.auth && fb.auth.currentUser) resolveCloudTenant(fb.auth.currentUser);
+
+      loadFirebaseSDK().then(function() {
+        if (!needAuthCreate && fb.auth.currentUser) return fb.auth.currentUser;
+        return fb.authMod.createUserWithEmailAndPassword(fb.auth, newOwnerEmail, newOwnerPass)
+          .then(function(cred) { return cred.user; })
+          .catch(function(err) {
+            if (err && err.code === 'auth/email-already-in-use') {
+              return fb.authMod.signInWithEmailAndPassword(fb.auth, newOwnerEmail, newOwnerPass).then(function(c2) { return c2.user; });
+            }
+            throw err;
+          });
+      }).then(function(ownerUser) {
+        var fs = fb.fsMod;
+        var batch = fs.writeBatch(fb.db);
+        // Atomic 3-doc Owner bootstrap: gyms/{gymId} + gyms/{gymId}/staff/{uid} + userDirectory/{uid}
+        batch.set(fs.doc(fb.db, 'gyms', newGymId), {
+          ownerUid: ownerUser.uid,
+          gymName: wn,
+          gymPhone: '',
+          upiId: wu,
+          waGroupName: wn + ' Members',
+          waGroupLink: '',
+          prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 },
+          salt: newSalt,
+          ownerPinHash: hashPin(wp, newSalt),
+          staffPinHash: hashPin(internalStaffPin, newSalt),
+          recoveryCode: newRec,
+          nextMemberNum: 101,
+          nextReceiptSeq: 1,
+          planStatus: 'trial',
+          planTier: 'founding_599',
+          paidUntil: trialEnd,
+          createdAt: fs.serverTimestamp(),
+          updatedAt: fs.serverTimestamp()
+        });
+        batch.set(fs.doc(fb.db, 'gyms', newGymId, 'staff', ownerUser.uid), {
+          role: 'owner',
+          active: true,
+          email: ownerUser.email || newOwnerEmail,
+          label: 'Owner Phone',
+          createdAt: fs.serverTimestamp()
+        });
+        batch.set(fs.doc(fb.db, 'userDirectory', ownerUser.uid), {
+          gymId: newGymId,
+          role: 'owner',
+          active: true,
+          email: ownerUser.email || newOwnerEmail,
+          createdAt: fs.serverTimestamp()
+        });
+        return batch.commit().then(function() { return ownerUser; });
+      }).then(function(ownerUser) {
+        ui.founderUnlocked = false;
+        return resolveCloudTenant(ownerUser).then(function() {
+          pushModal({
+            key: 'workspace-live',
+            buildHtml: function() {
+              return '<div class="modal-head"><h3>Workspace Live</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+                '<div class="modal-body">' +
+                  buildDoneHero(wn, '14-Day Trial Active · ' + wu) +
+                  '<div class="banner warn">Owner PIN Recovery Code (save securely): <b>' + esc(newRec) + '</b></div>' +
+                  '<button class="btn btn-secondary btn-full" data-action="copy-recovery-code" data-val="' + esc(newRec) + '">Copy Recovery Code</button>' +
+                '</div>' +
+                '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="close-modal">Start Adding Members</button></div>';
+            }
+          });
+        });
       }).catch(function(err) {
         cloud.explicitSignIn = false;
         logAppError('cloud.bootstrap', err, newGymId);
-        setCbErr('Could not create workspace — check your connection and try again.');
+        var code = err && err.code ? err.code : '';
+        var msg = (code === 'auth/wrong-password' || code === 'auth/invalid-credential')
+          ? 'That email already exists with a different password.'
+          : 'Could not create workspace — check your connection and try again.';
+        setCbErr(msg);
         if (cbBtn) { cbBtn.disabled = false; cbBtn.textContent = 'Create Gym Workspace'; }
       });
       return;
@@ -4679,13 +5544,15 @@
     if (act === 'confirm-create-staff') {
       if (!isCloudOwner() || !fb.db || !fb.fsMod || !fb.appMod || !fb.authMod) { showToast('Owner login required', 'warn'); return; }
       var sLabel = ((document.getElementById('as-label') || {}).value || '').trim();
-      var sEmail = ((document.getElementById('as-email') || {}).value || '').trim().toLowerCase();
+      var rawGid = ((document.getElementById('as-gid') || {}).value || '').trim();
+      var sEmail = resolveLoginIdentifier(rawGid);
+      var sDisplayId = displayLoginId(sEmail);
       var sPass = ((document.getElementById('as-pass') || {}).value || '').trim();
       var asErr = document.getElementById('as-err');
       var asBtn = document.getElementById('as-submit-btn');
       function setAsErr(msg) { if (asErr) { asErr.textContent = msg; asErr.style.display = msg ? 'block' : 'none'; } }
-      if (sLabel.length < 2) { setAsErr('Enter a staff name or desk label (e.g. Reception Desk).'); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sEmail)) { setAsErr('Enter a valid email address (e.g. desk@yourgym.com).'); return; }
+      if (sLabel.length < 2) { setAsErr('Enter staff name (e.g. Amit).'); return; }
+      if (!sEmail || sEmail.indexOf('@') < 2) { setAsErr('Enter a valid Gymly ID (e.g. amit.apex).'); return; }
       if (sPass.length < 6) { setAsErr('Password must be at least 6 characters.'); return; }
       if (!cloud.online) { setAsErr('Connect to internet to create a new staff login.'); return; }
       setAsErr('');
@@ -4724,80 +5591,43 @@
         });
         return batch.commit();
       }).then(function() {
-        var loginUrl = 'https://ayn-cell.github.io';
-        var shareMsg = 'Welcome to ' + state.settings.gymName + ' on Gymly!\n\n' +
-          '1. Open: ' + loginUrl + '\n' +
-          '2. Tap Owner tab → Cloud Sign In\n' +
-          '3. Email: ' + sEmail + '\n' +
-          '4. Password: ' + sPass + '\n\n' +
-          'Your front-desk access is ready immediately.';
+        var cleanUrl = getCleanAppUrl();
+        var shareMsg = '*' + state.settings.gymName + ' × GYMLY*\nFront-Desk Access\n\n' +
+          '*Role:* Reception Staff\n' +
+          '*App:* ' + cleanUrl + '\n' +
+          '*Gymly ID:* `' + sDisplayId + '`\n' +
+          '*Password:* `' + sPass + '`\n\n' +
+          'Sign in to start check-ins and fee collection.';
         replaceTopModal({
           key: 'staff-created',
           buildHtml: function() {
             return '<div class="modal-head"><h3>Staff Login Ready</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
               '<div class="modal-body">' +
-                buildDoneHero(sLabel, 'Linked to ' + state.settings.gymName) +
+                buildDoneHero(sLabel, 'Reception Staff · ' + state.settings.gymName) +
                 '<div class="card" style="padding:12px;">' +
-                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">App Link</span><b>ayn-cell.github.io</b></div>' +
-                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Email</span><b>' + esc(sEmail) + '</b></div>' +
-                  '<div class="row-between"><span class="sub-txt">Password</span><b style="color:var(--ink);">' + esc(sPass) + '</b></div>' +
+                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Role</span><b>Reception Staff</b></div>' +
+                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">App</span><b>' + esc(cleanUrl) + '</b></div>' +
+                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Gymly ID</span><b style="font-family:monospace;">' + esc(sDisplayId) + '</b></div>' +
+                  '<div class="row-between"><span class="sub-txt">Password</span><b style="font-family:monospace;color:var(--ink);">' + esc(sPass) + '</b></div>' +
                 '</div>' +
                 '<div class="grid-2">' +
                   '<button class="btn btn-primary" data-action="send-raw-wa" data-phone="" data-msg="' + esc(shareMsg) + '">' + ico('whatsapp', 15) + '<span>Send on WA</span></button>' +
-                  '<button class="btn btn-secondary" data-action="copy-staff-creds" data-msg="' + esc(shareMsg) + '">Copy Details</button>' +
+                  '<button class="btn btn-secondary" data-action="copy-staff-creds" data-msg="' + esc(shareMsg) + '">Copy Pass</button>' +
                 '</div>' +
               '</div>' +
               '<div class="modal-foot"><button class="btn btn-secondary btn-full" data-action="close-modal">Done</button></div>';
           }
         });
-        showToast(sLabel + ' login created!');
+        showToast(sLabel + ' login created');
       }).catch(function(err) {
         if (secApp) { try { fb.appMod.deleteApp(secApp).catch(function() {}); } catch (e2) {} }
         logAppError('cloud.createStaff', err, sEmail);
         var code = err && err.code ? err.code : '';
         var msg = code === 'auth/email-already-in-use'
-          ? 'This email already has an account. Use a new email (e.g. desk2@...) or expand "Link manually" below.'
+          ? 'That Gymly ID is already taken. Add a number (e.g. ' + sDisplayId + '2) and retry.'
           : (code === 'auth/weak-password' ? 'Password is too weak (use 6+ letters/numbers).' : 'Could not create staff login — check connection and retry.');
         setAsErr(msg);
         if (asBtn) { asBtn.disabled = false; asBtn.textContent = 'Create Staff Login'; }
-      });
-      return;
-    }
-    if (act === 'confirm-link-staff') {
-      if (!isCloudOwner() || !fb.db || !fb.fsMod) { showToast('Owner login required', 'warn'); return; }
-      var sUid = ((document.getElementById('ls-uid') || {}).value || '').trim();
-      var sEmail = ((document.getElementById('ls-email') || {}).value || '').trim();
-      var sLabel = ((document.getElementById('ls-label') || {}).value || '').trim() || 'Reception Desk';
-      var lsErr = document.getElementById('ls-err');
-      var lsBtn = document.getElementById('ls-submit-btn');
-      function setLsErr(msg) { if (lsErr) { lsErr.textContent = msg; lsErr.style.display = msg ? 'block' : 'none'; } }
-      if (sUid.length < 10) { setLsErr('Paste the full Account ID from the Reception phone.'); return; }
-      if (sUid === cloud.uid) { setLsErr('Cannot link your own Owner account as Staff.'); return; }
-      setLsErr('');
-      if (lsBtn) { lsBtn.disabled = true; lsBtn.textContent = 'Linking...'; }
-      var fs = fb.fsMod;
-      var batch = fs.writeBatch(fb.db);
-      batch.set(fs.doc(fb.db, 'gyms', cloud.gymId, 'staff', sUid), {
-        role: 'staff',
-        active: true,
-        email: sEmail,
-        label: sLabel,
-        createdAt: fs.serverTimestamp()
-      });
-      batch.set(fs.doc(fb.db, 'userDirectory', sUid), {
-        gymId: cloud.gymId,
-        role: 'staff',
-        active: true,
-        email: sEmail,
-        createdAt: fs.serverTimestamp()
-      });
-      batch.commit().then(function() {
-        popModal(true);
-        showToast('Reception Staff linked!');
-      }).catch(function(err) {
-        logAppError('cloud.linkStaff', err, sUid);
-        setLsErr('Could not link account — check the Account ID and try again.');
-        if (lsBtn) { lsBtn.disabled = false; lsBtn.textContent = 'Link Existing Account'; }
       });
       return;
     }
@@ -4969,7 +5799,7 @@
     // Toast Undo
     if (act === 'toast-undo') {
       if (ui.undoFn) { var fn = ui.undoFn; ui.undoFn = null; fn(); }
-      document.getElementById('toast-host').innerHTML = '';
+      dismissToast(true);
       return;
     }
 
@@ -5235,11 +6065,14 @@
       if (!isFinite(paid) || paid < 0) { setFaErr('Enter a whole rupee amount (\u20B90 or more, no paise).'); return; }
       if (paid > price) { setFaErr('Paid amount cannot exceed plan fee (' + fmtINR(price) + ').'); return; }
 
+      if (ui.demoMode && state.members.length >= DEMO_MEMBER_CAP) {
+        setFaErr('Pitch Demo is capped at ' + DEMO_MEMBER_CAP + ' sample members.');
+        return;
+      }
       setFaErr('');
       var today = getISTDate(), nowT = getISTTime(), exp = addMonthsIST(today, planMonths(pk));
-      var bal = Math.max(0, price - paid), mPrefix = (state.meta.isDemo && !cloud.connected) ? 'IP-' : 'GYM-';
-      while (state.members.some(function(x) { return x.id === mPrefix + state.meta.nextMemberNum; })) state.meta.nextMemberNum++;
-      var mId = mPrefix + (state.meta.nextMemberNum++);
+      var bal = Math.max(0, price - paid);
+      var mId = nextMemberId();
       var firstVisit = { date: today, time: nowT };
       var newMember = { id:mId, name:name, phone:phone, planKey:pk, batch:batch, startDate:today, expiryDate:exp, balanceDue:bal, archived:false, frozenUntil:null, frozenAt:null, referredBy:null, lastCheckInIst:today, visits:[firstVisit] };
       state.members.unshift(newMember);
@@ -5371,10 +6204,12 @@
       var l = state.leads.filter(function(x) { return x.id === id; })[0]; if (!l) return;
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === l.phone; })[0];
       if (dup) { showToast(l.name + ' is already a member (' + dup.id + ')', 'warn'); return; }
+      if (ui.demoMode && state.members.length >= DEMO_MEMBER_CAP) {
+        showToast('Pitch Demo is capped at ' + DEMO_MEMBER_CAP + ' sample members', 'warn');
+        return;
+      }
       var today = getISTDate(), nowT = getISTTime(), exp = addMonthsIST(today, planMonths(l.planKey)), price = state.settings.prices[l.planKey] || 1500;
-      var mPrefix = (state.meta.isDemo && !cloud.connected) ? 'IP-' : 'GYM-';
-      while (state.members.some(function(x) { return x.id === mPrefix + state.meta.nextMemberNum; })) state.meta.nextMemberNum++;
-      var mId = mPrefix + (state.meta.nextMemberNum++);
+      var mId = nextMemberId();
       var cVisit = { date: today, time: nowT };
       var cMem = { id:mId, name:l.name, phone:l.phone, planKey:l.planKey, batch:l.batch || 'morning', startDate:today, expiryDate:exp, balanceDue:0, archived:false, frozenUntil:null, frozenAt:null, referredBy:l.referredBy || null, lastCheckInIst:today, visits:[cVisit] };
       var cTx = { id: makeCloudId('pay'), receiptNo:nextReceiptNo(today), memberId:mId, memberName:l.name, type:'new', planLabel:planLabel(l.planKey), amount:price, balanceAfter:0, mode:'UPI', ref:'', date:today, time:nowT, validTill:exp, reversed:false };
@@ -5416,7 +6251,7 @@
           if (isCloudStaff()) { ui.pinBuf = ''; showToast('Reception account — Owner login required', 'warn'); }
           else { ui.role = 'owner'; ui.pinBuf = ''; showToast('Owner Mode unlocked'); }
         }
-        else if (h === state.meta.staffPinHash) { ui.role = 'staff'; ui.pinBuf = ''; showToast('Staff Mode unlocked'); }
+        else if (!cloud.connected && h === state.meta.staffPinHash) { ui.role = 'staff'; ui.pinBuf = ''; showToast('Staff Mode unlocked'); }
         else { ui.pinBuf = ''; showToast('Incorrect PIN', 'danger'); }
       }
       render();
@@ -5426,29 +6261,50 @@
       pushModal({
         key: 'pin-recovery',
         buildHtml: function() {
+          var isCloudO = isCloudOwner();
           return '<div class="modal-head"><h3>Reset Owner PIN</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
-              (state.meta.isDemo
+              (ui.demoMode
                 ? '<div class="banner ok">Demo Recovery Code: <b>' + esc(state.meta.recoveryCode) + '</b></div>'
-                : '<div class="banner warn">Enter the Recovery Code saved when you launched your live workspace.</div>') +
-              '<div class="field"><label>Recovery Code</label><input id="rec-code" class="input" placeholder="GYM-XXXX-XX" autocapitalize="characters" /></div>' +
+                : '<div class="banner warn">Verify with your account password (or saved Recovery Code) to set a new 4-digit Owner PIN.</div>') +
+              '<div class="field"><label>' + (isCloudO ? 'Account Password or Recovery Code' : 'Recovery Code') + '</label><input id="rec-code" class="input" type="' + (isCloudO ? 'password' : 'text') + '" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="' + (isCloudO ? 'Account password or GYM-XXXX-XX' : 'GYM-XXXX-XX') + '" /></div>' +
               '<div class="field"><label>New 4-Digit Owner PIN</label><input id="rec-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
             '</div>' +
-            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="confirm-pin-recovery">Verify &amp; Reset PIN</button></div>';
+            '<div class="modal-foot"><button id="rec-submit-btn" class="btn btn-primary btn-full" data-action="confirm-pin-recovery">Verify &amp; Reset PIN</button></div>';
         }
       });
       return;
     }
     if (act === 'confirm-pin-recovery') {
-      var rc = document.getElementById('rec-code').value.trim().toUpperCase();
-      var np = document.getElementById('rec-pin').value.trim();
-      if (rc !== state.meta.recoveryCode) { showToast('Invalid recovery code', 'danger'); return; }
+      if (isCloudStaff()) { showToast('Reception account cannot reset Owner PIN', 'danger'); return; }
+      var rawProof = (document.getElementById('rec-code') || {}).value || '';
+      var np = ((document.getElementById('rec-pin') || {}).value || '').trim();
       if (!/^\d{4}$/.test(np)) { showToast('Enter a 4-digit PIN', 'danger'); return; }
       var nextHash = hashPin(np, state.meta.salt);
-      if (nextHash === state.meta.staffPinHash) { showToast('Owner PIN cannot match Staff PIN', 'danger'); return; }
-      if (isCloudStaff()) { showToast('Reception account cannot reset Owner PIN', 'danger'); return; }
-      state.meta.ownerPinHash = nextHash;
-      ui.role = 'owner'; saveState(); cloudSyncSettings(); closeAllModals(); render(); notifyCloudWrite('Owner PIN updated & unlocked');
+      if (!cloud.connected && nextHash === state.meta.staffPinHash) { showToast('Owner PIN cannot match Staff PIN', 'danger'); return; }
+      var finishPinReset = function() {
+        state.meta.ownerPinHash = nextHash;
+        ui.role = 'owner'; saveState(); cloudSyncSettings(); closeAllModals(); render();
+        notifyCloudWrite('Owner PIN updated & unlocked');
+      };
+      if (rawProof.trim().toUpperCase() === state.meta.recoveryCode && state.meta.recoveryCode) {
+        finishPinReset();
+        return;
+      }
+      if (isCloudOwner() && fb.auth && fb.auth.currentUser && fb.authMod && rawProof.length >= 6) {
+        var rBtn = document.getElementById('rec-submit-btn');
+        if (rBtn) { rBtn.disabled = true; rBtn.textContent = 'Verifying...'; }
+        var cred = fb.authMod.EmailAuthProvider.credential(fb.auth.currentUser.email, rawProof);
+        fb.authMod.reauthenticateWithCredential(fb.auth.currentUser, cred).then(function() {
+          finishPinReset();
+        }).catch(function(err) {
+          logAppError('auth.pinResetReauth', err);
+          showToast('Incorrect password or recovery code', 'danger');
+          if (rBtn) { rBtn.disabled = false; rBtn.textContent = 'Verify & Reset PIN'; }
+        });
+        return;
+      }
+      showToast('Invalid recovery code or password', 'danger');
       return;
     }
 
@@ -5524,8 +6380,8 @@
       var upi = document.getElementById('set-upi').value.trim();
       var gpn = document.getElementById('set-gname').value.trim();
       var gpl = document.getElementById('set-glink').value.trim();
-      var opin = document.getElementById('set-opin').value.trim();
-      var spin = document.getElementById('set-spin').value.trim();
+      var opin = ((document.getElementById('set-opin') || {}).value || '').trim();
+      var spin = ((document.getElementById('set-spin') || {}).value || '').trim();
       var pM = parseWholeRupee(document.getElementById('set-p-m').value);
       var pQ = parseWholeRupee(document.getElementById('set-p-q').value);
       var pH = parseWholeRupee(document.getElementById('set-p-h').value);
@@ -5594,88 +6450,7 @@
       if (fi) { fi.value = ''; fi.click(); }
       return;
     }
-    if (act === 'open-setup-wizard') {
-      pushModal({
-        key: 'setup-wizard',
-        buildHtml: function() {
-          return '<div class="modal-head"><h3>Launch My Gym · Setup</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-            '<div class="modal-body">' +
-              '<div class="banner ok">Switch from Demo Mode to your real gym workspace in 30 seconds.</div>' +
-              '<div class="field"><label>Your Gym Name *</label><input id="wiz-name" class="input" maxlength="40" placeholder="e.g. Apex Fitness Studio" /></div>' +
-              '<div class="field"><label>Your Gym UPI ID (name@handle) *</label><input id="wiz-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
-              '<div class="grid-2">' +
-                '<div class="field"><label>New Owner PIN *</label><input id="wiz-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" /></div>' +
-                '<div class="field"><label>New Staff PIN (Optional)</label><input id="wiz-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="' + (state.meta.isDemo ? 'Default 0000' : 'Keep current') + '" /></div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="modal-foot"><div id="wiz-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="wiz-submit-btn" class="btn btn-primary btn-full" data-action="save-wizard">Launch Live Workspace</button></div>';
-        }
-      });
-      return;
-    }
-    if (act === 'save-wizard') {
-      var wnEl = document.getElementById('wiz-name');
-      var wuEl = document.getElementById('wiz-upi');
-      var wpEl = document.getElementById('wiz-pin');
-      var wspEl = document.getElementById('wiz-spin');
-      var wn = wnEl ? wnEl.value.trim() : '';
-      var wu = wuEl ? wuEl.value.trim() : '';
-      var wp = wpEl ? wpEl.value.trim() : '';
-      var wsp = wspEl ? wspEl.value.trim() : '';
-      var wErr = document.getElementById('wiz-err');
-      function failWiz(msg, el) {
-        if (wErr) { wErr.textContent = msg; wErr.style.display = 'block'; }
-        [wnEl, wuEl, wpEl, wspEl].forEach(function(x) { if (x) x.classList.remove('is-invalid'); });
-        if (el) el.classList.add('is-invalid');
-        showToast(msg, 'danger');
-      }
-      if (wn.length < 2 || wn.length > 40) { failWiz('Enter a gym name (2–40 characters).', wnEl); return; }
-      if (!isValidUPI(wu)) { failWiz('Enter a valid UPI ID like apexfitness@okicici.', wuEl); return; }
-      if (!/^\d{4}$/.test(wp)) { failWiz('Owner PIN must be exactly 4 digits.', wpEl); return; }
-      if (wsp && !/^\d{4}$/.test(wsp)) { failWiz('Staff PIN must be exactly 4 digits.', wspEl); return; }
-      var nextWOHash = hashPin(wp, state.meta.salt);
-      var nextWSHash = wsp ? hashPin(wsp, state.meta.salt) : state.meta.staffPinHash;
-      if (nextWOHash === nextWSHash) {
-        failWiz('Owner PIN and Staff PIN must be different (cannot both be ' + wp + ').', wpEl);
-        return;
-      }
-      if (wErr) { wErr.textContent = ''; wErr.style.display = 'none'; }
-      var newRecCode = generateRecoveryCode();
-      state.meta.isDemo = false;
-      state.settings.gymName = wn;
-      state.settings.gymPhone = '';
-      state.settings.upiId = wu;
-      state.settings.waGroupName = wn + ' Members';
-      state.settings.waGroupLink = '';
-      state.meta.ownerPinHash = nextWOHash;
-      state.meta.staffPinHash = nextWSHash;
-      state.meta.recoveryCode = newRecCode;
-      state.meta.nextMemberNum = 101;
-      state.meta.nextReceiptSeq = 1;
-      state.members = []; state.ledger = []; state.expenses = []; state.leads = []; state.sentLog = {};
-      ui.chartSel = null;
-      saveState(); render();
-      replaceTopModal({
-        key: 'wizard-done',
-        buildHtml: function() {
-          return '<div class="modal-head"><h3>Workspace Live</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-            '<div class="modal-body">' +
-              buildDoneHero(wn, 'Live Workspace Ready · ' + wu) +
-              '<div class="banner warn">Save your Owner Recovery Code securely (shown once): <b>' + esc(newRecCode) + '</b></div>' +
-              '<button class="btn btn-secondary btn-full" data-action="copy-recovery-code" data-val="' + esc(newRecCode) + '">Copy Recovery Code</button>' +
-            '</div>' +
-            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="wizard-finish">Start Adding Members</button></div>';
-        }
-      });
-      showToast(wn + ' is now live!');
-      return;
-    }
-    if (act === 'wizard-finish') {
-      ui.tab = 'desk';
-      closeAllModals();
-      render();
-      return;
-    }
+
     if (act === 'copy-recovery-code') {
       copyText(val || state.meta.recoveryCode, 'Recovery code copied');
       return;
@@ -5744,6 +6519,16 @@
       var cBtn = document.querySelector('[data-action="cloud-sign-in"]');
       if (cBtn) cBtn.click();
     }
+    else if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'fc-pass') {
+      e.preventDefault();
+      var fBtn = document.querySelector('[data-action="verify-founder-code"]');
+      if (fBtn) fBtn.click();
+    }
+    else if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'fp-email') {
+      e.preventDefault();
+      var fpSubmit = document.getElementById('fp-submit-btn');
+      if (fpSubmit && !fpSubmit.disabled) fpSubmit.click();
+    }
   });
 
   // Live Input Handlers
@@ -5775,10 +6560,20 @@
       validatePhoneField('em-phone', 'em-phone-badge', 'em-phone-hint', { checkMemberDup: true, ignoreMemberId: t.dataset.ignoreId });
     } else if (t.id === 'ld-phone') {
       validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint');
-    } else if (t.id === 'wiz-name' || t.id === 'wiz-upi' || t.id === 'wiz-pin' || t.id === 'wiz-spin') {
+    } else if (t.id === 'as-label') {
+      var gidEl = document.getElementById('as-gid');
+      if (gidEl && gidEl.dataset.custom !== '1') {
+        gidEl.value = makeStaffGymlyId(t.value || 'desk', state.settings.gymName);
+      }
+    } else if (t.id === 'as-gid') {
+      t.dataset.custom = '1';
+    } else if (t.id === 'fc-pass') {
       t.classList.remove('is-invalid');
-      var wErrLive = document.getElementById('wiz-err');
-      if (wErrLive) { wErrLive.textContent = ''; wErrLive.style.display = 'none'; }
+      var fcErrL = document.getElementById('fc-err');
+      if (fcErrL) { fcErrL.textContent = ''; fcErrL.style.display = 'none'; }
+    } else if (t.id === 'fp-email') {
+      var fpErrL = document.getElementById('fp-err');
+      if (fpErrL) { fpErrL.textContent = ''; fpErrL.style.display = 'none'; }
     }
     else if (t.id === 'dev-pass') {
       t.classList.remove('is-invalid');
