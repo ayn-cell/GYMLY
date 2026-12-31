@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="2026.12.31-d75" />
+<meta name="gymly-build" content="2026.12.31-d75b" />
 <title>Gymly — Gym OS</title>
 <style>
   :root {
@@ -907,7 +907,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = '2026.12.31-d75';
+  var APP_BUILD = '2026.12.31-d75b';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -3344,6 +3344,22 @@
     }).length;
   }
 
+  function getShiftBucket(timeStr) {
+    var hr = Number(String(timeStr || getISTTime()).split(':')[0]);
+    return hr < 13 ? 'morning' : 'evening';
+  }
+
+  function getMemberShiftVisit(m, today, bucket) {
+    today = today || getISTDate();
+    bucket = bucket || getShiftBucket(getISTTime());
+    var visits = (m && m.visits) || [];
+    for (var i = visits.length - 1; i >= 0; i--) {
+      var v = visits[i];
+      if (v && v.date === today && getShiftBucket(v.time) === bucket) return v;
+    }
+    return null;
+  }
+
   function getTodayCheckIns(today) {
     today = today || getISTDate();
     var list = [];
@@ -3351,8 +3367,7 @@
       if (m.archived) return;
       (m.visits || []).forEach(function(v) {
         if (v.date === today) {
-          var hr = Number(String(v.time || '07:00').split(':')[0]);
-          list.push({ member: m, time: v.time, override: !!v.override, bucket: hr < 13 ? 'morning' : 'evening' });
+          list.push({ member: m, time: v.time, override: !!v.override, bucket: getShiftBucket(v.time) });
         }
       });
     });
@@ -3862,6 +3877,8 @@
         ui.lastTopbarKey = topbarKey;
         var roleBtn = isCloudStaff()
           ? '<button class="role-pill staff" data-action="open-cloud-auth">' + ico('cloud', 13) + '<span>Reception</span></button>'
+          : (isCloudOwner() && ui.role === 'owner')
+          ? '<button class="role-pill owner" data-action="open-cloud-auth">' + ico('owner', 14) + '<span>Owner</span></button>'
           : ui.role === 'owner'
           ? '<button class="role-pill owner" data-action="lock-session">' + ico('owner', 14) + '<span>Owner · Lock</span></button>'
           : ui.role === 'staff'
@@ -3907,7 +3924,7 @@
   function renderMemberCard(m, today, opts) {
     today = today || getISTDate();
     var hideActions = !!(opts && opts.hideActions);
-    var st = getMemberStatus(m, today), primaryBtn = '';
+    var st = getMemberStatus(m, today), shiftVisit = getMemberShiftVisit(m, today), primaryBtn = '';
     if (m.archived) {
       primaryBtn = ui.role === 'owner'
         ? '<button class="btn btn-primary btn-sm" data-action="restore-member" data-id="' + esc(m.id) + '">Restore</button>'
@@ -3915,11 +3932,15 @@
     } else if (m.balanceDue > 0) {
       primaryBtn = '<button class="btn btn-warn btn-sm" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>';
     } else if (st.code === 'expired') {
-      primaryBtn = '<button class="btn btn-danger btn-sm" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override</span></button>';
+      primaryBtn = shiftVisit
+        ? '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(shiftVisit.time) + '</span></button>'
+        : '<button class="btn btn-danger btn-sm" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override</span></button>';
     } else if (st.code === 'expiring') {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="open-renew" data-id="' + esc(m.id) + '">Renew</button>';
     } else if (st.code === 'frozen') {
       primaryBtn = '<button class="btn btn-info btn-sm" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze</span></button>';
+    } else if (shiftVisit) {
+      primaryBtn = '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(shiftVisit.time) + '</span></button>';
     } else {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
     }
@@ -4293,16 +4314,19 @@
             '<div><b>Cloud Sync</b><div class="sub-txt">' +
               esc(displayLoginId(cloud.email || '')) + ' · ' + (cloud.online ? (cloud.hasPendingWrites ? 'Syncing...' : 'Synced') : 'Offline (Queued)') +
             '</div></div>' +
-            '<span class="pill ' + (cloud.online ? 'pill-green' : 'pill-warn') + '">' + (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') + '</span>' +
+            '<button class="pill ' + (cloud.online ? 'pill-green' : 'pill-warn') + '" data-action="open-cloud-auth">' + (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') + '</button>' +
           '</div>' +
           '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:10px;font-size:12px;">' +
             '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
             '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Active') + '</span>' +
           '</div>' +
-          '<div class="grid-2" style="margin-bottom:10px;">' +
+          '<div class="grid-2" style="margin-bottom:8px;">' +
             '<button class="btn btn-primary btn-sm" data-action="open-add-staff">+ Add Staff Device</button>' +
             '<button class="btn btn-secondary btn-sm" data-action="cloud-sign-out">Sign Out</button>' +
           '</div>' +
+          (ui.updateBuild
+            ? '<button class="btn btn-primary btn-sm btn-full" style="margin-bottom:10px;" data-action="apply-app-update">Refresh to Latest Update</button>'
+            : '<button class="btn btn-secondary btn-sm btn-full" style="margin-bottom:10px;" data-action="check-app-update">Check for Updates</button>') +
           (cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length
             ? '<div class="section-head" style="margin:6px 0 6px;"><span>Reception Staff Devices</span><span>' + cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length + '</span></div>' +
               cloud.staffList.filter(function(s) { return s.role === 'staff'; }).map(function(s) {
@@ -4357,9 +4381,11 @@
 
   function buildMemberModalHTML(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return '';
-    var st = getMemberStatus(m), isOwner = ui.role === 'owner', vCnt = (m.visits || []).length;
+    var st = getMemberStatus(m), isOwner = ui.role === 'owner', vCnt = (m.visits || []).length, shiftVisit = getMemberShiftVisit(m);
     var checkBtn = st.code === 'frozen'
       ? '<button class="btn btn-info" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze &amp; In</span></button>'
+      : shiftVisit
+      ? '<button class="btn btn-secondary" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(shiftVisit.time) + '</span></button>'
       : st.code === 'expired'
       ? '<button class="btn btn-danger" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override In</span></button>'
       : '<button class="btn btn-primary" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
@@ -5094,11 +5120,18 @@
                 '<div class="row-between"' + (cloud.role === 'owner' ? ' style="margin-bottom:6px;"' : '') + '><span class="sub-txt">Role</span><span class="pill ' + (cloud.role === 'owner' ? 'pill-volt' : 'pill-cyan') + '">' + esc(cloud.role === 'owner' ? 'Owner' : 'Reception Staff') + '</span></div>' +
                 (cloud.role === 'owner' ? '<div class="row-between"><span class="sub-txt">Plan</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' : '') +
               '</div>' +
-              (cloud.role === 'owner' ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-add-staff">+ Add Staff Device</button>' : '') +
+              (cloud.role === 'owner'
+                ? (ui.role === 'owner'
+                    ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-add-staff">+ Add Staff Device</button>' +
+                      '<button class="btn btn-secondary btn-full" style="margin-bottom:8px;" data-action="lock-session">' + ico('lock', 15) + '<span>Lock Owner PIN</span></button>'
+                    : '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-owner-pin">' + ico('lock', 15) + '<span>Unlock Owner PIN</span></button>')
+                : '') +
               (ui.updateBuild
                 ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="apply-app-update">Refresh to Latest Update</button>'
                 : '<button class="btn btn-secondary btn-full" style="margin-bottom:8px;" data-action="check-app-update">Check for Updates</button>') +
-              '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out</button>' +
+              (cloud.role !== 'owner' || ui.role === 'owner'
+                ? '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out</button>'
+                : '') +
             '</div>';
         }
         return '<div class="modal-head"><div><h3>Cloud Sync</h3><div class="sub-txt">Pitch Demo active</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
@@ -5288,7 +5321,10 @@
     if (act === 'set-theme') { state.meta.theme = val; saveState(); render(); return; }
     if (act === 'lock-session') {
       if (isCloudStaff()) { openCloudAuthModal(); return; }
-      ui.role = null; ui.pinBuf = ''; render(); showToast('Session locked'); return;
+      ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Session locked'); return;
+    }
+    if (act === 'open-owner-pin') {
+      closeAllModals(); ui.tab = 'owner'; render(); return;
     }
     if (act === 'reset-demo') {
       state = createSeedState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo reset'); return;
@@ -5934,9 +5970,14 @@
       return;
     }
 
-    // Check-In / Unfreeze / Override
+    // Check-In / Unfreeze / Override (with 1-per-shift duplicate guard)
     if (act === 'override-checkin') {
       var om = state.members.filter(function(x) { return x.id === id; })[0]; if (!om) return;
+      var existingOv = getMemberShiftVisit(om);
+      if (existingOv) {
+        showToast(om.name + ' already checked in this shift (' + existingOv.time + ' IST)', 'warn');
+        return;
+      }
       pushModal({
         key: 'override:' + om.id,
         buildHtml: function() {
@@ -5950,14 +5991,24 @@
     }
     if (act === 'quick-checkin' || act === 'confirm-override-checkin' || act === 'unfreeze-checkin') {
       var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
-      var today = getISTDate();
+      var today = getISTDate(), nowT = getISTTime(), curBucket = getShiftBucket(nowT);
+      var existingVisit = getMemberShiftVisit(m, today, curBucket);
       if (act === 'unfreeze-checkin' && m.frozenUntil) {
         var paused = Math.max(0, diffDays(m.frozenAt || today, today));
         if (paused > 0) m.expiryDate = addDaysIST(m.expiryDate, paused);
         m.frozenUntil = null; m.frozenAt = null;
+        if (existingVisit) {
+          saveState(); cloudSyncMemberUpdate(m); popModal(true); render();
+          notifyCloudWrite(m.name + ' unfrozen (already checked in at ' + existingVisit.time + ' IST)');
+          return;
+        }
+      } else if (existingVisit) {
+        if (act === 'confirm-override-checkin') popModal(true);
+        showToast(m.name + ' already checked in this shift (' + existingVisit.time + ' IST)', 'warn');
+        return;
       }
       m.visits = m.visits || [];
-      var visitEntry = { date: today, time: getISTTime() };
+      var visitEntry = { date: today, time: nowT };
       if (act === 'confirm-override-checkin') visitEntry.override = true;
       m.visits.push(visitEntry);
       m.lastCheckInIst = today;
