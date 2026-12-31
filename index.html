@@ -696,7 +696,44 @@
 (function() {
   'use strict';
 
-  /* ---------- 1. INLINE ERROR BOUNDARY ---------- */
+  /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
+  var ERROR_LOG_KEY = 'gymly_error_log_v1';
+  var appErrors = (function loadErrors() {
+    try {
+      var raw = window.localStorage.getItem(ERROR_LOG_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(-50) : [];
+    } catch (e) { return []; }
+  })();
+  var _cloudErrorUploader = null;
+  function persistErrorLog() {
+    try { window.localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(appErrors.slice(-50))); } catch (e) {}
+  }
+  function logAppError(source, err, ctx) {
+    try {
+      var msg = (err && err.message) ? String(err.message) : String(err || 'Unknown error');
+      var code = (err && err.code) ? String(err.code) : '';
+      var entry = {
+        id: 'err_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: new Date().toISOString(),
+        source: String(source || 'app'),
+        code: code,
+        message: msg.slice(0, 300),
+        ctx: ctx ? String(ctx).slice(0, 120) : ''
+      };
+      appErrors.push(entry);
+      if (appErrors.length > 50) appErrors = appErrors.slice(-50);
+      persistErrorLog();
+      if (typeof _cloudErrorUploader === 'function' && source !== 'cloud.errorLog') {
+        try { _cloudErrorUploader(entry); } catch (e2) {}
+      }
+      return entry;
+    } catch (e3) { return null; }
+  }
+  function clearErrorLog() {
+    appErrors = [];
+    persistErrorLog();
+  }
   function showFatal(msg) {
     var b = document.getElementById('fatal-banner');
     if (b) {
@@ -704,8 +741,24 @@
       b.innerHTML = '<h2 style="margin-top:0;">Gymly Recovery Guard</h2><p>' + String(msg || 'Unexpected error') + '</p><button onclick="location.reload()" style="padding:10px 16px;border-radius:10px;background:#C7FF2E;color:#0A0A0A;font-weight:800;">Reload App</button>';
     }
   }
-  window.onerror = function(m, s, l) { showFatal(m + ' (line ' + l + ')'); return false; };
-  window.addEventListener('unhandledrejection', function(e) { showFatal(e && e.reason ? e.reason.message || e.reason : 'Async error'); });
+  window.onerror = function(m, s, l) {
+    logAppError('window.onerror', String(m || 'Script error') + (l ? (' (line ' + l + ')') : ''), s || '');
+    showFatal(m + ' (line ' + l + ')');
+    return false;
+  };
+  window.addEventListener('unhandledrejection', function(e) {
+    var r = e && e.reason ? e.reason : 'Async error';
+    var msg = (r && r.message) ? String(r.message) : String(r);
+    var code = (r && r.code) ? String(r.code) : '';
+    logAppError('unhandledrejection', r);
+    // Non-fatal Firebase / network / Safari share rejections never brick the desk UI
+    if (code.indexOf('auth/') === 0 || code.indexOf('firestore') !== -1 || code === 'permission-denied' || code === 'unavailable' ||
+        /network|fetch|import|firebase|firestore|offline|abort|indexeddb/i.test(msg)) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      return;
+    }
+    showFatal(msg);
+  });
 
   /* ---------- 2. PURE-JS SHA-256 (ZERO crypto.subtle DEPENDENCY) ---------- */
   function sha256(ascii) {
@@ -766,6 +819,909 @@
   function safeSet(key, val) {
     try { window.localStorage.setItem(key, val); } catch (e) { memStore[key] = val; }
   }
+
+  /* ---------- 3B. FIREBASE MODULAR SDK v13.5.1 CLOUD SYNC ENGINE (gymly-prod) ---------- */
+  var FIREBASE_SDK_VER = '13.5.1';
+  var FIREBASE_CDN_BASE = 'https://www.gstatic.com/firebasejs/' + FIREBASE_SDK_VER + '/';
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyAEd4m__tgr0ik65KnDHP42RPpLEU4S1lQ',
+    authDomain: 'gymly-prod.firebaseapp.com',
+    projectId: 'gymly-prod',
+    storageBucket: 'gymly-prod.firebasestorage.app',
+    messagingSenderId: '615278460798',
+    appId: '1:615278460798:web:f5e3a7deea79ee10993d2f'
+  };
+  var CLOUD_MIRROR_PREFIX = 'gymly_cloud_mirror_v1_';
+
+  var fb = { app: null, auth: null, db: null, appMod: null, authMod: null, fsMod: null, loadingPromise: null };
+  var cloud = {
+    sdkState: 'idle',
+    sdkError: '',
+    online: (typeof navigator !== 'undefined' && navigator.onLine === false) ? false : true,
+    hasPendingWrites: false,
+    fromCache: false,
+    persistenceMode: 'none',
+    authReady: false,
+    uid: null,
+    email: null,
+    gymId: null,
+    role: null,
+    active: false,
+    status: 'local', // local | resolving | needs_setup | connected | inactive | error
+    connected: false,
+    billing: { planStatus: null, paidUntil: null, planTier: null },
+    staffList: [],
+    unsubs: [],
+    cacheCheckins: [],
+    lastSyncAt: null,
+    renderDeferred: false,
+    bootstrapTab: 'owner',
+    offlineToastTs: 0
+  };
+
+  function makeCloudId(prefix) {
+    return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  }
+  function makeGymId(gymName) {
+    var slug = String(gymName || 'gym').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'gym';
+    return 'gym_' + slug + '_' + Math.random().toString(36).slice(2, 8);
+  }
+  function computePaymentBreakdown(mode, amount, splitCash, splitUpi) {
+    var a = Math.round(Number(amount || 0));
+    if (mode === 'Cash') return { cashAmount: a, upiAmount: 0, cardAmount: 0 };
+    if (mode === 'Card') return { cashAmount: 0, upiAmount: 0, cardAmount: a };
+    if (mode === 'Split') {
+      var c = Math.round(Number(splitCash || 0));
+      var u = Math.round(Number(splitUpi || 0));
+      return { cashAmount: c, upiAmount: u, cardAmount: 0 };
+    }
+    return { cashAmount: 0, upiAmount: a, cardAmount: 0 };
+  }
+  function formatPlanTierLabel(tier) {
+    return ({ founding_599: 'Founding ₹599/mo', std_799: 'Standard ₹799/mo', pro_999: 'Pro ₹999/mo' })[tier] || (tier || 'Founding');
+  }
+  function formatPlanStatusLabel(st) {
+    return ({ trial: 'Trial', active: 'Active', grace: 'Grace Period', paused: 'Paused' })[st] || (st || 'Local');
+  }
+  function isCloudOwner() { return !!(cloud.connected && cloud.role === 'owner'); }
+  function isCloudStaff() { return !!(cloud.connected && cloud.role === 'staff'); }
+  function canOwnerAct() {
+    if (cloud.connected) return cloud.role === 'owner' && ui.role === 'owner';
+    return ui.role === 'owner';
+  }
+  function notifyCloudWrite(okMsg, kind) {
+    if (cloud.connected && !cloud.online) {
+      showToast((okMsg ? (okMsg + ' · ') : '') + 'Saved offline — will sync automatically', 'warn');
+    } else if (okMsg) {
+      showToast(okMsg, kind || '');
+    }
+  }
+  function isTypingInMain() {
+    var ae = document.activeElement;
+    if (!ae) return false;
+    var mainEl = document.getElementById('main');
+    if (!mainEl || !mainEl.contains(ae)) return false;
+    var tag = ae.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+  function safeCloudRender() {
+    if (isTypingInMain()) {
+      cloud.renderDeferred = true;
+      return;
+    }
+    cloud.renderDeferred = false;
+    ui.lastTopbarKey = '';
+    render();
+    var topM = getTopModal();
+    if (topM && (topM.key.indexOf('member:') === 0 || topM.key.indexOf('shift:') === 0 || topM.key === 'dev-hub' || topM.key === 'cloud-auth')) {
+      refreshModalItem(topM);
+    }
+  }
+  function persistCloudMirror() {
+    if (cloud.connected && cloud.gymId) {
+      try { safeSet(CLOUD_MIRROR_PREFIX + cloud.gymId, JSON.stringify(state)); } catch (e) {}
+    }
+  }
+  function mergeCheckinsIntoMembers() {
+    var byMember = {};
+    (cloud.cacheCheckins || []).forEach(function(c) {
+      if (!c || !c.memberId) return;
+      if (!byMember[c.memberId]) byMember[c.memberId] = [];
+      var entry = { date: c.date, time: c.time || '07:00' };
+      if (c.override) entry.override = true;
+      byMember[c.memberId].push(entry);
+    });
+    Object.keys(byMember).forEach(function(mid) {
+      byMember[mid].sort(function(a, b) {
+        var ka = String(a.date || '') + ' ' + String(a.time || '');
+        var kb = String(b.date || '') + ' ' + String(b.time || '');
+        return ka < kb ? -1 : (ka > kb ? 1 : 0);
+      });
+    });
+    (state.members || []).forEach(function(m) {
+      m.visits = byMember[m.id] || [];
+    });
+  }
+  function detachCloudListeners() {
+    while (cloud.unsubs.length) {
+      try { var fn = cloud.unsubs.pop(); if (typeof fn === 'function') fn(); } catch (e) {}
+    }
+    cloud.cacheCheckins = [];
+    cloud.staffList = [];
+  }
+  function loadLocalStorageState() {
+    var raw = safeGet(STORAGE_KEY);
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.meta && parsed.settings && Array.isArray(parsed.members) && Array.isArray(parsed.ledger) && Array.isArray(parsed.expenses)) {
+          return parsed;
+        }
+      } catch (e) {}
+    }
+    var seed = createSeedState();
+    safeSet(STORAGE_KEY, JSON.stringify(seed));
+    return seed;
+  }
+
+  _cloudErrorUploader = function(entry) {
+    if (!cloud.connected || !cloud.gymId || !cloud.uid || !fb.db || !fb.fsMod) return;
+    try {
+      var ref = fb.fsMod.doc(fb.db, 'gyms', cloud.gymId, 'errors', entry.id);
+      fb.fsMod.setDoc(ref, {
+        source: entry.source,
+        code: entry.code || '',
+        message: entry.message,
+        ctx: entry.ctx || '',
+        role: cloud.role || 'unknown',
+        appVersion: '1.0-d7',
+        createdBy: cloud.uid,
+        createdAt: fb.fsMod.serverTimestamp()
+      }).catch(function() {});
+    } catch (e) {}
+  };
+
+  function loadFirebaseSDK() {
+    if (fb.loadingPromise) return fb.loadingPromise;
+    cloud.sdkState = 'loading';
+    fb.loadingPromise = Promise.all([
+      import(FIREBASE_CDN_BASE + 'firebase-app.js'),
+      import(FIREBASE_CDN_BASE + 'firebase-auth.js'),
+      import(FIREBASE_CDN_BASE + 'firebase-firestore.js')
+    ]).then(function(mods) {
+      fb.appMod = mods[0];
+      fb.authMod = mods[1];
+      fb.fsMod = mods[2];
+      fb.app = fb.appMod.getApps().length ? fb.appMod.getApp() : fb.appMod.initializeApp(FIREBASE_CONFIG);
+      fb.auth = fb.authMod.getAuth(fb.app);
+      try {
+        fb.db = fb.fsMod.initializeFirestore(fb.app, {
+          localCache: fb.fsMod.persistentLocalCache({
+            tabManager: fb.fsMod.persistentMultipleTabManager()
+          })
+        });
+        cloud.persistenceMode = 'persistent';
+      } catch (cacheErr) {
+        try {
+          fb.db = fb.fsMod.initializeFirestore(fb.app, { localCache: fb.fsMod.memoryLocalCache() });
+          cloud.persistenceMode = 'memory';
+        } catch (e2) {
+          fb.db = fb.fsMod.getFirestore(fb.app);
+          cloud.persistenceMode = 'default';
+        }
+        logAppError('firestore.cacheFallback', cacheErr);
+      }
+      cloud.sdkState = 'ready';
+      cloud.sdkError = '';
+      fb.authMod.onAuthStateChanged(fb.auth, function(user) {
+        cloud.authReady = true;
+        handleCloudAuthState(user);
+      });
+      return fb;
+    }).catch(function(err) {
+      cloud.sdkState = 'error';
+      cloud.sdkError = (err && err.message) ? String(err.message) : 'Failed to load Firebase SDK';
+      fb.loadingPromise = null;
+      logAppError('firebase.sdkLoad', err);
+      throw err;
+    });
+    return fb.loadingPromise;
+  }
+
+  function handleCloudAuthState(user) {
+    detachCloudListeners();
+    if (!user) {
+      var wasConnected = cloud.connected;
+      cloud.uid = null;
+      cloud.email = null;
+      cloud.gymId = null;
+      cloud.role = null;
+      cloud.active = false;
+      cloud.connected = false;
+      cloud.status = 'local';
+      cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
+      cloud.hasPendingWrites = false;
+      cloud.fromCache = false;
+      if (wasConnected) {
+        state = loadLocalStorageState();
+        ui.role = null;
+        ui.pinBuf = '';
+        ui.chartSel = null;
+        stateVersion++;
+        safeCloudRender();
+      }
+      return;
+    }
+    cloud.uid = user.uid;
+    cloud.email = user.email || '';
+    cloud.status = 'resolving';
+    resolveCloudTenant(user);
+  }
+
+  function resolveCloudTenant(user) {
+    if (!fb.db || !fb.fsMod || !user) return Promise.resolve();
+    var fs = fb.fsMod;
+    return fs.getDoc(fs.doc(fb.db, 'userDirectory', user.uid)).then(function(dirSnap) {
+      if (!dirSnap.exists()) {
+        cloud.gymId = null;
+        cloud.role = null;
+        cloud.active = false;
+        cloud.connected = false;
+        cloud.status = 'needs_setup';
+        safeCloudRender();
+        openCloudBootstrapModal();
+        return;
+      }
+      var dir = dirSnap.data() || {};
+      var gymId = String(dir.gymId || '').trim();
+      if (!gymId || dir.active === false) {
+        cloud.gymId = gymId || null;
+        cloud.role = dir.role || null;
+        cloud.active = false;
+        cloud.connected = false;
+        cloud.status = 'inactive';
+        safeCloudRender();
+        showToast('Cloud access disabled — contact gym owner', 'danger');
+        return;
+      }
+      // Single-doc get() RBAC check at gyms/{gymId}/staff/{uid}
+      return fs.getDoc(fs.doc(fb.db, 'gyms', gymId, 'staff', user.uid)).then(function(staffSnap) {
+        if (!staffSnap.exists() || staffSnap.data().active !== true) {
+          cloud.gymId = gymId;
+          cloud.role = null;
+          cloud.active = false;
+          cloud.connected = false;
+          cloud.status = 'inactive';
+          safeCloudRender();
+          showToast('Account access inactive — contact gym owner', 'danger');
+          return;
+        }
+        var staffData = staffSnap.data();
+        var resolvedRole = staffData.role === 'owner' ? 'owner' : 'staff';
+        cloud.gymId = gymId;
+        cloud.role = resolvedRole;
+        cloud.active = true;
+        cloud.connected = true;
+        cloud.status = 'connected';
+        var mirrorRaw = safeGet(CLOUD_MIRROR_PREFIX + gymId);
+        if (mirrorRaw) {
+          try {
+            var mp = JSON.parse(mirrorRaw);
+            if (mp && mp.meta && mp.settings) state = mp;
+          } catch (e) {}
+        } else {
+          state = {
+            meta: {
+              isDemo: false, theme: state.meta.theme || 'dark',
+              salt: 'GYMLY_CLOUD_SALT', ownerPinHash: state.meta.ownerPinHash, staffPinHash: state.meta.staffPinHash,
+              recoveryCode: '', nextMemberNum: 101, nextReceiptSeq: 1
+            },
+            settings: {
+              gymName: 'Loading Gym...', gymPhone: '', upiId: 'gym@okicici',
+              waGroupName: '', waGroupLink: '',
+              prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 }
+            },
+            members: [], ledger: [], expenses: [], leads: [], sentLog: state.sentLog || {}
+          };
+        }
+        if (resolvedRole === 'staff') {
+          ui.role = 'staff';
+          state.expenses = [];
+        } else {
+          ui.role = 'owner';
+        }
+        ui.pinBuf = '';
+        ui.chartSel = null;
+        attachGymListeners(gymId, resolvedRole);
+        stateVersion++;
+        safeCloudRender();
+        showToast('Cloud synced (' + (resolvedRole === 'owner' ? 'Owner' : 'Reception Staff') + ')');
+      });
+    }).catch(function(err) {
+      logAppError('cloud.resolveTenant', err, user.uid);
+      cloud.status = 'error';
+      if (!cloud.online || (err && (err.code === 'unavailable' || /offline/i.test(String(err.message || ''))))) {
+        showToast('Offline — waiting for network to verify cloud session', 'warn');
+      } else {
+        showToast('Cloud verification failed: ' + (err && err.code ? err.code : 'check connection'), 'danger');
+      }
+      safeCloudRender();
+    });
+  }
+
+  function updateSyncMeta(snap) {
+    if (!snap || !snap.metadata) return;
+    cloud.hasPendingWrites = !!snap.metadata.hasPendingWrites;
+    cloud.fromCache = !!snap.metadata.fromCache;
+    if (!snap.metadata.hasPendingWrites && !snap.metadata.fromCache) {
+      cloud.lastSyncAt = getISTTime();
+    }
+  }
+
+  function attachGymListeners(gymId, role) {
+    detachCloudListeners();
+    var fs = fb.fsMod;
+    var db = fb.db;
+
+    // 1. Gym Root Doc (Settings, Prices, PIN hashes, read-only Billing)
+    cloud.unsubs.push(fs.onSnapshot(fs.doc(db, 'gyms', gymId), { includeMetadataChanges: true }, function(snap) {
+      updateSyncMeta(snap);
+      if (!snap.exists()) return;
+      var d = snap.data() || {};
+      state.meta.isDemo = false;
+      if (d.salt) state.meta.salt = String(d.salt);
+      if (d.ownerPinHash) state.meta.ownerPinHash = String(d.ownerPinHash);
+      if (d.staffPinHash) state.meta.staffPinHash = String(d.staffPinHash);
+      if (d.recoveryCode) state.meta.recoveryCode = String(d.recoveryCode);
+      if (typeof d.nextMemberNum === 'number') state.meta.nextMemberNum = Math.max(101, Math.round(d.nextMemberNum));
+      if (typeof d.nextReceiptSeq === 'number') state.meta.nextReceiptSeq = Math.max(1, Math.round(d.nextReceiptSeq));
+      state.settings.gymName = String(d.gymName || state.settings.gymName || 'Gymly Gym');
+      state.settings.gymPhone = String(d.gymPhone || '');
+      state.settings.upiId = String(d.upiId || state.settings.upiId || '');
+      state.settings.waGroupName = String(d.waGroupName || '');
+      state.settings.waGroupLink = String(d.waGroupLink || '');
+      if (d.prices && typeof d.prices === 'object') {
+        state.settings.prices = {
+          monthly: Number(d.prices.monthly || 1500),
+          quarterly: Number(d.prices.quarterly || 4000),
+          halfyearly: Number(d.prices.halfyearly || 7500),
+          annual: Number(d.prices.annual || 14000)
+        };
+      }
+      cloud.billing = {
+        planStatus: d.planStatus || 'trial',
+        paidUntil: d.paidUntil || null,
+        planTier: d.planTier || 'founding_599'
+      };
+      stateVersion++;
+      persistCloudMirror();
+      safeCloudRender();
+    }, function(err) {
+      logAppError('onSnapshot.gym', err, gymId);
+    }));
+
+    // 2. Members Collection (with optional referredBy & lastCheckInAt reserved)
+    cloud.unsubs.push(fs.onSnapshot(fs.collection(db, 'gyms', gymId, 'members'), { includeMetadataChanges: true }, function(snap) {
+      updateSyncMeta(snap);
+      var arr = [];
+      snap.forEach(function(docSnap) {
+        var d = docSnap.data() || {};
+        arr.push({
+          id: String(d.id || docSnap.id),
+          name: String(d.name || ''),
+          phone: normalizePhone(d.phone || ''),
+          planKey: d.planKey || 'monthly',
+          batch: d.batch || 'morning',
+          startDate: d.startDate || d.expiryDate || getISTDate(),
+          expiryDate: d.expiryDate || getISTDate(),
+          balanceDue: Math.max(0, Math.round(Number(d.balanceDue || 0))),
+          archived: !!d.archived,
+          frozenUntil: d.frozenUntil || null,
+          frozenAt: d.frozenAt || null,
+          referredBy: d.referredBy || null,
+          lastCheckInIst: d.lastCheckInIst || null,
+          visits: []
+        });
+      });
+      state.members = arr;
+      mergeCheckinsIntoMembers();
+      stateVersion++;
+      persistCloudMirror();
+      safeCloudRender();
+    }, function(err) {
+      logAppError('onSnapshot.members', err, gymId);
+    }));
+
+    // 3. Check-Ins Collection (Append-Only)
+    cloud.unsubs.push(fs.onSnapshot(fs.collection(db, 'gyms', gymId, 'checkins'), { includeMetadataChanges: true }, function(snap) {
+      updateSyncMeta(snap);
+      var arr = [];
+      snap.forEach(function(docSnap) {
+        var d = docSnap.data() || {};
+        arr.push({
+          id: docSnap.id,
+          memberId: String(d.memberId || ''),
+          memberName: String(d.memberName || ''),
+          date: String(d.date || ''),
+          time: String(d.time || '07:00'),
+          override: !!d.override
+        });
+      });
+      cloud.cacheCheckins = arr;
+      mergeCheckinsIntoMembers();
+      stateVersion++;
+      persistCloudMirror();
+      safeCloudRender();
+    }, function(err) {
+      logAppError('onSnapshot.checkins', err, gymId);
+    }));
+
+    // 4. Payments Collection (Append-Only Ledger)
+    cloud.unsubs.push(fs.onSnapshot(fs.collection(db, 'gyms', gymId, 'payments'), { includeMetadataChanges: true }, function(snap) {
+      updateSyncMeta(snap);
+      var arr = [];
+      snap.forEach(function(docSnap) {
+        var d = docSnap.data() || {};
+        var tx = {
+          id: String(d.id || docSnap.id),
+          receiptNo: String(d.receiptNo || ''),
+          memberId: String(d.memberId || ''),
+          memberName: String(d.memberName || ''),
+          type: String(d.type || 'new'),
+          planLabel: String(d.planLabel || 'Monthly'),
+          amount: Math.round(Number(d.amount || 0)),
+          balanceAfter: Math.max(0, Math.round(Number(d.balanceAfter || 0))),
+          mode: String(d.mode || 'UPI'),
+          ref: String(d.ref || ''),
+          date: String(d.date || ''),
+          time: String(d.time || '09:00'),
+          validTill: String(d.validTill || d.date || ''),
+          reversed: !!d.reversed
+        };
+        if (tx.mode === 'Split' && d.cashAmount != null && d.upiAmount != null) {
+          tx.cashAmount = Math.round(Number(d.cashAmount || 0));
+          tx.upiAmount = Math.round(Number(d.upiAmount || 0));
+        }
+        arr.push(tx);
+      });
+      arr.sort(function(a, b) {
+        var ka = String(a.date || '') + ' ' + String(a.time || '') + ' ' + String(a.receiptNo || '');
+        var kb = String(b.date || '') + ' ' + String(b.time || '') + ' ' + String(b.receiptNo || '');
+        return ka < kb ? -1 : (ka > kb ? 1 : 0);
+      });
+      state.ledger = arr;
+      stateVersion++;
+      persistCloudMirror();
+      safeCloudRender();
+    }, function(err) {
+      logAppError('onSnapshot.payments', err, gymId);
+    }));
+
+    // 5. Leads Collection (with optional referredBy reserved; hides Converted)
+    cloud.unsubs.push(fs.onSnapshot(fs.collection(db, 'gyms', gymId, 'leads'), { includeMetadataChanges: true }, function(snap) {
+      updateSyncMeta(snap);
+      var arr = [];
+      snap.forEach(function(docSnap) {
+        var d = docSnap.data() || {};
+        if (d.stage === 'Converted') return;
+        arr.push({
+          id: String(d.id || docSnap.id),
+          name: String(d.name || ''),
+          phone: normalizePhone(d.phone || ''),
+          planKey: d.planKey || 'monthly',
+          batch: d.batch || 'morning',
+          stage: d.stage || 'New',
+          date: d.date || getISTDate(),
+          referredBy: d.referredBy || null
+        });
+      });
+      arr.sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      state.leads = arr;
+      stateVersion++;
+      persistCloudMirror();
+      safeCloudRender();
+    }, function(err) {
+      logAppError('onSnapshot.leads', err, gymId);
+    }));
+
+    // 6. OWNER-ONLY Listeners (Expenses & Staff Directory — NEVER attached on Staff devices)
+    if (role === 'owner') {
+      cloud.unsubs.push(fs.onSnapshot(fs.collection(db, 'gyms', gymId, 'expenses'), { includeMetadataChanges: true }, function(snap) {
+        updateSyncMeta(snap);
+        var arr = [];
+        snap.forEach(function(docSnap) {
+          var d = docSnap.data() || {};
+          arr.push({
+            id: String(d.id || docSnap.id),
+            title: String(d.title || ''),
+            amount: Math.round(Number(d.amount || 0)),
+            date: String(d.date || getISTDate()),
+            voided: !!d.voided
+          });
+        });
+        arr.sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+        state.expenses = arr;
+        stateVersion++;
+        persistCloudMirror();
+        safeCloudRender();
+      }, function(err) {
+        logAppError('onSnapshot.expenses', err, gymId);
+      }));
+
+      cloud.unsubs.push(fs.onSnapshot(fs.collection(db, 'gyms', gymId, 'staff'), function(snap) {
+        var sArr = [];
+        snap.forEach(function(docSnap) {
+          var d = docSnap.data() || {};
+          sArr.push({
+            uid: docSnap.id,
+            role: d.role || 'staff',
+            label: d.label || (d.role === 'owner' ? 'Owner Phone' : 'Reception Desk'),
+            email: d.email || '',
+            active: d.active !== false
+          });
+        });
+        cloud.staffList = sArr;
+        safeCloudRender();
+      }, function(err) {
+        logAppError('onSnapshot.staff', err, gymId);
+      }));
+    } else {
+      state.expenses = [];
+      cloud.staffList = [];
+    }
+  }
+
+  function runCloudTask(label, fn) {
+    if (!cloud.connected || !cloud.gymId || !fb.db || !fb.fsMod) return;
+    try {
+      var p = fn(fb.db, fb.fsMod, cloud.gymId, cloud.uid);
+      if (p && typeof p.catch === 'function') {
+        p.catch(function(err) {
+          logAppError('cloud.' + label, err, cloud.gymId);
+          if (err && err.code === 'permission-denied') {
+            showToast('Permission denied by server rules', 'danger');
+          } else if (!cloud.online) {
+            showToast('Saved offline — will sync automatically', 'warn');
+          } else {
+            showToast('Cloud sync error logged (see Dev Hub)', 'warn');
+          }
+        });
+      }
+    } catch (err) {
+      logAppError('cloud.' + label, err, cloud.gymId);
+    }
+  }
+
+  function cloudSyncMemberAdd(memberObj, txObj, visitEntry) {
+    runCloudTask('addMember', function(db, fs, gymId, uid) {
+      var batch = fs.writeBatch(db);
+      var mRef = fs.doc(db, 'gyms', gymId, 'members', memberObj.id);
+      batch.set(mRef, {
+        id: memberObj.id,
+        name: memberObj.name,
+        nameLower: memberObj.name.toLowerCase(),
+        phone: memberObj.phone,
+        planKey: memberObj.planKey,
+        batch: memberObj.batch,
+        startDate: memberObj.startDate,
+        expiryDate: memberObj.expiryDate,
+        balanceDue: Math.max(0, Math.round(Number(memberObj.balanceDue || 0))),
+        archived: false,
+        frozenUntil: null,
+        frozenAt: null,
+        referredBy: memberObj.referredBy || null,
+        lastCheckInIst: visitEntry ? visitEntry.date : null,
+        lastCheckInAt: visitEntry ? fs.serverTimestamp() : null,
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp()
+      });
+      if (visitEntry) {
+        var cId = makeCloudId('chk');
+        batch.set(fs.doc(db, 'gyms', gymId, 'checkins', cId), {
+          memberId: memberObj.id,
+          memberName: memberObj.name,
+          date: visitEntry.date,
+          time: visitEntry.time,
+          override: !!visitEntry.override,
+          createdBy: uid,
+          createdAt: fs.serverTimestamp()
+        });
+      }
+      if (txObj && txObj.amount > 0) {
+        var br = computePaymentBreakdown(txObj.mode, txObj.amount, txObj.cashAmount, txObj.upiAmount);
+        batch.set(fs.doc(db, 'gyms', gymId, 'payments', txObj.id), {
+          id: txObj.id,
+          receiptNo: txObj.receiptNo,
+          memberId: txObj.memberId,
+          memberName: txObj.memberName,
+          type: txObj.type,
+          planLabel: txObj.planLabel,
+          amount: Math.round(txObj.amount),
+          balanceAfter: Math.max(0, Math.round(txObj.balanceAfter || 0)),
+          mode: txObj.mode,
+          cashAmount: br.cashAmount,
+          upiAmount: br.upiAmount,
+          cardAmount: br.cardAmount,
+          ref: txObj.ref || '',
+          date: txObj.date,
+          time: txObj.time,
+          validTill: txObj.validTill,
+          reversed: false,
+          createdBy: uid,
+          createdAt: fs.serverTimestamp()
+        });
+      }
+      batch.update(fs.doc(db, 'gyms', gymId), {
+        nextMemberNum: state.meta.nextMemberNum,
+        nextReceiptSeq: state.meta.nextReceiptSeq,
+        updatedAt: fs.serverTimestamp()
+      });
+      return batch.commit();
+    });
+  }
+
+  function cloudSyncCheckIn(m, visitEntry) {
+    runCloudTask('checkIn', function(db, fs, gymId, uid) {
+      var batch = fs.writeBatch(db);
+      var cId = makeCloudId('chk');
+      batch.set(fs.doc(db, 'gyms', gymId, 'checkins', cId), {
+        memberId: m.id,
+        memberName: m.name,
+        date: visitEntry.date,
+        time: visitEntry.time,
+        override: !!visitEntry.override,
+        createdBy: uid,
+        createdAt: fs.serverTimestamp()
+      });
+      batch.update(fs.doc(db, 'gyms', gymId, 'members', m.id), {
+        expiryDate: m.expiryDate,
+        frozenUntil: m.frozenUntil || null,
+        frozenAt: m.frozenAt || null,
+        lastCheckInIst: visitEntry.date,
+        lastCheckInAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp()
+      });
+      return batch.commit();
+    });
+  }
+
+  function cloudSyncMemberUpdate(m, extra) {
+    runCloudTask('updateMember', function(db, fs, gymId) {
+      var payload = Object.assign({
+        name: m.name,
+        nameLower: m.name.toLowerCase(),
+        phone: m.phone,
+        planKey: m.planKey,
+        batch: m.batch,
+        expiryDate: m.expiryDate,
+        balanceDue: Math.max(0, Math.round(Number(m.balanceDue || 0))),
+        archived: !!m.archived,
+        frozenUntil: m.frozenUntil || null,
+        frozenAt: m.frozenAt || null,
+        updatedAt: fs.serverTimestamp()
+      }, extra || {});
+      return fs.updateDoc(fs.doc(db, 'gyms', gymId, 'members', m.id), payload);
+    });
+  }
+
+  function cloudSyncPaymentAndMember(m, txObj) {
+    runCloudTask('recordPayment', function(db, fs, gymId, uid) {
+      var batch = fs.writeBatch(db);
+      batch.update(fs.doc(db, 'gyms', gymId, 'members', m.id), {
+        planKey: m.planKey,
+        expiryDate: m.expiryDate,
+        balanceDue: Math.max(0, Math.round(Number(m.balanceDue || 0))),
+        frozenUntil: m.frozenUntil || null,
+        frozenAt: m.frozenAt || null,
+        updatedAt: fs.serverTimestamp()
+      });
+      var br = computePaymentBreakdown(txObj.mode, txObj.amount, txObj.cashAmount, txObj.upiAmount);
+      batch.set(fs.doc(db, 'gyms', gymId, 'payments', txObj.id), {
+        id: txObj.id,
+        receiptNo: txObj.receiptNo,
+        memberId: txObj.memberId,
+        memberName: txObj.memberName,
+        type: txObj.type,
+        planLabel: txObj.planLabel,
+        amount: Math.round(txObj.amount),
+        balanceAfter: Math.max(0, Math.round(txObj.balanceAfter || 0)),
+        mode: txObj.mode,
+        cashAmount: br.cashAmount,
+        upiAmount: br.upiAmount,
+        cardAmount: br.cardAmount,
+        ref: txObj.ref || '',
+        date: txObj.date,
+        time: txObj.time,
+        validTill: txObj.validTill,
+        reversed: false,
+        createdBy: uid,
+        createdAt: fs.serverTimestamp()
+      });
+      batch.update(fs.doc(db, 'gyms', gymId), {
+        nextMemberNum: state.meta.nextMemberNum,
+        nextReceiptSeq: state.meta.nextReceiptSeq,
+        updatedAt: fs.serverTimestamp()
+      });
+      return batch.commit();
+    });
+  }
+
+  function cloudSyncPaymentReversal(txObj, memberObj) {
+    runCloudTask('reversePayment', function(db, fs, gymId, uid) {
+      var batch = fs.writeBatch(db);
+      batch.update(fs.doc(db, 'gyms', gymId, 'payments', txObj.id), {
+        reversed: !!txObj.reversed,
+        reversedAt: fs.serverTimestamp(),
+        reversedBy: uid
+      });
+      if (memberObj) {
+        batch.update(fs.doc(db, 'gyms', gymId, 'members', memberObj.id), {
+          balanceDue: Math.max(0, Math.round(Number(memberObj.balanceDue || 0))),
+          updatedAt: fs.serverTimestamp()
+        });
+      }
+      return batch.commit();
+    });
+  }
+
+  function cloudSyncExpense(ex, isNew) {
+    runCloudTask('saveExpense', function(db, fs, gymId, uid) {
+      var ref = fs.doc(db, 'gyms', gymId, 'expenses', ex.id);
+      if (isNew) {
+        return fs.setDoc(ref, {
+          id: ex.id,
+          title: ex.title,
+          amount: Math.round(ex.amount),
+          date: ex.date,
+          voided: false,
+          createdBy: uid,
+          createdAt: fs.serverTimestamp(),
+          updatedAt: fs.serverTimestamp()
+        });
+      }
+      return fs.updateDoc(ref, {
+        title: ex.title,
+        amount: Math.round(ex.amount),
+        voided: !!ex.voided,
+        updatedAt: fs.serverTimestamp()
+      });
+    });
+  }
+
+  function cloudSyncLead(l) {
+    runCloudTask('saveLead', function(db, fs, gymId) {
+      return fs.setDoc(fs.doc(db, 'gyms', gymId, 'leads', l.id), {
+        id: l.id,
+        name: l.name,
+        phone: l.phone,
+        planKey: l.planKey,
+        batch: l.batch || 'morning',
+        stage: l.stage || 'New',
+        date: l.date || getISTDate(),
+        referredBy: l.referredBy || null,
+        updatedAt: fs.serverTimestamp()
+      }, { merge: true });
+    });
+  }
+
+  function cloudSyncLeadConvert(leadId, memberObj, txObj, visitEntry) {
+    runCloudTask('convertLead', function(db, fs, gymId, uid) {
+      var batch = fs.writeBatch(db);
+      batch.set(fs.doc(db, 'gyms', gymId, 'members', memberObj.id), {
+        id: memberObj.id,
+        name: memberObj.name,
+        nameLower: memberObj.name.toLowerCase(),
+        phone: memberObj.phone,
+        planKey: memberObj.planKey,
+        batch: memberObj.batch,
+        startDate: memberObj.startDate,
+        expiryDate: memberObj.expiryDate,
+        balanceDue: 0,
+        archived: false,
+        frozenUntil: null,
+        frozenAt: null,
+        referredBy: memberObj.referredBy || null,
+        lastCheckInIst: visitEntry.date,
+        lastCheckInAt: fs.serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp()
+      });
+      batch.set(fs.doc(db, 'gyms', gymId, 'checkins', makeCloudId('chk')), {
+        memberId: memberObj.id,
+        memberName: memberObj.name,
+        date: visitEntry.date,
+        time: visitEntry.time,
+        override: false,
+        createdBy: uid,
+        createdAt: fs.serverTimestamp()
+      });
+      var br = computePaymentBreakdown(txObj.mode, txObj.amount, 0, 0);
+      batch.set(fs.doc(db, 'gyms', gymId, 'payments', txObj.id), {
+        id: txObj.id,
+        receiptNo: txObj.receiptNo,
+        memberId: txObj.memberId,
+        memberName: txObj.memberName,
+        type: 'new',
+        planLabel: txObj.planLabel,
+        amount: Math.round(txObj.amount),
+        balanceAfter: 0,
+        mode: txObj.mode,
+        cashAmount: br.cashAmount,
+        upiAmount: br.upiAmount,
+        cardAmount: br.cardAmount,
+        ref: '',
+        date: txObj.date,
+        time: txObj.time,
+        validTill: txObj.validTill,
+        reversed: false,
+        createdBy: uid,
+        createdAt: fs.serverTimestamp()
+      });
+      batch.update(fs.doc(db, 'gyms', gymId, 'leads', leadId), {
+        stage: 'Converted',
+        convertedMemberId: memberObj.id,
+        updatedAt: fs.serverTimestamp()
+      });
+      batch.update(fs.doc(db, 'gyms', gymId), {
+        nextMemberNum: state.meta.nextMemberNum,
+        nextReceiptSeq: state.meta.nextReceiptSeq,
+        updatedAt: fs.serverTimestamp()
+      });
+      return batch.commit();
+    });
+  }
+
+  function cloudSyncSettings() {
+    runCloudTask('saveSettings', function(db, fs, gymId) {
+      // NEVER touch ownerUid, planStatus, paidUntil, planTier, or createdAt (locked in firestore.rules)
+      return fs.updateDoc(fs.doc(db, 'gyms', gymId), {
+        gymName: state.settings.gymName,
+        gymPhone: state.settings.gymPhone || '',
+        upiId: state.settings.upiId,
+        prices: state.settings.prices,
+        waGroupName: state.settings.waGroupName || '',
+        waGroupLink: state.settings.waGroupLink || '',
+        ownerPinHash: state.meta.ownerPinHash,
+        staffPinHash: state.meta.staffPinHash,
+        updatedAt: fs.serverTimestamp()
+      });
+    });
+  }
+
+  // Airplane Mode / Wi-Fi Recovery Listeners
+  window.addEventListener('offline', function() {
+    cloud.online = false;
+    if (cloud.connected) {
+      showToast('Offline — changes saved locally, will sync automatically', 'warn');
+      safeCloudRender();
+    }
+  });
+  window.addEventListener('online', function() {
+    cloud.online = true;
+    if (cloud.sdkState === 'error') {
+      loadFirebaseSDK().catch(function() {});
+    }
+    if (cloud.connected && fb.db && fb.fsMod) {
+      var done = false;
+      var finish = function() {
+        if (done) return;
+        done = true;
+        cloud.hasPendingWrites = false;
+        cloud.lastSyncAt = getISTTime();
+        showToast('Back online — cloud synced');
+        safeCloudRender();
+      };
+      fb.fsMod.waitForPendingWrites(fb.db).then(finish).catch(finish);
+      setTimeout(finish, 4000);
+    } else if (cloud.status === 'error' && fb.auth && fb.auth.currentUser) {
+      resolveCloudTenant(fb.auth.currentUser);
+    }
+  });
+  document.addEventListener('focusout', function() {
+    if (cloud.renderDeferred) {
+      setTimeout(function() { if (cloud.renderDeferred && !isTypingInMain()) safeCloudRender(); }, 80);
+    }
+  });
 
   /* ---------- 4. 100% OFFLINE ISO-18004 QR GENERATOR (VERSIONS 1-5, ECC-L) ---------- */
   var QRGen = (function() {
@@ -975,7 +1931,8 @@
     archive: 'M3 6h18v4H3zM5 10v10h14V10M10 14h4',
     close: 'M6 6l12 12M18 6L6 18',
     chevron: 'M6 9l6 6 6-6',
-    sparkle: 'M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z'
+    sparkle: 'M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z',
+    cloud: 'M7 18h10a4 4 0 00.8-7.9A5.5 5.5 0 007.2 8.5 3.5 3.5 0 007 18z'
   };
   function ico(name, sz) {
     var s = sz || 16;
@@ -1252,7 +2209,11 @@
   function getModalVersionStamp() { return stateVersion + ':' + (ui.role || ''); }
   function saveState() {
     stateVersion++;
-    safeSet(STORAGE_KEY, JSON.stringify(state));
+    if (cloud.connected && cloud.gymId) {
+      persistCloudMirror();
+    } else {
+      safeSet(STORAGE_KEY, JSON.stringify(state));
+    }
   }
   var mediaCache = { rcpt: {}, pass: {}, upi: {}, order: { rcpt: [], pass: [], upi: [] } };
   function putMediaCache(bucket, key, val) {
@@ -2014,8 +2975,10 @@
       var mtc = document.getElementById('meta-theme-color');
       if (mtc) mtc.setAttribute('content', th === 'light' ? '#EEF0E9' : '#0A0A0A');
 
-      document.getElementById('demo-bar-host').innerHTML = state.meta.isDemo ? (
+      document.getElementById('demo-bar-host').innerHTML = (state.meta.isDemo && !cloud.connected) ? (
         '<div class="demo-bar"><span>Demo Mode · Sample Gym</span><button data-action="reset-demo">Reset Demo</button></div>'
+      ) : (cloud.connected && !cloud.online) ? (
+        '<div class="demo-bar"><span>Offline · Saved locally, will sync automatically</span><button data-action="open-cloud-auth">Status</button></div>'
       ) : '';
 
       var activeCnt = getActiveMemberCount();
@@ -2305,7 +3268,11 @@
       '<div class="pin-grid">' +
         keys.map(function(k) { return '<button class="pin-key" data-action="pin-key" data-val="' + k + '">' + k + '</button>'; }).join('') +
       '</div>' +
-      '<div style="margin-top:18px;"><button class="btn btn-secondary btn-sm" data-action="open-pin-recovery">Forgot Owner PIN?</button></div>' +
+      '<div class="row" style="margin-top:18px;justify-content:center;flex-wrap:wrap;">' +
+        '<button class="btn btn-secondary btn-sm" data-action="open-pin-recovery">Forgot Owner PIN?</button>' +
+        '<button class="btn btn-secondary btn-sm" data-action="open-cloud-auth">' + ico('cloud', 14) + '<span>' + (cloud.connected ? 'Cloud Connected' : (cloud.status === 'needs_setup' ? 'Finish Cloud Setup' : 'Cloud Sign In')) + '</span></button>' +
+      '</div>' +
+      (cloud.connected ? '<div class="sub-txt" style="margin-top:8px;">Signed in: ' + esc(cloud.email || '') + ' (' + esc(cloud.role || '') + ')</div>' : '') +
     '</div>';
   }
 
@@ -2324,7 +3291,12 @@
         '<div class="stat-tile"><div class="stat-lbl">Today\'s UPI</div><div class="stat-val" style="color:var(--ink);">' + fmtINR(tUpi) + '</div></div>' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Card</div><div class="stat-val">' + fmtINR(tCard) + '</div></div>' +
       '</div>' +
-      '<button class="btn btn-secondary btn-full" style="margin-top:12px;" data-action="lock-session">' + ico('lock', 15) + '<span>Lock Desk</span></button>' +
+      (cloud.connected
+        ? '<div class="row-between" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--e1);border:var(--rim);">' +
+            '<div style="min-width:0;"><div style="font-size:12px;font-weight:800;">' + (cloud.online ? 'Cloud Sync Live' : 'Offline — Queued') + '</div><div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(cloud.email || '') + '</div></div>' +
+            '<button class="btn btn-secondary btn-xs" data-action="cloud-sign-out">Sign Out</button>' +
+          '</div>'
+        : '<button class="btn btn-secondary btn-full" style="margin-top:12px;" data-action="lock-session">' + ico('lock', 15) + '<span>Lock Desk</span></button>') +
     '</div>';
   }
 
@@ -2437,6 +3409,37 @@
       '</div>' +
       '<div id="set-err" class="field-err" style="margin-bottom:8px;"></div>' +
       '<button class="btn btn-primary btn-full" data-action="save-settings">Save Settings</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="row-between" style="margin-bottom:10px;">' +
+        '<div><b>Cloud Sync (gymly-prod)</b><div class="sub-txt">' +
+          (cloud.connected
+            ? (esc(cloud.email || '') + ' · ' + (cloud.online ? (cloud.hasPendingWrites ? 'Syncing...' : 'Synced') : 'Offline (Queued)'))
+            : 'Multi-device real-time sync &amp; offline cache') +
+        '</div></div>' +
+        '<span class="pill ' + (cloud.connected ? (cloud.online ? 'pill-green' : 'pill-warn') : 'pill-muted') + '">' +
+          (cloud.connected ? (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') : 'LOCAL') +
+        '</span>' +
+      '</div>' +
+      (cloud.connected
+        ? '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:10px;font-size:12px;">' +
+            '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
+            '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Read-only') + '</span>' +
+          '</div>' +
+          '<div class="grid-2" style="margin-bottom:10px;">' +
+            '<button class="btn btn-primary btn-sm" data-action="open-link-staff">+ Link Staff Device</button>' +
+            '<button class="btn btn-secondary btn-sm" data-action="cloud-sign-out">Sign Out</button>' +
+          '</div>' +
+          (cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length
+            ? '<div class="section-head" style="margin:6px 0 6px;"><span>Linked Reception Staff</span><span>' + cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length + '</span></div>' +
+              cloud.staffList.filter(function(s) { return s.role === 'staff'; }).map(function(s) {
+                return '<div class="row-between" style="padding:7px 0;border-top:1px solid var(--border);font-size:12px;">' +
+                  '<div style="min-width:0;"><b>' + esc(s.label || 'Reception') + '</b><div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(s.email || s.uid) + '</div></div>' +
+                  '<button class="btn ' + (s.active ? 'btn-danger' : 'btn-primary') + ' btn-xs" data-action="toggle-staff-active" data-id="' + esc(s.uid) + '" data-val="' + (s.active ? '0' : '1') + '">' + (s.active ? 'Revoke' : 'Enable') + '</button>' +
+                '</div>';
+              }).join('')
+            : '<div class="sub-txt">No Reception Staff devices linked yet.</div>')
+        : '<button class="btn btn-primary btn-sm btn-full" data-action="open-cloud-auth">' + ico('cloud', 15) + '<span>Sign In / Enable Cloud Sync</span></button>') +
     '</div>' +
     '<div class="card">' +
       '<div class="section-head" style="margin:0 0 10px;"><span>Theme &amp; Backups</span><span>' + ico('settings', 13) + '</span></div>' +
@@ -3116,18 +4119,27 @@
       buildHtml: function() {
         var isLive = !state.meta.isDemo;
         var kb = (JSON.stringify(state).length / 1024).toFixed(1);
-        return '<div class="modal-head"><div><h3>Developer Hub</h3><div class="sub-txt">' + (isLive ? 'Live Mode' : 'Demo Mode') + ' · ' + esc(state.settings.gymName) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        var errCnt = appErrors.length;
+        return '<div class="modal-head"><div><h3>Developer Hub</h3><div class="sub-txt">' + (cloud.connected ? 'Cloud Live' : (isLive ? 'Local Live' : 'Demo Mode')) + ' · ' + esc(state.settings.gymName) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="card" style="padding:12px;">' +
-              '<div class="row-between" style="margin-bottom:8px;"><b>Workspace Diagnostics</b><span class="pill ' + (isLive ? 'pill-green' : 'pill-warn') + '">' + (isLive ? 'LIVE' : 'DEMO') + '</span></div>' +
+              '<div class="row-between" style="margin-bottom:8px;"><b>Workspace Diagnostics</b><span class="pill ' + (cloud.connected ? 'pill-green' : (isLive ? 'pill-cyan' : 'pill-warn')) + '">' + (cloud.connected ? 'CLOUD' : (isLive ? 'LOCAL LIVE' : 'DEMO')) + '</span></div>' +
               '<div class="grid-3">' +
                 '<div><div class="sub-txt">Members</div><b>' + state.members.length + '</b></div>' +
                 '<div><div class="sub-txt">Ledger</div><b>' + state.ledger.length + '</b></div>' +
                 '<div><div class="sub-txt">Storage</div><b>' + kb + ' KB</b></div>' +
               '</div>' +
+              '<div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;" class="sub-txt">' +
+                'SDK v' + FIREBASE_SDK_VER + ' (' + esc(cloud.sdkState) + ') · Cache: <b>' + esc(cloud.persistenceMode) + '</b> · Net: <b>' + (cloud.online ? 'Online' : 'Offline') + '</b>' +
+                (cloud.connected ? ('<br/>Gym: <b>' + esc(cloud.gymId) + '</b> · Role: <b>' + esc(cloud.role) + '</b> · Plan: <b>' + esc(cloud.billing.planStatus || '-') + '</b>') : '') +
+              '</div>' +
             '</div>' +
-            '<div class="section-head" style="margin-top:4px;"><span>QA &amp; Stress Suite</span></div>' +
-            '<button class="btn btn-primary btn-full" style="margin-bottom:12px;" data-action="dev-run-qa">Run 45-Point QA &amp; 500-Member Stress</button>' +
+            '<div class="section-head" style="margin-top:4px;"><span>QA &amp; Diagnostics</span></div>' +
+            '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="dev-run-qa">Run 45-Point QA &amp; 500-Member Stress</button>' +
+            '<div class="grid-2" style="margin-bottom:12px;">' +
+              '<button class="btn btn-secondary btn-sm" data-action="open-error-log">Error Log (' + errCnt + ')</button>' +
+              '<button class="btn btn-secondary btn-sm" data-action="open-cloud-auth">' + ico('cloud', 14) + '<span>Cloud Sync</span></button>' +
+            '</div>' +
             '<div class="section-head"><span>Workspace Controls</span></div>' +
             '<div class="grid-2" style="margin-bottom:10px;">' +
               '<button class="btn btn-secondary btn-sm" data-action="open-setup-wizard">Launch Setup Wizard</button>' +
@@ -3144,6 +4156,131 @@
             '</div>' +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-secondary btn-full" data-action="close-modal">Close &amp; Re-Lock Hub</button></div>';
+      }
+    });
+  }
+
+  function openErrorLogModal() {
+    pushModal({
+      key: 'dev-error-log',
+      buildHtml: function() {
+        var list = appErrors.slice().reverse();
+        return '<div class="modal-head"><div><h3>Client Error Log</h3><div class="sub-txt">' + list.length + ' captured (last 50 local + cloud telemetry)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            (list.length
+              ? list.map(function(er) {
+                  return '<div class="rich-card" style="padding:10px 12px;">' +
+                    '<div class="row-between" style="margin-bottom:4px;"><span class="pill pill-danger">' + esc(er.source) + '</span><span class="sub-txt" style="font-size:11px;">' + esc((er.ts || '').replace('T', ' ').slice(0, 19)) + '</span></div>' +
+                    (er.code ? '<div style="font-size:11.5px;font-weight:800;color:var(--warn-text);">Code: ' + esc(er.code) + '</div>' : '') +
+                    '<div style="font-size:12px;word-break:break-word;margin-top:2px;">' + esc(er.message) + '</div>' +
+                    (er.ctx ? '<div class="sub-txt" style="font-size:11px;margin-top:2px;">' + esc(er.ctx) + '</div>' : '') +
+                  '</div>';
+                }).join('')
+              : '<div class="empty-state"><div class="empty-ico">' + ico('check', 22) + '</div><div class="empty-title">Zero errors logged</div><div>window.onerror, unhandled rejections, and Firestore errors appear here.</div></div>') +
+          '</div>' +
+          '<div class="modal-foot"><div class="grid-2">' +
+            '<button class="btn btn-secondary" data-action="copy-error-log">Copy Log JSON</button>' +
+            '<button class="btn btn-danger" data-action="clear-error-log">Clear Log</button>' +
+          '</div></div>';
+      }
+    });
+  }
+
+  function openCloudAuthModal() {
+    pushModal({
+      key: 'cloud-auth',
+      buildHtml: function() {
+        if (cloud.connected) {
+          return '<div class="modal-head"><div><h3>Cloud Sync Status</h3><div class="sub-txt">gymly-prod · SDK v' + FIREBASE_SDK_VER + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner ' + (cloud.online ? 'ok' : 'warn') + '">' +
+                (cloud.online
+                  ? (cloud.hasPendingWrites ? 'Syncing offline changes to cloud...' : 'Connected &amp; synced in real time (' + esc(cloud.persistenceMode) + ' cache).')
+                  : 'Offline mode — all check-ins &amp; payments are saved locally and will sync automatically when Wi-Fi/data returns.') +
+              '</div>' +
+              '<div class="card" style="padding:12px;">' +
+                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Account</span><b>' + esc(cloud.email || '') + '</b></div>' +
+                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Role</span><span class="pill ' + (cloud.role === 'owner' ? 'pill-volt' : 'pill-cyan') + '">' + esc(cloud.role === 'owner' ? 'Owner' : 'Reception Staff') + '</span></div>' +
+                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Gym ID</span><b style="font-size:12px;">' + esc(cloud.gymId || '') + '</b></div>' +
+                '<div class="row-between"><span class="sub-txt">Plan (Read-Only)</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' +
+              '</div>' +
+              (cloud.role === 'owner' ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-link-staff">+ Link Reception Staff Device</button>' : '') +
+              '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out (Return to Local / Demo)</button>' +
+            '</div>';
+        }
+        if (cloud.status === 'needs_setup' && cloud.uid) {
+          return '<div class="modal-head"><div><h3>Finish Cloud Setup</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner warn">Your Firebase account is signed in, but not linked to a gym yet.</div>' +
+              '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-cloud-bootstrap">Open Cloud Workspace Setup</button>' +
+              '<button class="btn btn-secondary btn-full" data-action="cloud-sign-out">Sign Out</button>' +
+            '</div>';
+        }
+        return '<div class="modal-head"><div><h3>Gymly Cloud Sign In</h3><div class="sub-txt">Multi-device sync · gymly-prod</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="banner ok">Sign in with your Gymly Owner or Reception Staff email. Demo Mode stays available offline anytime.</div>' +
+            (!cloud.online ? '<div class="banner warn">You are currently offline. Connect to Wi-Fi/data for first-time sign-in.</div>' : '') +
+            '<div class="field"><label>Email *</label><input id="ca-email" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner@yourgym.gymly.in" /></div>' +
+            '<div class="field"><label>Password *</label><input id="ca-pass" class="input" type="password" enterkeyhint="go" placeholder="Password" /></div>' +
+            '<div id="ca-err" class="field-err" style="display:none;"></div>' +
+          '</div>' +
+          '<div class="modal-foot"><button id="ca-submit-btn" class="btn btn-primary btn-full" data-action="cloud-sign-in">' + ico('cloud', 16) + '<span>Sign In to Cloud</span></button></div>';
+      }
+    });
+  }
+
+  function openCloudBootstrapModal() {
+    pushModal({
+      key: 'cloud-bootstrap',
+      buildHtml: function() {
+        var isOwnerTab = cloud.bootstrapTab !== 'staff';
+        return '<div class="modal-head"><div><h3>Cloud Workspace Setup</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="seg" style="margin-bottom:12px;">' +
+              '<button class="' + (isOwnerTab ? 'active' : '') + '" data-action="cb-set-tab" data-val="owner">Gym Owner (New Gym)</button>' +
+              '<button class="' + (!isOwnerTab ? 'active' : '') + '" data-action="cb-set-tab" data-val="staff">Reception Staff</button>' +
+            '</div>' +
+            (isOwnerTab
+              ? '<div class="banner ok">Creates your gym workspace, Owner access, and 14-day trial atomically in one step.</div>' +
+                '<div class="field"><label>Gym Name (2–40 chars) *</label><input id="cb-name" class="input" maxlength="40" placeholder="e.g. Apex Fitness Studio" /></div>' +
+                '<div class="field"><label>Gym UPI ID (name@handle) *</label><input id="cb-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
+                '<div class="grid-2">' +
+                  '<div class="field"><label>Owner PIN (4 digits) *</label><input id="cb-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="1234" /></div>' +
+                  '<div class="field"><label>Staff PIN (4 digits)</label><input id="cb-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Default 0000" /></div>' +
+                '</div>' +
+                '<div id="cb-err" class="field-err" style="display:none;"></div>'
+              : '<div class="banner warn">Share your Staff UID below with your Gym Owner. Once linked from Owner → Settings → Cloud Sync, tap Check Access.</div>' +
+                '<div class="card" style="padding:12px;">' +
+                  '<div class="sub-txt">Your Reception Staff UID</div>' +
+                  '<div style="font-family:monospace;font-size:12.5px;font-weight:800;word-break:break-all;margin:6px 0 10px;color:var(--ink);">' + esc(cloud.uid || '') + '</div>' +
+                  '<button class="btn btn-primary btn-sm btn-full" data-action="copy-staff-uid">Copy Staff UID</button>' +
+                '</div>' +
+                '<button class="btn btn-secondary btn-full" style="margin-bottom:8px;" data-action="cb-refresh-access">Check Access / Refresh</button>') +
+          '</div>' +
+          '<div class="modal-foot">' +
+            (isOwnerTab
+              ? '<button id="cb-submit-btn" class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="cb-create-gym">Create Cloud Gym</button>'
+              : '') +
+            '<button class="btn btn-secondary btn-sm btn-full" data-action="cloud-sign-out">Sign Out (Stay in Demo Mode)</button>' +
+          '</div>';
+      }
+    });
+  }
+
+  function openLinkStaffModal() {
+    if (!isCloudOwner()) { showToast('Owner cloud login required', 'warn'); return; }
+    pushModal({
+      key: 'link-staff',
+      buildHtml: function() {
+        return '<div class="modal-head"><div><h3>Link Reception Staff</h3><div class="sub-txt">Atomic staff role assignment (Spark Free Tier)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="banner ok">Sign into the Reception account on the desk phone, copy its Staff UID, and paste it below. Reception gets zero access to Expenses, Settings, or Voids.</div>' +
+            '<div class="field"><label>Staff User UID *</label><input id="ls-uid" class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste Firebase User UID" /></div>' +
+            '<div class="field"><label>Staff Email (Optional)</label><input id="ls-email" class="input" type="email" autocapitalize="off" placeholder="desk@yourgym.gymly.in" /></div>' +
+            '<div class="field"><label>Device Label</label><input id="ls-label" class="input" value="Reception Desk" maxlength="32" /></div>' +
+            '<div id="ls-err" class="field-err" style="display:none;"></div>' +
+          '</div>' +
+          '<div class="modal-foot"><button id="ls-submit-btn" class="btn btn-primary btn-full" data-action="confirm-link-staff">Link Reception Staff</button></div>';
       }
     });
   }
@@ -3254,8 +4391,215 @@
     if (act === 'set-engage') { ui.engageSub = val; render(); return; }
     if (act === 'set-owner') { ui.ownerSub = val; render(); return; }
     if (act === 'set-theme') { state.meta.theme = val; saveState(); render(); return; }
-    if (act === 'lock-session') { ui.role = null; ui.pinBuf = ''; render(); showToast('Session locked'); return; }
-    if (act === 'reset-demo') { state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo data reset'); return; }
+    if (act === 'lock-session') {
+      if (isCloudStaff()) { openCloudAuthModal(); return; }
+      ui.role = null; ui.pinBuf = ''; render(); showToast('Session locked'); return;
+    }
+    if (act === 'reset-demo') {
+      if (cloud.connected && fb.auth && fb.authMod) {
+        fb.authMod.signOut(fb.auth).catch(function() {});
+        detachCloudListeners();
+        cloud.connected = false; cloud.status = 'local'; cloud.gymId = null; cloud.role = null;
+      }
+      state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo data reset'); return;
+    }
+
+    // Cloud Sync & Error Log Actions
+    if (act === 'open-cloud-auth') { openCloudAuthModal(); return; }
+    if (act === 'open-cloud-bootstrap') { openCloudBootstrapModal(); return; }
+    if (act === 'open-link-staff') { openLinkStaffModal(); return; }
+    if (act === 'open-error-log') { openErrorLogModal(); return; }
+    if (act === 'copy-error-log') {
+      copyText(JSON.stringify(appErrors, null, 2), 'Error log copied (' + appErrors.length + ')');
+      return;
+    }
+    if (act === 'clear-error-log') {
+      clearErrorLog();
+      var topE = getTopModal(); if (topE) refreshModalItem(topE);
+      showToast('Local error log cleared');
+      return;
+    }
+    if (act === 'cb-set-tab') {
+      cloud.bootstrapTab = val === 'staff' ? 'staff' : 'owner';
+      var topB = getTopModal(); if (topB) refreshModalItem(topB);
+      return;
+    }
+    if (act === 'copy-staff-uid') {
+      copyText(cloud.uid || '', 'Staff UID copied');
+      return;
+    }
+    if (act === 'cb-refresh-access') {
+      if (fb.auth && fb.auth.currentUser) {
+        showToast('Checking cloud access...');
+        resolveCloudTenant(fb.auth.currentUser);
+      }
+      return;
+    }
+    if (act === 'cloud-sign-in') {
+      var caEmail = (document.getElementById('ca-email') || {}).value || '';
+      var caPass = (document.getElementById('ca-pass') || {}).value || '';
+      var caErr = document.getElementById('ca-err');
+      var caBtn = document.getElementById('ca-submit-btn');
+      caEmail = caEmail.trim();
+      function setCaErr(msg) { if (caErr) { caErr.textContent = msg; caErr.style.display = msg ? 'block' : 'none'; } }
+      if (!caEmail || caEmail.indexOf('@') === -1) { setCaErr('Enter a valid email address.'); return; }
+      if (caPass.length < 6) { setCaErr('Enter your password (6+ characters).'); return; }
+      if (!cloud.online) { setCaErr('Connect to internet for first-time sign-in.'); return; }
+      setCaErr('');
+      if (caBtn) { caBtn.disabled = true; caBtn.textContent = 'Signing in...'; }
+      loadFirebaseSDK().then(function() {
+        return fb.authMod.signInWithEmailAndPassword(fb.auth, caEmail, caPass);
+      }).then(function() {
+        closeAllModals();
+        showToast('Signed in — loading gym workspace...');
+      }).catch(function(err) {
+        logAppError('auth.signIn', err, caEmail);
+        var code = err && err.code ? err.code : '';
+        var friendly = (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found')
+          ? 'Invalid email or password.'
+          : (code === 'auth/too-many-requests' ? 'Too many attempts. Wait a minute and retry.' : ('Sign-in failed (' + (code || 'network') + ').'));
+        setCaErr(friendly);
+        if (caBtn) { caBtn.disabled = false; caBtn.innerHTML = ico('cloud', 16) + '<span>Sign In to Cloud</span>'; }
+      });
+      return;
+    }
+    if (act === 'cloud-sign-out') {
+      detachCloudListeners();
+      var pOut = (fb.auth && fb.authMod) ? fb.authMod.signOut(fb.auth) : Promise.resolve();
+      pOut.catch(function(err) { logAppError('auth.signOut', err); }).finally(function() {
+        cloud.uid = null; cloud.email = null; cloud.gymId = null; cloud.role = null;
+        cloud.active = false; cloud.connected = false; cloud.status = 'local';
+        cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
+        state = loadLocalStorageState();
+        ui.role = null; ui.pinBuf = ''; ui.chartSel = null;
+        closeAllModals();
+        render();
+        showToast('Signed out — Local / Demo Mode restored');
+      });
+      return;
+    }
+    if (act === 'cb-create-gym') {
+      var wn = ((document.getElementById('cb-name') || {}).value || '').trim();
+      var wu = ((document.getElementById('cb-upi') || {}).value || '').trim();
+      var wp = ((document.getElementById('cb-opin') || {}).value || '').trim();
+      var wsp = ((document.getElementById('cb-spin') || {}).value || '').trim() || '0000';
+      var cbErr = document.getElementById('cb-err');
+      var cbBtn = document.getElementById('cb-submit-btn');
+      function setCbErr(msg) { if (cbErr) { cbErr.textContent = msg; cbErr.style.display = msg ? 'block' : 'none'; } }
+      if (wn.length < 2 || wn.length > 40) { setCbErr('Enter a gym name (2–40 characters).'); return; }
+      if (!isValidUPI(wu)) { setCbErr('Enter a valid UPI ID like apexfitness@okicici.'); return; }
+      if (!/^\d{4}$/.test(wp)) { setCbErr('Owner PIN must be exactly 4 digits.'); return; }
+      if (!/^\d{4}$/.test(wsp)) { setCbErr('Staff PIN must be exactly 4 digits.'); return; }
+      if (wp === wsp) { setCbErr('Owner PIN and Staff PIN must be different.'); return; }
+      if (!fb.db || !fb.fsMod || !cloud.uid) { setCbErr('Cloud session not ready. Retry sign-in.'); return; }
+      setCbErr('');
+      if (cbBtn) { cbBtn.disabled = true; cbBtn.textContent = 'Creating Cloud Gym...'; }
+      var fs = fb.fsMod;
+      var newGymId = makeGymId(wn);
+      var newSalt = 'GYMLY_' + Math.random().toString(36).slice(2, 10).toUpperCase();
+      var newRec = generateRecoveryCode();
+      var today = getISTDate();
+      var trialEnd = addDaysIST(today, 14);
+      var batch = fs.writeBatch(fb.db);
+      // Atomic 3-doc Owner bootstrap: gyms/{gymId} + gyms/{gymId}/staff/{uid} + userDirectory/{uid}
+      batch.set(fs.doc(fb.db, 'gyms', newGymId), {
+        ownerUid: cloud.uid,
+        gymName: wn,
+        gymPhone: '',
+        upiId: wu,
+        waGroupName: wn + ' Members',
+        waGroupLink: '',
+        prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 },
+        salt: newSalt,
+        ownerPinHash: hashPin(wp, newSalt),
+        staffPinHash: hashPin(wsp, newSalt),
+        recoveryCode: newRec,
+        nextMemberNum: 101,
+        nextReceiptSeq: 1,
+        planStatus: 'trial',
+        planTier: 'founding_599',
+        paidUntil: trialEnd,
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp()
+      });
+      batch.set(fs.doc(fb.db, 'gyms', newGymId, 'staff', cloud.uid), {
+        role: 'owner',
+        active: true,
+        email: cloud.email || '',
+        label: 'Owner Phone',
+        createdAt: fs.serverTimestamp()
+      });
+      batch.set(fs.doc(fb.db, 'userDirectory', cloud.uid), {
+        gymId: newGymId,
+        role: 'owner',
+        active: true,
+        email: cloud.email || '',
+        createdAt: fs.serverTimestamp()
+      });
+      batch.commit().then(function() {
+        closeAllModals();
+        showToast(wn + ' cloud workspace live!');
+        if (fb.auth && fb.auth.currentUser) resolveCloudTenant(fb.auth.currentUser);
+      }).catch(function(err) {
+        logAppError('cloud.bootstrap', err, newGymId);
+        setCbErr('Bootstrap failed: ' + (err && err.code ? err.code : 'check connection & rules'));
+        if (cbBtn) { cbBtn.disabled = false; cbBtn.textContent = 'Create Cloud Gym'; }
+      });
+      return;
+    }
+    if (act === 'confirm-link-staff') {
+      if (!isCloudOwner() || !fb.db || !fb.fsMod) { showToast('Owner cloud login required', 'warn'); return; }
+      var sUid = ((document.getElementById('ls-uid') || {}).value || '').trim();
+      var sEmail = ((document.getElementById('ls-email') || {}).value || '').trim();
+      var sLabel = ((document.getElementById('ls-label') || {}).value || '').trim() || 'Reception Desk';
+      var lsErr = document.getElementById('ls-err');
+      var lsBtn = document.getElementById('ls-submit-btn');
+      function setLsErr(msg) { if (lsErr) { lsErr.textContent = msg; lsErr.style.display = msg ? 'block' : 'none'; } }
+      if (sUid.length < 10) { setLsErr('Paste the full Firebase User UID from the Reception phone.'); return; }
+      if (sUid === cloud.uid) { setLsErr('Cannot link your own Owner UID as Staff.'); return; }
+      setLsErr('');
+      if (lsBtn) { lsBtn.disabled = true; lsBtn.textContent = 'Linking...'; }
+      var fs = fb.fsMod;
+      var batch = fs.writeBatch(fb.db);
+      batch.set(fs.doc(fb.db, 'gyms', cloud.gymId, 'staff', sUid), {
+        role: 'staff',
+        active: true,
+        email: sEmail,
+        label: sLabel,
+        createdAt: fs.serverTimestamp()
+      });
+      batch.set(fs.doc(fb.db, 'userDirectory', sUid), {
+        gymId: cloud.gymId,
+        role: 'staff',
+        active: true,
+        email: sEmail,
+        createdAt: fs.serverTimestamp()
+      });
+      batch.commit().then(function() {
+        popModal(true);
+        showToast('Reception Staff linked!');
+      }).catch(function(err) {
+        logAppError('cloud.linkStaff', err, sUid);
+        setLsErr('Failed to link staff (' + (err && err.code ? err.code : 'error') + ').');
+        if (lsBtn) { lsBtn.disabled = false; lsBtn.textContent = 'Link Reception Staff'; }
+      });
+      return;
+    }
+    if (act === 'toggle-staff-active') {
+      if (!isCloudOwner() || !fb.db || !fb.fsMod || !id) return;
+      var nextAct = val === '1';
+      var fs = fb.fsMod;
+      var batch = fs.writeBatch(fb.db);
+      batch.update(fs.doc(fb.db, 'gyms', cloud.gymId, 'staff', id), { role: 'staff', active: nextAct });
+      batch.update(fs.doc(fb.db, 'userDirectory', id), { gymId: cloud.gymId, role: 'staff', active: nextAct });
+      batch.commit().then(function() {
+        showToast(nextAct ? 'Staff access re-enabled' : 'Staff access revoked', nextAct ? '' : 'warn');
+      }).catch(function(err) {
+        logAppError('cloud.toggleStaff', err, id);
+        showToast('Could not update staff access', 'danger');
+      });
+      return;
+    }
     if (act === 'select-bar') { ui.chartSel = (ui.chartSel === btn.dataset.ym) ? null : btn.dataset.ym; render(); return; }
 
     // Modal Openers & Closers (Stack-Aware)
@@ -3391,8 +4735,8 @@
       var today = getISTDate();
       fm.frozenAt = today;
       fm.frozenUntil = addDaysIST(today, ui.freezeDays || 7);
-      saveState(); popModal(true); render();
-      showToast('Plan frozen for ' + (ui.freezeDays || 7) + ' days');
+      saveState(); cloudSyncMemberUpdate(fm); popModal(true); render();
+      notifyCloudWrite('Plan frozen for ' + (ui.freezeDays || 7) + ' days');
       return;
     }
     if (act === 'confirm-unfreeze') {
@@ -3401,8 +4745,8 @@
       var paused = Math.max(0, diffDays(ufm.frozenAt || today, today));
       if (paused > 0) ufm.expiryDate = addDaysIST(ufm.expiryDate, paused);
       ufm.frozenUntil = null; ufm.frozenAt = null;
-      saveState(); popModal(true); render();
-      showToast(paused > 0 ? ('Plan unfrozen (+' + paused + 'd extended)') : 'Plan unfrozen');
+      saveState(); cloudSyncMemberUpdate(ufm); popModal(true); render();
+      notifyCloudWrite(paused > 0 ? ('Plan unfrozen (+' + paused + 'd extended)') : 'Plan unfrozen');
       return;
     }
 
@@ -3459,8 +4803,9 @@
       var visitEntry = { date: today, time: getISTTime() };
       if (act === 'confirm-override-checkin') visitEntry.override = true;
       m.visits.push(visitEntry);
-      saveState(); popModal(true); render();
-      showToast(m.name + (act === 'confirm-override-checkin' ? ' override check-in logged' : (' checked in at ' + getISTTime() + ' IST')), act === 'confirm-override-checkin' ? 'warn' : '');
+      m.lastCheckInIst = today;
+      saveState(); cloudSyncCheckIn(m, visitEntry); popModal(true); render();
+      notifyCloudWrite(m.name + (act === 'confirm-override-checkin' ? ' override check-in logged' : (' checked in at ' + visitEntry.time + ' IST')), act === 'confirm-override-checkin' ? 'warn' : '');
       return;
     }
 
@@ -3501,10 +4846,10 @@
       setColErr('');
       var today = getISTDate(), rNo = nextReceiptNo(today);
       cm.balanceDue = Math.max(0, cm.balanceDue - amt);
-      var colTx = { id:'tx-' + Date.now(), receiptNo:rNo, memberId:cm.id, memberName:cm.name, type:'balance', planLabel:'Balance Due', amount:amt, balanceAfter:cm.balanceDue, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:cm.expiryDate, reversed:false };
+      var colTx = { id: makeCloudId('pay'), receiptNo:rNo, memberId:cm.id, memberName:cm.name, type:'balance', planLabel:'Balance Due', amount:amt, balanceAfter:cm.balanceDue, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:cm.expiryDate, reversed:false };
       if (mode === 'Split') { colTx.cashAmount = splitCash; colTx.upiAmount = splitUpi; }
       state.ledger.push(colTx);
-      saveState(); render();
+      saveState(); cloudSyncPaymentAndMember(cm, colTx); render();
       var modeLabel = formatModeRef(colTx);
       var waMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Received ' + fmtINR(amt) + ' (' + modeLabel + '). Remaining balance: ' + fmtINR(cm.balanceDue) + '. Valid till ' + fmtDate(cm.expiryDate) + '.';
       replaceTopModal({
@@ -3518,7 +4863,7 @@
             '</div>';
         }
       });
-      showToast('Collected ' + fmtINR(amt));
+      notifyCloudWrite('Collected ' + fmtINR(amt));
       return;
     }
 
@@ -3565,10 +4910,10 @@
       var newBal = balOpt === 'clear' ? Math.max(0, totalDue - amt) : (rm.balanceDue + Math.max(0, planFee - amt));
       rm.planKey = pk; rm.expiryDate = newExp; rm.balanceDue = newBal; rm.frozenUntil = null; rm.frozenAt = null;
       var rNo = nextReceiptNo(today);
-      var renTx = { id:'tx-' + Date.now(), receiptNo:rNo, memberId:rm.id, memberName:rm.name, type:'renewal', planLabel:planLabel(pk), amount:amt, balanceAfter:newBal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:newExp, reversed:false };
+      var renTx = { id: makeCloudId('pay'), receiptNo:rNo, memberId:rm.id, memberName:rm.name, type:'renewal', planLabel:planLabel(pk), amount:amt, balanceAfter:newBal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:newExp, reversed:false };
       if (mode === 'Split') { renTx.cashAmount = rSplitCash; renTx.upiAmount = rSplitUpi; }
       state.ledger.push(renTx);
-      saveState(); render();
+      saveState(); cloudSyncPaymentAndMember(rm, renTx); render();
 
       var renModeLbl = formatModeRef(renTx);
       var waRenMsg = 'Receipt ' + rNo + ' from ' + state.settings.gymName + ': Renewed ' + planLabel(pk) + ' plan. Paid ' + fmtINR(amt) + ' (' + renModeLbl + '). Balance Due: ' + fmtINR(newBal) + '. Valid till ' + fmtDate(newExp) + '.';
@@ -3584,7 +4929,7 @@
             '</div>';
         }
       });
-      showToast('Renewed ' + rm.name + ' till ' + fmtDate(newExp));
+      notifyCloudWrite('Renewed ' + rm.name + ' till ' + fmtDate(newExp));
       return;
     }
 
@@ -3675,22 +5020,28 @@
       if (paid > price) { setFaErr('Paid amount cannot exceed plan fee (' + fmtINR(price) + ').'); return; }
 
       setFaErr('');
-      var today = getISTDate(), exp = addMonthsIST(today, planMonths(pk));
-      var bal = Math.max(0, price - paid), mId = (state.meta.isDemo ? 'IP-' : 'GYM-') + (state.meta.nextMemberNum++);
-      state.members.unshift({ id:mId, name:name, phone:phone, planKey:pk, batch:batch, startDate:today, expiryDate:exp, balanceDue:bal, archived:false, frozenUntil:null, frozenAt:null, visits:[{date:today, time:getISTTime()}] });
+      var today = getISTDate(), nowT = getISTTime(), exp = addMonthsIST(today, planMonths(pk));
+      var bal = Math.max(0, price - paid), mPrefix = (state.meta.isDemo && !cloud.connected) ? 'IP-' : 'GYM-';
+      while (state.members.some(function(x) { return x.id === mPrefix + state.meta.nextMemberNum; })) state.meta.nextMemberNum++;
+      var mId = mPrefix + (state.meta.nextMemberNum++);
+      var firstVisit = { date: today, time: nowT };
+      var newMember = { id:mId, name:name, phone:phone, planKey:pk, batch:batch, startDate:today, expiryDate:exp, balanceDue:bal, archived:false, frozenUntil:null, frozenAt:null, referredBy:null, lastCheckInIst:today, visits:[firstVisit] };
+      state.members.unshift(newMember);
+      var newTx = null;
       if (paid > 0) {
-        state.ledger.push({ id:'tx-' + Date.now(), receiptNo:nextReceiptNo(today), memberId:mId, memberName:name, type:'new', planLabel:planLabel(pk), amount:paid, balanceAfter:bal, mode:mode, ref:ref, date:today, time:getISTTime(), validTill:exp, reversed:false });
+        newTx = { id: makeCloudId('pay'), receiptNo:nextReceiptNo(today), memberId:mId, memberName:name, type:'new', planLabel:planLabel(pk), amount:paid, balanceAfter:bal, mode:mode, ref:ref, date:today, time:nowT, validTill:exp, reversed:false };
+        state.ledger.push(newTx);
       }
-      saveState(); popModal(true); render(); showToast(name + ' added (' + mId + ')');
+      saveState(); cloudSyncMemberAdd(newMember, newTx, firstVisit); popModal(true); render(); notifyCloudWrite(name + ' added (' + mId + ')');
       return;
     }
 
     // Owner-Gated Edit / Archive / Restore
     if (act === 'open-edit-member' || act === 'confirm-archive' || act === 'restore-member') {
-      if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
+      if (!canOwnerAct()) { showToast(isCloudStaff() ? 'Reception account — Owner login required' : 'Owner PIN required', 'warn'); return; }
       var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
-      if (act === 'confirm-archive') { m.archived = true; saveState(); closeAllModals(); render(); showToast(m.name + ' archived'); return; }
-      if (act === 'restore-member') { m.archived = false; saveState(); closeAllModals(); render(); showToast(m.name + ' restored'); return; }
+      if (act === 'confirm-archive') { m.archived = true; saveState(); cloudSyncMemberUpdate(m); closeAllModals(); render(); notifyCloudWrite(m.name + ' archived'); return; }
+      if (act === 'restore-member') { m.archived = false; saveState(); cloudSyncMemberUpdate(m); closeAllModals(); render(); notifyCloudWrite(m.name + ' restored'); return; }
       pushModal({
         key: 'edit-member:' + m.id,
         buildHtml: function() {
@@ -3725,7 +5076,7 @@
       if (!phOk || !isValidIndianMobile(ph)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
       if (!isValidYMD(ex)) { errEl.textContent = 'Enter a valid date in YYYY-MM-DD format.'; return; }
       m.name = nm; m.phone = ph; m.expiryDate = ex;
-      saveState(); popModal(true); render(); showToast('Member updated');
+      saveState(); cloudSyncMemberUpdate(m); popModal(true); render(); notifyCloudWrite('Member updated');
       return;
     }
 
@@ -3778,19 +5129,21 @@
       var errEl = document.getElementById('ld-err');
       if (!ln) { errEl.textContent = 'Enter lead name.'; return; }
       if (!lpOk || !isValidIndianMobile(lp)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
+      var savedLead = null;
       if (id) {
         var ex = state.leads.filter(function(x) { return x.id === id; })[0];
-        if (ex) { ex.name = ln; ex.phone = lp; ex.planKey = lpk; }
+        if (ex) { ex.name = ln; ex.phone = lp; ex.planKey = lpk; savedLead = ex; }
       } else {
-        state.leads.unshift({ id:'ld-' + Date.now(), name:ln, phone:lp, planKey:lpk, batch:'morning', stage:'New', date:getISTDate() });
+        savedLead = { id: makeCloudId('ld'), name:ln, phone:lp, planKey:lpk, batch:'morning', stage:'New', date:getISTDate(), referredBy:null };
+        state.leads.unshift(savedLead);
       }
-      saveState(); popModal(true); render(); showToast('Lead saved');
+      saveState(); if (savedLead) cloudSyncLead(savedLead); popModal(true); render(); notifyCloudWrite('Lead saved');
       return;
     }
     if (act === 'lead-trial' || act === 'lead-lost') {
       var l = state.leads.filter(function(x) { return x.id === id; })[0]; if (!l) return;
       l.stage = act === 'lead-trial' ? 'Trial Done' : 'Lost';
-      saveState(); render(); showToast('Lead marked ' + l.stage);
+      saveState(); cloudSyncLead(l); render(); notifyCloudWrite('Lead marked ' + l.stage);
       return;
     }
     if (act === 'lead-wa') {
@@ -3802,12 +5155,17 @@
       var l = state.leads.filter(function(x) { return x.id === id; })[0]; if (!l) return;
       var dup = state.members.filter(function(m) { return !m.archived && m.phone === l.phone; })[0];
       if (dup) { showToast(l.name + ' is already a member (' + dup.id + ')', 'warn'); return; }
-      var today = getISTDate(), exp = addMonthsIST(today, planMonths(l.planKey)), price = state.settings.prices[l.planKey] || 1500;
-      var mId = (state.meta.isDemo ? 'IP-' : 'GYM-') + (state.meta.nextMemberNum++);
-      state.members.unshift({ id:mId, name:l.name, phone:l.phone, planKey:l.planKey, batch:l.batch || 'morning', startDate:today, expiryDate:exp, balanceDue:0, archived:false, frozenUntil:null, frozenAt:null, visits:[{date:today, time:getISTTime()}] });
-      state.ledger.push({ id:'tx-' + Date.now(), receiptNo:nextReceiptNo(today), memberId:mId, memberName:l.name, type:'new', planLabel:planLabel(l.planKey), amount:price, balanceAfter:0, mode:'UPI', ref:'', date:today, time:getISTTime(), validTill:exp, reversed:false });
+      var today = getISTDate(), nowT = getISTTime(), exp = addMonthsIST(today, planMonths(l.planKey)), price = state.settings.prices[l.planKey] || 1500;
+      var mPrefix = (state.meta.isDemo && !cloud.connected) ? 'IP-' : 'GYM-';
+      while (state.members.some(function(x) { return x.id === mPrefix + state.meta.nextMemberNum; })) state.meta.nextMemberNum++;
+      var mId = mPrefix + (state.meta.nextMemberNum++);
+      var cVisit = { date: today, time: nowT };
+      var cMem = { id:mId, name:l.name, phone:l.phone, planKey:l.planKey, batch:l.batch || 'morning', startDate:today, expiryDate:exp, balanceDue:0, archived:false, frozenUntil:null, frozenAt:null, referredBy:l.referredBy || null, lastCheckInIst:today, visits:[cVisit] };
+      var cTx = { id: makeCloudId('pay'), receiptNo:nextReceiptNo(today), memberId:mId, memberName:l.name, type:'new', planLabel:planLabel(l.planKey), amount:price, balanceAfter:0, mode:'UPI', ref:'', date:today, time:nowT, validTill:exp, reversed:false };
+      state.members.unshift(cMem);
+      state.ledger.push(cTx);
       state.leads = state.leads.filter(function(x) { return x.id !== id; });
-      saveState(); render(); showToast(l.name + ' converted to ' + mId);
+      saveState(); cloudSyncLeadConvert(l.id, cMem, cTx, cVisit); render(); notifyCloudWrite(l.name + ' converted to ' + mId);
       return;
     }
 
@@ -3838,7 +5196,10 @@
       else if (ui.pinBuf.length < 4) ui.pinBuf += val;
       if (ui.pinBuf.length === 4) {
         var h = hashPin(ui.pinBuf, state.meta.salt);
-        if (h === state.meta.ownerPinHash) { ui.role = 'owner'; ui.pinBuf = ''; showToast('Owner Mode unlocked'); }
+        if (h === state.meta.ownerPinHash) {
+          if (isCloudStaff()) { ui.pinBuf = ''; showToast('Reception account — Owner login required', 'warn'); }
+          else { ui.role = 'owner'; ui.pinBuf = ''; showToast('Owner Mode unlocked'); }
+        }
         else if (h === state.meta.staffPinHash) { ui.role = 'staff'; ui.pinBuf = ''; showToast('Staff Mode unlocked'); }
         else { ui.pinBuf = ''; showToast('Incorrect PIN', 'danger'); }
       }
@@ -3869,8 +5230,9 @@
       if (!/^\d{4}$/.test(np)) { showToast('Enter a 4-digit PIN', 'danger'); return; }
       var nextHash = hashPin(np, state.meta.salt);
       if (nextHash === state.meta.staffPinHash) { showToast('Owner PIN cannot match Staff PIN', 'danger'); return; }
+      if (isCloudStaff()) { showToast('Reception account cannot reset Owner PIN', 'danger'); return; }
       state.meta.ownerPinHash = nextHash;
-      ui.role = 'owner'; saveState(); closeAllModals(); render(); showToast('Owner PIN updated & unlocked');
+      ui.role = 'owner'; saveState(); cloudSyncSettings(); closeAllModals(); render(); notifyCloudWrite('Owner PIN updated & unlocked');
       return;
     }
 
@@ -3896,42 +5258,46 @@
       var errEl = document.getElementById('ex-err');
       if (!et) { errEl.textContent = 'Enter an expense title.'; return; }
       if (!isFinite(ea) || ea <= 0) { errEl.textContent = 'Enter a whole rupee amount greater than \u20B90.'; return; }
+      if (!canOwnerAct()) { showToast('Owner access required for expenses', 'warn'); return; }
+      var savedEx = null, isNewEx = false;
       if (id) {
         var ex = state.expenses.filter(function(x) { return x.id === id; })[0];
-        if (ex) { ex.title = et; ex.amount = ea; }
+        if (ex) { ex.title = et; ex.amount = ea; savedEx = ex; }
       } else {
-        state.expenses.push({ id:'ex-' + Date.now(), title:et, amount:ea, date:getISTDate(), voided:false });
+        savedEx = { id: makeCloudId('exp'), title:et, amount:ea, date:getISTDate(), voided:false };
+        state.expenses.push(savedEx);
+        isNewEx = true;
       }
-      saveState(); popModal(true); render(); showToast('Expense saved');
+      saveState(); if (savedEx) cloudSyncExpense(savedEx, isNewEx); popModal(true); render(); notifyCloudWrite('Expense saved');
       return;
     }
     if (act === 'void-expense') {
-      if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
+      if (!canOwnerAct()) { showToast('Owner access required', 'warn'); return; }
       var ex = state.expenses.filter(function(x) { return x.id === id; })[0];
       if (!ex || ex.voided) return;
-      ex.voided = true; saveState(); render();
-      showToast('Expense voided (Net Profit updated)', 'warn', function() {
+      ex.voided = true; saveState(); cloudSyncExpense(ex, false); render();
+      showToast('Expense voided' + (cloud.connected && !cloud.online ? ' (offline queued)' : ' (Net Profit updated)'), 'warn', function() {
         if (!ex.voided) return;
-        ex.voided = false; saveState(); render(); showToast('Expense restored');
+        ex.voided = false; saveState(); cloudSyncExpense(ex, false); render(); notifyCloudWrite('Expense restored');
       });
       return;
     }
     if (act === 'void-ledger') {
-      if (ui.role !== 'owner') { showToast('Owner PIN required', 'warn'); return; }
+      if (!canOwnerAct()) { showToast('Owner access required', 'warn'); return; }
       var lx = state.ledger.filter(function(x) { return x.id === id; })[0];
       if (!lx || lx.reversed) return;
       var lm = state.members.filter(function(m) { return m.id === lx.memberId; })[0];
       var delta = Math.round(Number(lx.amount || 0));
       lx.reversed = true;
       if (lm) lm.balanceDue = Math.max(0, Math.round(Number(lm.balanceDue || 0) + delta));
-      saveState(); render();
+      saveState(); cloudSyncPaymentReversal(lx, lm); render();
       showToast('Receipt ' + lx.receiptNo + ' reversed' + (lm ? ' (balance updated)' : ''), 'warn', function() {
         if (!lx.reversed) return;
         lx.reversed = false;
         if (lm) lm.balanceDue = Math.max(0, Math.round(Number(lm.balanceDue || 0) - delta));
-        saveState(); render();
+        saveState(); cloudSyncPaymentReversal(lx, lm); render();
         var topM = getTopModal(); if (topM) refreshModalItem(topM);
-        showToast('Reversal undone');
+        notifyCloudWrite('Reversal undone');
       });
       return;
     }
@@ -3982,8 +5348,9 @@
       state.settings.waGroupName = gpn;
       state.settings.waGroupLink = gpl;
       state.meta.ownerPinHash = nextOHash;
+      if (!canOwnerAct()) { showToast('Owner access required', 'warn'); return; }
       state.meta.staffPinHash = nextSHash;
-      saveState(); render(); showToast('Settings saved');
+      saveState(); cloudSyncSettings(); render(); notifyCloudWrite('Settings saved');
       return;
     }
     if (act === 'export-backup') {
@@ -4156,6 +5523,11 @@
       var vBtn = document.querySelector('[data-action="verify-dev-auth"]');
       if (vBtn) vBtn.click();
     }
+    else if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'ca-pass') {
+      e.preventDefault();
+      var cBtn = document.querySelector('[data-action="cloud-sign-in"]');
+      if (cBtn) cBtn.click();
+    }
   });
 
   // Live Input Handlers
@@ -4250,6 +5622,10 @@
 
   /* ---------- 19. BOOT ---------- */
   render();
+  // Non-blocking background Firebase v13.5.1 SDK init (zero impact on instant Demo Mode boot)
+  setTimeout(function() {
+    loadFirebaseSDK().catch(function() {});
+  }, 60);
 })();
 </script>
 </body>
