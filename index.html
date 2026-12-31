@@ -836,6 +836,13 @@
     background: rgba(255, 255, 255, 0.68);
     border-color: rgba(10, 10, 10, 0.12);
   }
+  .modal-sheet .auth-input-wrap .input {
+    height: auto; padding: 11px 44px 11px 13px; border-radius: var(--r12);
+    background: var(--e1); border: var(--rim); box-shadow: none;
+  }
+  .modal-sheet .auth-input-wrap .input:focus {
+    border-color: var(--ink); box-shadow: 0 0 0 3px var(--a12);
+  }
   .auth-input-ico {
     position: absolute; right: 10px; color: var(--muted);
     width: 32px; height: 32px; border-radius: var(--pill);
@@ -1001,6 +1008,8 @@
   function hashPin(pin, salt) { return sha256(String(salt || 'GYMLY_SALT') + ':' + String(pin)); }
   var DEV_AUTH_SALT = 'GYMLY_DEV_GATE';
   var DEV_AUTH_HASH = '5813fc8b43553e86501e8a1b1fcf015db41dac8047c73479def7271b3e220ab6';
+  var FOUNDER_AUTH_SALT = 'GYMLY_FOUNDER_GATE';
+  var FOUNDER_AUTH_HASH = '8fae526ef16cc1a8d4e8164a074dccaee035f9d9ea065ac4c3972c1af701d0dd';
 
   /* ---------- 3. SAFE STORAGE ---------- */
   var memStore = {};
@@ -1337,6 +1346,7 @@
       ui.tab = 'desk';
       ui.authView = targetView || 'signin';
       ui.founderUnlocked = false;
+      ui.founderOverlay = false;
     }
     closeAllModals();
     stateVersion++;
@@ -1363,7 +1373,7 @@
       } else {
         cloud.uid = null; cloud.email = null; cloud.gymId = null; cloud.role = null;
         cloud.active = false; cloud.connected = false; cloud.status = 'local';
-        if (!ui.demoMode && ui.authView !== 'revoked' && ui.authView !== 'founder_code' && ui.authView !== 'founder_create') {
+        if (!ui.demoMode && !ui.founderOverlay && ui.authView !== 'revoked' && ui.authView !== 'founder_code' && ui.authView !== 'founder_menu' && ui.authView !== 'founder_create') {
           ui.authView = 'signin';
           safeCloudRender();
         }
@@ -1432,6 +1442,7 @@
           ui.demoMode = false;
           ui.authView = 'signin';
           ui.founderUnlocked = false;
+          ui.founderOverlay = false;
           if (!sameAsBootCache) {
             ui.role = resolvedRole === 'staff' ? 'staff' : 'owner';
             if (resolvedRole === 'staff') state.expenses = [];
@@ -2738,6 +2749,9 @@
     demoMode: DEMO_URL_FLAG,
     authView: 'signin',
     signInPassShown: false,
+    devPassShown: false,
+    founderPassShown: false,
+    founderOverlay: false,
     founderUnlocked: false,
     gateLogoTaps: 0,
     gateLogoTimer: null,
@@ -3629,6 +3643,10 @@
         '</div>';
     }
 
+    var backLabel = (ui.founderOverlay && cloud.connected)
+      ? ('← Back to ' + esc(state.settings.gymName || 'Workspace'))
+      : (ui.founderOverlay && ui.demoMode ? '← Back to Demo' : '← Back to Sign in');
+
     if (view === 'founder_code') {
       return renderAuthBackdrop(false) +
         '<div class="auth-stage">' +
@@ -3643,13 +3661,13 @@
             '</div>' +
             '<div class="field">' +
               '<div class="auth-input-wrap">' +
-                '<input id="fc-pass" class="input" type="password" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Founder passcode" />' +
-                '<span class="auth-input-ico static">' + ico('lock', 16) + '</span>' +
+                '<input id="fc-pass" class="input" type="' + (ui.founderPassShown ? 'text' : 'password') + '" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Founder passcode" />' +
+                '<button type="button" class="auth-input-ico" data-action="toggle-founder-pass" aria-label="Show or hide founder passcode">' + ico(ui.founderPassShown ? 'eyeOff' : 'eye', 16) + '</button>' +
               '</div>' +
             '</div>' +
             '<div id="fc-err" class="field-err" style="display:none;margin-bottom:10px;"></div>' +
             '<button class="auth-cta" style="margin-bottom:10px;" data-action="verify-founder-code">Continue</button>' +
-            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="gate-back-from-founder">← Back</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="gate-back-from-founder">' + (ui.founderOverlay ? backLabel : '← Back') + '</button>' +
           '</div>' +
         '</div>';
     }
@@ -3667,14 +3685,16 @@
               '<p class="auth-tagline">Provision a new paying gym or launch the offline Pitch Demo.</p>' +
             '</div>' +
             '<button class="auth-cta" style="margin-bottom:10px;" data-action="founder-open-create">Create New Gym Workspace</button>' +
-            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);margin-bottom:10px;" data-action="founder-launch-demo">Launch Pitch Demo (RAM-Only)</button>' +
-            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="gate-back-from-founder">← Back to Sign in</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);margin-bottom:10px;" data-action="founder-launch-demo">' +
+              (cloud.connected ? ('Launch Pitch Demo (Signs out of ' + esc(state.settings.gymName || 'Gym') + ')') : 'Launch Pitch Demo (RAM-Only)') +
+            '</button>' +
+            '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="gate-back-from-founder">' + backLabel + '</button>' +
           '</div>' +
         '</div>';
     }
 
     if (view === 'founder_create') {
-      var hasSignedUid = !!(cloud.uid && fb.auth && fb.auth.currentUser);
+      var isUnlinkedSignedIn = !!(cloud.uid && !cloud.connected && cloud.status === 'needs_setup' && fb.auth && fb.auth.currentUser);
       return renderAuthBackdrop(false) +
         '<div class="auth-stage">' +
           '<div class="auth-card">' +
@@ -3684,9 +3704,10 @@
             '</div>' +
             '<div class="auth-head" style="margin-bottom:16px;">' +
               '<h1 class="auth-title" style="font-size:23px;">Create workspace</h1>' +
-              '<p class="auth-tagline">' + (hasSignedUid ? ('Owner: <span>' + esc(displayLoginId(cloud.email || '')) + '</span>') : 'Creates Owner login + 14-day trial workspace.') + '</p>' +
+              '<p class="auth-tagline">' + (isUnlinkedSignedIn ? ('Owner: <span>' + esc(displayLoginId(cloud.email || '')) + '</span>') : 'Creates Owner login + 14-day trial workspace.') + '</p>' +
             '</div>' +
-            (!hasSignedUid
+            (cloud.connected ? '<div class="banner warn">Submitting will sign out of <b>' + esc(state.settings.gymName || 'current gym') + '</b> and switch this device to the new workspace.</div>' : '') +
+            (!isUnlinkedSignedIn
               ? '<div class="field"><label>Owner Gymly ID or Email *</label><input id="cb-owner-id" class="input" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="aayan@gmail.com or apex.owner" /></div>' +
                 '<div class="field"><label>Owner Password (6+ chars) *</label><input id="cb-owner-pass" class="input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(generateEasyPassword()) + '" /></div>'
               : '') +
@@ -3786,7 +3807,7 @@
 
       var gateEl = document.getElementById('auth-gate');
       var shellEl = document.getElementById('app-shell');
-      var isAllowedIn = cloud.connected || ui.demoMode;
+      var isAllowedIn = (cloud.connected || ui.demoMode) && !ui.founderOverlay;
       if (!isAllowedIn) {
         if (shellEl) shellEl.style.display = 'none';
         if (gateEl) {
@@ -4922,13 +4943,19 @@
 
   /* ---------- 16B. PASSCODE-GATED DEVELOPER HUB ---------- */
   function openDevAuthModal() {
+    ui.devPassShown = false;
     pushModal({
       key: 'dev-auth',
       buildHtml: function() {
         return '<div class="modal-head"><div><h3>Developer Authorization</h3><div class="sub-txt">Restricted access · Gymly Dev Hub</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             '<div class="banner warn">This hub contains QA diagnostics and workspace controls intended strictly for the developer.</div>' +
-            '<div class="field"><label>Developer Passcode</label><input id="dev-pass" class="input" type="password" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Enter developer passcode" /></div>' +
+            '<div class="field"><label>Developer Passcode</label>' +
+              '<div class="auth-input-wrap">' +
+                '<input id="dev-pass" class="input" type="' + (ui.devPassShown ? 'text' : 'password') + '" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Enter developer passcode" />' +
+                '<button type="button" class="auth-input-ico" data-action="toggle-dev-pass" aria-label="Show or hide developer passcode">' + ico(ui.devPassShown ? 'eyeOff' : 'eye', 16) + '</button>' +
+              '</div>' +
+            '</div>' +
             '<div id="dev-auth-err" class="field-err" style="display:none;"></div>' +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="verify-dev-auth">' + ico('lock', 15) + '<span>Unlock Developer Hub</span></button></div>';
@@ -4975,10 +5002,12 @@
               '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export JSON</button>' +
               '<button class="btn btn-secondary btn-sm" data-action="export-csv">Export CSV</button>' +
             '</div>' +
-            '<div class="grid-2">' +
-              '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
-              '<button class="btn btn-secondary btn-sm" data-action="copy-recovery-code">Copy Recovery Code</button>' +
-            '</div>' +
+            (cloud.connected
+              ? '<button class="btn btn-secondary btn-sm btn-full" data-action="copy-recovery-code">Copy Recovery Code</button>'
+              : '<div class="grid-2">' +
+                  '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
+                  '<button class="btn btn-secondary btn-sm" data-action="copy-recovery-code">Copy Recovery Code</button>' +
+                '</div>') +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-secondary btn-full" data-action="close-modal">Close &amp; Re-Lock Hub</button></div>';
       }
@@ -4990,6 +5019,7 @@
       key: 'dev-error-log',
       buildHtml: function() {
         var list = appErrors.slice().reverse();
+        var dis = list.length ? '' : ' disabled';
         return '<div class="modal-head"><div><h3>Client Error Log</h3><div class="sub-txt">' + list.length + ' captured (last 50 local + cloud telemetry)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             (list.length
@@ -5004,8 +5034,8 @@
               : '<div class="empty-state"><div class="empty-ico">' + ico('check', 22) + '</div><div class="empty-title">Zero errors logged</div><div>window.onerror, unhandled rejections, and Firestore errors appear here.</div></div>') +
           '</div>' +
           '<div class="modal-foot"><div class="grid-2">' +
-            '<button class="btn btn-secondary" data-action="copy-error-log">Copy Log JSON</button>' +
-            '<button class="btn btn-danger" data-action="clear-error-log">Clear Log</button>' +
+            '<button class="btn btn-secondary"' + dis + ' data-action="copy-error-log">Copy Log JSON</button>' +
+            '<button class="btn btn-danger"' + dis + ' data-action="clear-error-log">Clear Log</button>' +
           '</div></div>';
       }
     });
@@ -5249,6 +5279,8 @@
       ui.gateLogoTimer = setTimeout(function() { ui.gateLogoTaps = 0; }, 2500);
       if (ui.gateLogoTaps >= 6) {
         ui.gateLogoTaps = 0;
+        ui.founderPassShown = false;
+        ui.founderOverlay = false;
         ui.authView = 'founder_code';
         render();
       }
@@ -5269,21 +5301,43 @@
       render();
       return;
     }
-    if (act === 'open-founder-gate') {
-      closeAllModals();
-      if (cloud.connected && fb.auth && fb.authMod) {
-        detachCloudListeners();
-        wipeAllCloudMirrors(cloud.gymId);
-        fb.authMod.signOut(fb.auth).catch(function() {});
-        cloud.connected = false; cloud.bootedFromCache = false; cloud.uid = null; cloud.gymId = null; cloud.role = null;
+    if (act === 'toggle-dev-pass') {
+      ui.devPassShown = !ui.devPassShown;
+      var dpIn = document.getElementById('dev-pass');
+      if (dpIn) {
+        dpIn.type = ui.devPassShown ? 'text' : 'password';
+        btn.innerHTML = ico(ui.devPassShown ? 'eyeOff' : 'eye', 16);
       }
-      ui.demoMode = false;
+      return;
+    }
+    if (act === 'toggle-founder-pass') {
+      ui.founderPassShown = !ui.founderPassShown;
+      var fpIn = document.getElementById('fc-pass');
+      if (fpIn) {
+        fpIn.type = ui.founderPassShown ? 'text' : 'password';
+        btn.innerHTML = ico(ui.founderPassShown ? 'eyeOff' : 'eye', 16);
+      }
+      return;
+    }
+    if (act === 'open-founder-gate') {
+      // Non-destructive overlay: keeps current live gym signed in until user explicitly creates a new gym or launches Demo
+      closeAllModals();
+      ui.founderOverlay = !!(cloud.connected || ui.demoMode);
+      ui.founderUnlocked = false;
+      ui.founderPassShown = false;
       ui.authView = 'founder_code';
       render();
       return;
     }
     if (act === 'gate-back-from-founder') {
       ui.founderUnlocked = false;
+      ui.founderPassShown = false;
+      if (ui.founderOverlay && (cloud.connected || ui.demoMode)) {
+        ui.founderOverlay = false;
+        render();
+        return;
+      }
+      ui.founderOverlay = false;
       ui.authView = (cloud.uid && cloud.status === 'needs_setup') ? 'unlinked' : 'signin';
       render();
       return;
@@ -5301,7 +5355,17 @@
     }
     if (act === 'founder-launch-demo') {
       if (!ui.founderUnlocked) { ui.authView = 'founder_code'; render(); return; }
+      if (cloud.connected) {
+        var oldGym = cloud.gymId;
+        detachCloudListeners();
+        wipeAllCloudMirrors(oldGym);
+        if (fb.auth && fb.authMod) fb.authMod.signOut(fb.auth).catch(function() {});
+        cloud.uid = null; cloud.email = null; cloud.gymId = null; cloud.role = null;
+        cloud.active = false; cloud.connected = false; cloud.bootedFromCache = false; cloud.status = 'local';
+      }
+      ui.founderOverlay = false;
       ui.founderUnlocked = false;
+      ui.founderPassShown = false;
       ui.demoMode = true;
       state = createSeedState();
       ui.role = null; ui.pinBuf = ''; ui.tab = 'desk';
@@ -5313,13 +5377,14 @@
       var fcEl = document.getElementById('fc-pass');
       var fcErr = document.getElementById('fc-err');
       var fcVal = fcEl ? fcEl.value.trim() : '';
-      if (!fcVal || hashPin(fcVal, DEV_AUTH_SALT) !== DEV_AUTH_HASH) {
+      if (!fcVal || hashPin(fcVal, FOUNDER_AUTH_SALT) !== FOUNDER_AUTH_HASH) {
         if (fcEl) { fcEl.value = ''; fcEl.classList.add('is-invalid'); }
         if (fcErr) { fcErr.textContent = 'Incorrect founder passcode.'; fcErr.style.display = 'block'; }
         showToast('Invalid founder passcode', 'danger');
         return;
       }
       ui.founderUnlocked = true;
+      ui.founderPassShown = false;
       ui.authView = 'founder_menu';
       render();
       return;
@@ -5464,6 +5529,12 @@
       var trialEnd = addDaysIST(today, 14);
       cloud.explicitSignIn = true;
 
+      if (needAuthCreate && cloud.connected) {
+        var switchingFromGym = cloud.gymId;
+        detachCloudListeners();
+        wipeAllCloudMirrors(switchingFromGym);
+        cloud.connected = false; cloud.bootedFromCache = false; cloud.gymId = null; cloud.role = null;
+      }
       loadFirebaseSDK().then(function() {
         if (!needAuthCreate && fb.auth.currentUser) return fb.auth.currentUser;
         return fb.authMod.createUserWithEmailAndPassword(fb.auth, newOwnerEmail, newOwnerPass)
@@ -6446,13 +6517,22 @@
       return;
     }
     if (act === 'open-import-backup') {
+      if (cloud.connected) {
+        showToast('Import Backup is available only in Demo Mode', 'warn');
+        return;
+      }
       var fi = document.getElementById('import-file-input');
       if (fi) { fi.value = ''; fi.click(); }
       return;
     }
 
     if (act === 'copy-recovery-code') {
-      copyText(val || state.meta.recoveryCode, 'Recovery code copied');
+      var recCopy = String(val || state.meta.recoveryCode || '').trim();
+      if (!recCopy) {
+        showToast('No recovery code set for this gym', 'warn');
+        return;
+      }
+      copyText(recCopy, 'Recovery code copied');
       return;
     }
 
