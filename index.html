@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
+<meta name="gymly-build" content="2026.12.31-d75" />
 <title>Gymly — Gym OS</title>
 <style>
   :root {
@@ -171,6 +172,16 @@
   .demo-bar button {
     background: var(--warn); color: #0A0A0A; font-size: 11px; font-weight: 800;
     padding: 5px 11px; border-radius: var(--pill); white-space: nowrap;
+  }
+  .update-bar {
+    background: var(--a12); color: var(--ink);
+    padding: 7px 14px; font-size: 11.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-bottom: 1px solid var(--a20);
+  }
+  .update-bar button {
+    background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 900;
+    padding: 5px 12px; border-radius: var(--pill); white-space: nowrap;
   }
 
   /* Frosted Glass Hero Chrome (10px blur + 165% saturate on static floating topbar & dock) */
@@ -896,6 +907,17 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
+  var APP_BUILD = '2026.12.31-d75';
+  var UPDATE_CHECK_COOLDOWN_MS = 60000;
+  // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
+  (function cleanRefreshParam() {
+    try {
+      if (window.location && /[?&]v=/.test(window.location.search) && window.history && window.history.replaceState) {
+        var keepDemo = /[?&]demo=1(?:&|$)/.test(window.location.search);
+        window.history.replaceState(null, '', window.location.pathname + (keepDemo ? '?demo=1' : '') + (window.location.hash || ''));
+      }
+    } catch (e) {}
+  })();
   var ERROR_LOG_KEY = 'gymly_error_log_v1';
   var appErrors = (function loadErrors() {
     try {
@@ -2756,7 +2778,10 @@
     gateLogoTaps: 0,
     gateLogoTimer: null,
     forgotCooldownUntil: 0,
-    forgotTimer: null
+    forgotTimer: null,
+    updateBuild: null,
+    updateChecking: false,
+    lastUpdateCheck: 0
   };
   var FP_COOLDOWN_KEY = 'gymly_fp_cooldown_v1';
   function getForgotCooldownUntil() {
@@ -3734,6 +3759,7 @@
             '<h1 class="auth-title">Sign in</h1>' +
             '<p class="auth-tagline">Spotters for your weights. <span>GYMLY for your cashflow.</span></p>' +
           '</div>' +
+          (ui.updateBuild ? '<div class="banner ok row-between"><span>New GYMLY update ready</span><button type="button" class="btn btn-primary btn-xs" style="min-height:28px;padding:4px 10px;" data-action="apply-app-update">Refresh</button></div>' : '') +
           (!cloud.online ? '<div class="banner warn">Offline — connect to Wi-Fi or mobile data to sign in.</div>' : '') +
           '<div class="field">' +
             '<div class="auth-input-wrap">' +
@@ -3819,11 +3845,16 @@
       if (gateEl) { gateEl.style.display = 'none'; gateEl.innerHTML = ''; }
       if (shellEl) shellEl.style.display = 'flex';
 
-      document.getElementById('demo-bar-host').innerHTML = (ui.demoMode && !cloud.connected) ? (
-        '<div class="demo-bar"><span>Demo Mode · Resets on Refresh</span><div class="row" style="gap:6px;"><button data-action="reset-demo">Reset</button><button data-action="exit-demo">Exit</button></div></div>'
-      ) : (cloud.connected && !cloud.online) ? (
-        '<div class="demo-bar"><span>Offline · Saved locally, will sync automatically</span><button data-action="open-cloud-auth">Status</button></div>'
-      ) : '';
+      var topBanners = '';
+      if (ui.updateBuild) {
+        topBanners += '<div class="update-bar"><span>New GYMLY update ready</span><button data-action="apply-app-update">Refresh</button></div>';
+      }
+      if (ui.demoMode && !cloud.connected) {
+        topBanners += '<div class="demo-bar"><span>Demo Mode · Resets on Refresh</span><div class="row" style="gap:6px;"><button data-action="reset-demo">Reset</button><button data-action="exit-demo">Exit</button></div></div>';
+      } else if (cloud.connected && !cloud.online) {
+        topBanners += '<div class="demo-bar"><span>Offline · Saved locally, will sync automatically</span><button data-action="open-cloud-auth">Status</button></div>';
+      }
+      document.getElementById('demo-bar-host').innerHTML = topBanners;
 
       var activeCnt = getActiveMemberCount();
       var topbarKey = state.settings.gymName + '|' + activeCnt + '|' + (ui.role || 'locked') + '|' + (isCloudStaff() ? 'cs' : (isCloudOwner() ? 'co' : 'dm'));
@@ -4980,7 +5011,7 @@
                 '<div><div class="sub-txt">Storage</div><b>' + kb + ' KB</b></div>' +
               '</div>' +
               '<div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;" class="sub-txt">' +
-                'SDK v' + FIREBASE_SDK_VER + ' (' + esc(cloud.sdkState) + ') · Cache: <b>' + esc(cloud.persistenceMode) + '</b> · Net: <b>' + (cloud.online ? 'Online' : 'Offline') + '</b>' +
+                'Build: <b>' + esc(APP_BUILD) + '</b> · SDK v' + FIREBASE_SDK_VER + ' (' + esc(cloud.sdkState) + ') · Cache: <b>' + esc(cloud.persistenceMode) + '</b> · Net: <b>' + (cloud.online ? 'Online' : 'Offline') + '</b>' +
                 (cloud.connected ? ('<br/>Gym: <b>' + esc(cloud.gymId) + '</b> · Role: <b>' + esc(cloud.role) + '</b> · Plan: <b>' + esc(cloud.billing.planStatus || '-') + '</b>') : '') +
               '</div>' +
             '</div>' +
@@ -5003,11 +5034,15 @@
               '<button class="btn btn-secondary btn-sm" data-action="export-csv">Export CSV</button>' +
             '</div>' +
             (cloud.connected
-              ? '<button class="btn btn-secondary btn-sm btn-full" data-action="copy-recovery-code">Copy Recovery Code</button>'
-              : '<div class="grid-2">' +
+              ? '<div class="grid-2">' +
+                  '<button class="btn btn-secondary btn-sm" data-action="check-app-update">Check Updates</button>' +
+                  '<button class="btn btn-secondary btn-sm" data-action="copy-recovery-code">Copy Recovery Code</button>' +
+                '</div>'
+              : '<div class="grid-2" style="margin-bottom:8px;">' +
                   '<button class="btn btn-secondary btn-sm" data-action="open-import-backup">Import Backup</button>' +
                   '<button class="btn btn-secondary btn-sm" data-action="copy-recovery-code">Copy Recovery Code</button>' +
-                '</div>') +
+                '</div>' +
+                '<button class="btn btn-secondary btn-sm btn-full" data-action="check-app-update">Check Updates</button>') +
           '</div>' +
           '<div class="modal-foot"><button class="btn btn-secondary btn-full" data-action="close-modal">Close &amp; Re-Lock Hub</button></div>';
       }
@@ -5060,6 +5095,9 @@
                 (cloud.role === 'owner' ? '<div class="row-between"><span class="sub-txt">Plan</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' : '') +
               '</div>' +
               (cloud.role === 'owner' ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-add-staff">+ Add Staff Device</button>' : '') +
+              (ui.updateBuild
+                ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="apply-app-update">Refresh to Latest Update</button>'
+                : '<button class="btn btn-secondary btn-full" style="margin-bottom:8px;" data-action="check-app-update">Check for Updates</button>') +
               '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out</button>' +
             '</div>';
         }
@@ -5429,6 +5467,8 @@
       });
       return;
     }
+    if (act === 'check-app-update') { checkForAppUpdate(true); return; }
+    if (act === 'apply-app-update') { applyAppUpdate(); return; }
     if (act === 'open-cloud-auth') { openCloudAuthModal(); return; }
     if (act === 'open-add-staff') { openLinkStaffModal(); return; }
     if (act === 'open-error-log') { openErrorLogModal(); return; }
@@ -6711,12 +6751,74 @@
     }
   });
 
+  /* ---------- 18B. PWA IN-APP AUTO-UPDATE CHECK (ZERO BOOKMARK RE-ADD) ---------- */
+  function checkForAppUpdate(manual) {
+    if (!window.fetch || !window.location) return;
+    if (window.location.protocol === 'file:') {
+      if (manual) showToast('Build ' + APP_BUILD + ' (local file preview)');
+      return;
+    }
+    if (!cloud.online || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      if (manual) showToast('Offline — connect to internet to check updates', 'warn');
+      return;
+    }
+    var now = Date.now();
+    if (!manual && (ui.updateChecking || (now - ui.lastUpdateCheck) < UPDATE_CHECK_COOLDOWN_MS)) return;
+    if (ui.updateChecking) return;
+    ui.updateChecking = true;
+    ui.lastUpdateCheck = now;
+    if (manual) showToast('Checking for updates...');
+    var probeUrl = window.location.pathname + '?_u=' + now;
+    window.fetch(probeUrl, { cache: 'no-store' }).then(function(res) {
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'ERR'));
+      return res.text();
+    }).then(function(html) {
+      var m = /<meta\s+name=["']gymly-build["']\s+content=["']([^"']+)["']/i.exec(html || '');
+      var remoteBuild = m ? String(m[1]).trim() : '';
+      if (remoteBuild && remoteBuild !== APP_BUILD) {
+        var wasNew = ui.updateBuild !== remoteBuild;
+        ui.updateBuild = remoteBuild;
+        if (wasNew || manual) safeCloudRender();
+        if (manual) showToast('Update ready — tap Refresh to load latest GYMLY');
+      } else if (manual) {
+        showToast('You are on the latest version (' + APP_BUILD + ')');
+      }
+    }).catch(function() {
+      if (manual) showToast('Could not check updates right now', 'warn');
+    }).finally(function() {
+      ui.updateChecking = false;
+    });
+  }
+
+  function applyAppUpdate() {
+    var ver = ui.updateBuild || String(Date.now());
+    var base = (window.location && window.location.pathname) ? window.location.pathname : './';
+    var nextUrl = base + (ui.demoMode ? '?demo=1&v=' : '?v=') + encodeURIComponent(ver + '_' + Date.now());
+    window.location.replace(nextUrl);
+  }
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') {
+      checkForAppUpdate(false);
+    }
+  });
+  window.addEventListener('pageshow', function(ev) {
+    if (ev && ev.persisted) checkForAppUpdate(false);
+  });
+  window.addEventListener('online', function() {
+    setTimeout(function() { checkForAppUpdate(false); }, 1200);
+  });
+
   /* ---------- 19. BOOT ---------- */
   render();
   // Non-blocking background Firebase v13.5.1 SDK init (zero impact on instant Demo Mode boot)
   setTimeout(function() {
     loadFirebaseSDK().catch(function() {});
   }, 60);
+  // Silent background update check for iOS/Android Home Screen PWAs (zero extra files)
+  setTimeout(function() {
+    checkForAppUpdate(false);
+  }, 1800);
 })();
 </script>
 </body>
