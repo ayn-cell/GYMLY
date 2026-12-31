@@ -819,6 +819,10 @@
   function safeSet(key, val) {
     try { window.localStorage.setItem(key, val); } catch (e) { memStore[key] = val; }
   }
+  function safeRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) {}
+    delete memStore[key];
+  }
 
   /* ---------- 3B. FIREBASE MODULAR SDK v13.5.1 CLOUD SYNC ENGINE (gymly-prod) ---------- */
   var FIREBASE_SDK_VER = '13.5.1';
@@ -832,6 +836,35 @@
     appId: '1:615278460798:web:f5e3a7deea79ee10993d2f'
   };
   var CLOUD_MIRROR_PREFIX = 'gymly_cloud_mirror_v1_';
+  var CLOUD_SESSION_KEY = 'gymly_active_cloud_v1';
+
+  function loadCloudSession() {
+    var raw = safeGet(CLOUD_SESSION_KEY);
+    if (!raw) return null;
+    try {
+      var p = JSON.parse(raw);
+      if (p && p.gymId && (p.role === 'owner' || p.role === 'staff')) return p;
+    } catch (e) {}
+    return null;
+  }
+  function saveCloudSession(ptr) {
+    if (!ptr || !ptr.gymId) return;
+    safeSet(CLOUD_SESSION_KEY, JSON.stringify({
+      gymId: String(ptr.gymId),
+      role: ptr.role === 'owner' ? 'owner' : 'staff',
+      email: String(ptr.email || ''),
+      billing: ptr.billing || { planStatus: 'trial', paidUntil: null, planTier: 'founding_599' }
+    }));
+  }
+  function clearCloudSession() {
+    safeRemove(CLOUD_SESSION_KEY);
+  }
+  function generateEasyPassword() {
+    var words = ['gym', 'fit', 'desk', 'iron', 'volt', 'core', 'peak'];
+    var w = words[Math.floor(Math.random() * words.length)];
+    var d = String(Math.floor(1000 + Math.random() * 9000));
+    return w + d;
+  }
 
   var fb = { app: null, auth: null, db: null, appMod: null, authMod: null, fsMod: null, loadingPromise: null };
   var cloud = {
@@ -849,13 +882,15 @@
     active: false,
     status: 'local', // local | resolving | needs_setup | connected | inactive | error
     connected: false,
+    bootedFromCache: false,
+    explicitSignIn: false,
     billing: { planStatus: null, paidUntil: null, planTier: null },
     staffList: [],
     unsubs: [],
     cacheCheckins: [],
     lastSyncAt: null,
     renderDeferred: false,
-    bootstrapTab: 'owner',
+    bootstrapTab: 'unlinked',
     offlineToastTs: 0
   };
 
@@ -1031,13 +1066,16 @@
   function handleCloudAuthState(user) {
     detachCloudListeners();
     if (!user) {
-      var wasConnected = cloud.connected;
+      var wasConnected = cloud.connected || cloud.bootedFromCache;
+      clearCloudSession();
       cloud.uid = null;
       cloud.email = null;
       cloud.gymId = null;
       cloud.role = null;
       cloud.active = false;
       cloud.connected = false;
+      cloud.bootedFromCache = false;
+      cloud.explicitSignIn = false;
       cloud.status = 'local';
       cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
       cloud.hasPendingWrites = false;
@@ -1054,7 +1092,7 @@
     }
     cloud.uid = user.uid;
     cloud.email = user.email || '';
-    cloud.status = 'resolving';
+    if (!cloud.bootedFromCache) cloud.status = 'resolving';
     resolveCloudTenant(user);
   }
 
@@ -1063,11 +1101,15 @@
     var fs = fb.fsMod;
     return fs.getDoc(fs.doc(fb.db, 'userDirectory', user.uid)).then(function(dirSnap) {
       if (!dirSnap.exists()) {
+        clearCloudSession();
         cloud.gymId = null;
         cloud.role = null;
         cloud.active = false;
         cloud.connected = false;
+        cloud.bootedFromCache = false;
+        cloud.explicitSignIn = false;
         cloud.status = 'needs_setup';
+        cloud.bootstrapTab = 'unlinked';
         safeCloudRender();
         openCloudBootstrapModal();
         return;
@@ -1075,75 +1117,104 @@
       var dir = dirSnap.data() || {};
       var gymId = String(dir.gymId || '').trim();
       if (!gymId || dir.active === false) {
+        clearCloudSession();
+        var dropCached = cloud.bootedFromCache;
         cloud.gymId = gymId || null;
         cloud.role = dir.role || null;
         cloud.active = false;
         cloud.connected = false;
+        cloud.bootedFromCache = false;
+        cloud.explicitSignIn = false;
         cloud.status = 'inactive';
+        if (dropCached) { state = loadLocalStorageState(); ui.role = null; }
         safeCloudRender();
-        showToast('Cloud access disabled — contact gym owner', 'danger');
+        showToast('Access disabled — contact your gym owner', 'danger');
         return;
       }
       // Single-doc get() RBAC check at gyms/{gymId}/staff/{uid}
       return fs.getDoc(fs.doc(fb.db, 'gyms', gymId, 'staff', user.uid)).then(function(staffSnap) {
         if (!staffSnap.exists() || staffSnap.data().active !== true) {
+          clearCloudSession();
+          var dropCached2 = cloud.bootedFromCache;
           cloud.gymId = gymId;
           cloud.role = null;
           cloud.active = false;
           cloud.connected = false;
+          cloud.bootedFromCache = false;
+          cloud.explicitSignIn = false;
           cloud.status = 'inactive';
+          if (dropCached2) { state = loadLocalStorageState(); ui.role = null; }
           safeCloudRender();
-          showToast('Account access inactive — contact gym owner', 'danger');
+          showToast('Account access inactive — contact your gym owner', 'danger');
           return;
         }
         var staffData = staffSnap.data();
         var resolvedRole = staffData.role === 'owner' ? 'owner' : 'staff';
+        var sameAsBootCache = !!(cloud.bootedFromCache && cloud.gymId === gymId && cloud.role === resolvedRole);
+        var shouldToast = cloud.explicitSignIn || !sameAsBootCache;
         cloud.gymId = gymId;
         cloud.role = resolvedRole;
         cloud.active = true;
         cloud.connected = true;
         cloud.status = 'connected';
-        var mirrorRaw = safeGet(CLOUD_MIRROR_PREFIX + gymId);
-        if (mirrorRaw) {
-          try {
-            var mp = JSON.parse(mirrorRaw);
-            if (mp && mp.meta && mp.settings) state = mp;
-          } catch (e) {}
-        } else {
-          state = {
-            meta: {
-              isDemo: false, theme: state.meta.theme || 'dark',
-              salt: 'GYMLY_CLOUD_SALT', ownerPinHash: state.meta.ownerPinHash, staffPinHash: state.meta.staffPinHash,
-              recoveryCode: '', nextMemberNum: 101, nextReceiptSeq: 1
-            },
-            settings: {
-              gymName: 'Loading Gym...', gymPhone: '', upiId: 'gym@okicici',
-              waGroupName: '', waGroupLink: '',
-              prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 }
-            },
-            members: [], ledger: [], expenses: [], leads: [], sentLog: state.sentLog || {}
-          };
-        }
-        if (resolvedRole === 'staff') {
+        cloud.explicitSignIn = false;
+        cloud.bootedFromCache = false;
+        saveCloudSession({ gymId: gymId, role: resolvedRole, email: cloud.email || '', billing: cloud.billing });
+
+        if (!sameAsBootCache) {
+          var mirrorRaw = safeGet(CLOUD_MIRROR_PREFIX + gymId);
+          if (mirrorRaw) {
+            try {
+              var mp = JSON.parse(mirrorRaw);
+              if (mp && mp.meta && mp.settings) state = mp;
+            } catch (e) {}
+          } else {
+            state = {
+              meta: {
+                isDemo: false, theme: state.meta.theme || 'dark',
+                salt: 'GYMLY_CLOUD_SALT', ownerPinHash: state.meta.ownerPinHash, staffPinHash: state.meta.staffPinHash,
+                recoveryCode: '', nextMemberNum: 101, nextReceiptSeq: 1
+              },
+              settings: {
+                gymName: 'Loading Gym...', gymPhone: '', upiId: 'gym@okicici',
+                waGroupName: '', waGroupLink: '',
+                prices: { monthly: 1500, quarterly: 4000, halfyearly: 7500, annual: 14000 }
+              },
+              members: [], ledger: [], expenses: [], leads: [], sentLog: state.sentLog || {}
+            };
+          }
+          if (resolvedRole === 'staff') {
+            ui.role = 'staff';
+            state.expenses = [];
+          } else {
+            ui.role = 'owner';
+          }
+          ui.pinBuf = '';
+          ui.chartSel = null;
+        } else if (resolvedRole === 'staff') {
           ui.role = 'staff';
           state.expenses = [];
-        } else {
-          ui.role = 'owner';
         }
-        ui.pinBuf = '';
-        ui.chartSel = null;
         attachGymListeners(gymId, resolvedRole);
         stateVersion++;
         safeCloudRender();
-        showToast('Cloud synced (' + (resolvedRole === 'owner' ? 'Owner' : 'Reception Staff') + ')');
+        if (shouldToast) {
+          showToast('Signed in (' + (resolvedRole === 'owner' ? 'Owner' : 'Reception Staff') + ')');
+        }
       });
     }).catch(function(err) {
       logAppError('cloud.resolveTenant', err, user.uid);
+      // If we booted cleanly from offline cache, stay smoothly in cached mode without error alarm
+      if (cloud.bootedFromCache && cloud.gymId) {
+        cloud.connected = true;
+        cloud.status = 'connected';
+        return;
+      }
       cloud.status = 'error';
       if (!cloud.online || (err && (err.code === 'unavailable' || /offline/i.test(String(err.message || ''))))) {
-        showToast('Offline — waiting for network to verify cloud session', 'warn');
+        showToast('Offline — waiting for internet to verify account', 'warn');
       } else {
-        showToast('Cloud verification failed: ' + (err && err.code ? err.code : 'check connection'), 'danger');
+        showToast('Could not verify account — check connection and retry', 'danger');
       }
       safeCloudRender();
     });
@@ -1193,6 +1264,9 @@
         paidUntil: d.paidUntil || null,
         planTier: d.planTier || 'founding_599'
       };
+      if (cloud.connected && cloud.gymId && cloud.role) {
+        saveCloudSession({ gymId: cloud.gymId, role: cloud.role, email: cloud.email || '', billing: cloud.billing });
+      }
       stateVersion++;
       persistCloudMirror();
       safeCloudRender();
@@ -1379,11 +1453,11 @@
         p.catch(function(err) {
           logAppError('cloud.' + label, err, cloud.gymId);
           if (err && err.code === 'permission-denied') {
-            showToast('Permission denied by server rules', 'danger');
+            showToast('Action restricted to Gym Owner', 'danger');
           } else if (!cloud.online) {
             showToast('Saved offline — will sync automatically', 'warn');
           } else {
-            showToast('Cloud sync error logged (see Dev Hub)', 'warn');
+            showToast('Sync paused — will retry automatically', 'warn');
           }
         });
       }
@@ -2190,7 +2264,29 @@
     };
   }
 
+  var _bootCloudPtr = loadCloudSession();
   var state = (function loadState() {
+    if (_bootCloudPtr && _bootCloudPtr.gymId) {
+      var mRaw = safeGet(CLOUD_MIRROR_PREFIX + _bootCloudPtr.gymId);
+      if (mRaw) {
+        try {
+          var mp = JSON.parse(mRaw);
+          if (mp && mp.meta && mp.settings && Array.isArray(mp.members) && Array.isArray(mp.ledger) && Array.isArray(mp.expenses)) {
+            mp.meta.isDemo = false;
+            if (_bootCloudPtr.role === 'staff') mp.expenses = [];
+            cloud.gymId = _bootCloudPtr.gymId;
+            cloud.role = _bootCloudPtr.role;
+            cloud.email = _bootCloudPtr.email || '';
+            cloud.billing = _bootCloudPtr.billing || { planStatus: 'trial', paidUntil: null, planTier: 'founding_599' };
+            cloud.active = true;
+            cloud.connected = true;
+            cloud.bootedFromCache = true;
+            cloud.status = 'connected';
+            return mp;
+          }
+        } catch (e) {}
+      }
+    }
     var raw = safeGet(STORAGE_KEY);
     if (raw) {
       try {
@@ -2245,7 +2341,7 @@
     memberStatus: 'all',
     engageSub: 'reminders',
     ownerSub: 'overview',
-    role: null,
+    role: cloud.bootedFromCache ? (cloud.role === 'staff' ? 'staff' : 'owner') : null,
     pinBuf: '',
     chartSel: null,
     collectQROpen: false,
@@ -3412,10 +3508,10 @@
     '</div>' +
     '<div class="card">' +
       '<div class="row-between" style="margin-bottom:10px;">' +
-        '<div><b>Cloud Sync (gymly-prod)</b><div class="sub-txt">' +
+        '<div><b>Cloud Sync</b><div class="sub-txt">' +
           (cloud.connected
             ? (esc(cloud.email || '') + ' · ' + (cloud.online ? (cloud.hasPendingWrites ? 'Syncing...' : 'Synced') : 'Offline (Queued)'))
-            : 'Multi-device real-time sync &amp; offline cache') +
+            : 'Real-time sync across Owner &amp; Reception phones') +
         '</div></div>' +
         '<span class="pill ' + (cloud.connected ? (cloud.online ? 'pill-green' : 'pill-warn') : 'pill-muted') + '">' +
           (cloud.connected ? (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') : 'LOCAL') +
@@ -3424,21 +3520,21 @@
       (cloud.connected
         ? '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:10px;font-size:12px;">' +
             '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
-            '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Read-only') + '</span>' +
+            '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Active') + '</span>' +
           '</div>' +
           '<div class="grid-2" style="margin-bottom:10px;">' +
-            '<button class="btn btn-primary btn-sm" data-action="open-link-staff">+ Link Staff Device</button>' +
+            '<button class="btn btn-primary btn-sm" data-action="open-add-staff">+ Add Staff Device</button>' +
             '<button class="btn btn-secondary btn-sm" data-action="cloud-sign-out">Sign Out</button>' +
           '</div>' +
           (cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length
-            ? '<div class="section-head" style="margin:6px 0 6px;"><span>Linked Reception Staff</span><span>' + cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length + '</span></div>' +
+            ? '<div class="section-head" style="margin:6px 0 6px;"><span>Reception Staff Devices</span><span>' + cloud.staffList.filter(function(s) { return s.role === 'staff'; }).length + '</span></div>' +
               cloud.staffList.filter(function(s) { return s.role === 'staff'; }).map(function(s) {
                 return '<div class="row-between" style="padding:7px 0;border-top:1px solid var(--border);font-size:12px;">' +
-                  '<div style="min-width:0;"><b>' + esc(s.label || 'Reception') + '</b><div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(s.email || s.uid) + '</div></div>' +
+                  '<div style="min-width:0;"><b>' + esc(s.label || 'Reception') + '</b>' + (!s.active ? ' <span class="pill pill-muted" style="font-size:10px;padding:1px 6px;">Disabled</span>' : '') + '<div class="sub-txt" style="overflow:hidden;text-overflow:ellipsis;">' + esc(s.email || 'Reception account') + '</div></div>' +
                   '<button class="btn ' + (s.active ? 'btn-danger' : 'btn-primary') + ' btn-xs" data-action="toggle-staff-active" data-id="' + esc(s.uid) + '" data-val="' + (s.active ? '0' : '1') + '">' + (s.active ? 'Revoke' : 'Enable') + '</button>' +
                 '</div>';
               }).join('')
-            : '<div class="sub-txt">No Reception Staff devices linked yet.</div>')
+            : '<div class="sub-txt">No reception staff added yet. Tap + Add Staff Device to create a login.</div>')
         : '<button class="btn btn-primary btn-sm btn-full" data-action="open-cloud-auth">' + ico('cloud', 15) + '<span>Sign In / Enable Cloud Sync</span></button>') +
     '</div>' +
     '<div class="card">' +
@@ -4191,36 +4287,36 @@
       key: 'cloud-auth',
       buildHtml: function() {
         if (cloud.connected) {
-          return '<div class="modal-head"><div><h3>Cloud Sync Status</h3><div class="sub-txt">gymly-prod · SDK v' + FIREBASE_SDK_VER + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          return '<div class="modal-head"><div><h3>Cloud Sync Status</h3><div class="sub-txt">Multi-device live sync</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="banner ' + (cloud.online ? 'ok' : 'warn') + '">' +
                 (cloud.online
-                  ? (cloud.hasPendingWrites ? 'Syncing offline changes to cloud...' : 'Connected &amp; synced in real time (' + esc(cloud.persistenceMode) + ' cache).')
-                  : 'Offline mode — all check-ins &amp; payments are saved locally and will sync automatically when Wi-Fi/data returns.') +
+                  ? (cloud.hasPendingWrites ? 'Syncing offline changes...' : 'Connected &amp; synced in real time.')
+                  : 'Offline mode — all check-ins &amp; payments are saved locally and will sync automatically when internet returns.') +
               '</div>' +
               '<div class="card" style="padding:12px;">' +
+                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Workspace</span><b>' + esc(state.settings.gymName || '') + '</b></div>' +
                 '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Account</span><b>' + esc(cloud.email || '') + '</b></div>' +
                 '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Role</span><span class="pill ' + (cloud.role === 'owner' ? 'pill-volt' : 'pill-cyan') + '">' + esc(cloud.role === 'owner' ? 'Owner' : 'Reception Staff') + '</span></div>' +
-                '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Gym ID</span><b style="font-size:12px;">' + esc(cloud.gymId || '') + '</b></div>' +
-                '<div class="row-between"><span class="sub-txt">Plan (Read-Only)</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' +
+                '<div class="row-between"><span class="sub-txt">Plan</span><b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + ' · ' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + '</b></div>' +
               '</div>' +
-              (cloud.role === 'owner' ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-link-staff">+ Link Reception Staff Device</button>' : '') +
-              '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out (Return to Local / Demo)</button>' +
+              (cloud.role === 'owner' ? '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-add-staff">+ Add Staff Device</button>' : '') +
+              '<button class="btn btn-danger btn-full" data-action="cloud-sign-out">Sign Out (Return to Demo Mode)</button>' +
             '</div>';
         }
         if (cloud.status === 'needs_setup' && cloud.uid) {
-          return '<div class="modal-head"><div><h3>Finish Cloud Setup</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          return '<div class="modal-head"><div><h3>Account Not Linked</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
-              '<div class="banner warn">Your Firebase account is signed in, but not linked to a gym yet.</div>' +
-              '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-cloud-bootstrap">Open Cloud Workspace Setup</button>' +
+              '<div class="banner warn">Your account is signed in, but not linked to a gym yet.</div>' +
+              '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="open-cloud-bootstrap">Open Account Setup</button>' +
               '<button class="btn btn-secondary btn-full" data-action="cloud-sign-out">Sign Out</button>' +
             '</div>';
         }
-        return '<div class="modal-head"><div><h3>Gymly Cloud Sign In</h3><div class="sub-txt">Multi-device sync · gymly-prod</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        return '<div class="modal-head"><div><h3>Gymly Cloud Sign In</h3><div class="sub-txt">Sync Owner &amp; Reception devices</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
-            '<div class="banner ok">Sign in with your Gymly Owner or Reception Staff email. Demo Mode stays available offline anytime.</div>' +
-            (!cloud.online ? '<div class="banner warn">You are currently offline. Connect to Wi-Fi/data for first-time sign-in.</div>' : '') +
-            '<div class="field"><label>Email *</label><input id="ca-email" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner@yourgym.gymly.in" /></div>' +
+            '<div class="banner ok">Sign in with your Gymly Owner or Reception Staff login. Demo Mode stays available offline anytime.</div>' +
+            (!cloud.online ? '<div class="banner warn">You are currently offline. Connect to Wi-Fi or mobile data for first-time sign-in.</div>' : '') +
+            '<div class="field"><label>Email *</label><input id="ca-email" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner@yourgym.com" /></div>' +
             '<div class="field"><label>Password *</label><input id="ca-pass" class="input" type="password" enterkeyhint="go" placeholder="Password" /></div>' +
             '<div id="ca-err" class="field-err" style="display:none;"></div>' +
           '</div>' +
@@ -4233,54 +4329,71 @@
     pushModal({
       key: 'cloud-bootstrap',
       buildHtml: function() {
-        var isOwnerTab = cloud.bootstrapTab !== 'staff';
-        return '<div class="modal-head"><div><h3>Cloud Workspace Setup</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-          '<div class="modal-body">' +
-            '<div class="seg" style="margin-bottom:12px;">' +
-              '<button class="' + (isOwnerTab ? 'active' : '') + '" data-action="cb-set-tab" data-val="owner">Gym Owner (New Gym)</button>' +
-              '<button class="' + (!isOwnerTab ? 'active' : '') + '" data-action="cb-set-tab" data-val="staff">Reception Staff</button>' +
+        var isOwnerMode = cloud.bootstrapTab === 'owner';
+        if (!isOwnerMode) {
+          return '<div class="modal-head"><div><h3>Account Not Linked Yet</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              '<div class="banner warn">This login isn\'t connected to a gym yet. Ask your Gym Owner to add your login from <b>Owner → Settings → Cloud Sync</b>.</div>' +
+              '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="cb-refresh-access">Check Access Again</button>' +
+              '<button class="btn btn-secondary btn-full" style="margin-bottom:12px;" data-action="cloud-sign-out">Sign Out (Return to Demo Mode)</button>' +
+              '<details style="background:var(--e1);border:var(--rim);border-radius:12px;padding:10px 12px;margin-bottom:10px;">' +
+                '<summary class="sub-txt" style="cursor:pointer;font-weight:700;">Need your Account ID for manual linking?</summary>' +
+                '<div style="font-family:monospace;font-size:12px;font-weight:800;word-break:break-all;margin:8px 0;color:var(--ink);">' + esc(cloud.uid || '') + '</div>' +
+                '<button class="btn btn-secondary btn-xs btn-full" data-action="copy-staff-uid">Copy Account ID</button>' +
+              '</details>' +
             '</div>' +
-            (isOwnerTab
-              ? '<div class="banner ok">Creates your gym workspace, Owner access, and 14-day trial atomically in one step.</div>' +
-                '<div class="field"><label>Gym Name (2–40 chars) *</label><input id="cb-name" class="input" maxlength="40" placeholder="e.g. Apex Fitness Studio" /></div>' +
-                '<div class="field"><label>Gym UPI ID (name@handle) *</label><input id="cb-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
-                '<div class="grid-2">' +
-                  '<div class="field"><label>Owner PIN (4 digits) *</label><input id="cb-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="1234" /></div>' +
-                  '<div class="field"><label>Staff PIN (4 digits)</label><input id="cb-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Default 0000" /></div>' +
-                '</div>' +
-                '<div id="cb-err" class="field-err" style="display:none;"></div>'
-              : '<div class="banner warn">Share your Staff UID below with your Gym Owner. Once linked from Owner → Settings → Cloud Sync, tap Check Access.</div>' +
-                '<div class="card" style="padding:12px;">' +
-                  '<div class="sub-txt">Your Reception Staff UID</div>' +
-                  '<div style="font-family:monospace;font-size:12.5px;font-weight:800;word-break:break-all;margin:6px 0 10px;color:var(--ink);">' + esc(cloud.uid || '') + '</div>' +
-                  '<button class="btn btn-primary btn-sm btn-full" data-action="copy-staff-uid">Copy Staff UID</button>' +
-                '</div>' +
-                '<button class="btn btn-secondary btn-full" style="margin-bottom:8px;" data-action="cb-refresh-access">Check Access / Refresh</button>') +
+            '<div class="modal-foot" style="text-align:center;">' +
+              '<div class="sub-txt" style="margin-bottom:6px;">Setting up a brand-new gym as the Owner?</div>' +
+              '<button class="btn btn-secondary btn-sm btn-full" data-action="cb-set-tab" data-val="owner">Create New Gym Workspace</button>' +
+            '</div>';
+        }
+        return '<div class="modal-head"><div><h3>Create Gym Workspace</h3><div class="sub-txt">' + esc(cloud.email || '') + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="banner ok">Set up your gym workspace and 14-day free trial.</div>' +
+            '<div class="field"><label>Gym Name (2–40 chars) *</label><input id="cb-name" class="input" maxlength="40" placeholder="e.g. Apex Fitness Studio" /></div>' +
+            '<div class="field"><label>Gym UPI ID (name@handle) *</label><input id="cb-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="apexfitness@okicici" /></div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Owner PIN (4 digits) *</label><input id="cb-opin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="1234" /></div>' +
+              '<div class="field"><label>Staff PIN (4 digits)</label><input id="cb-spin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Default 0000" /></div>' +
+            '</div>' +
+            '<div id="cb-err" class="field-err" style="display:none;"></div>' +
           '</div>' +
           '<div class="modal-foot">' +
-            (isOwnerTab
-              ? '<button id="cb-submit-btn" class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="cb-create-gym">Create Cloud Gym</button>'
-              : '') +
-            '<button class="btn btn-secondary btn-sm btn-full" data-action="cloud-sign-out">Sign Out (Stay in Demo Mode)</button>' +
+            '<button id="cb-submit-btn" class="btn btn-primary btn-full" style="margin-bottom:8px;" data-action="cb-create-gym">Create Gym Workspace</button>' +
+            '<button class="btn btn-secondary btn-sm btn-full" data-action="cb-set-tab" data-val="unlinked">← Back</button>' +
           '</div>';
       }
     });
   }
 
   function openLinkStaffModal() {
-    if (!isCloudOwner()) { showToast('Owner cloud login required', 'warn'); return; }
+    if (!isCloudOwner()) { showToast('Owner login required', 'warn'); return; }
     pushModal({
-      key: 'link-staff',
+      key: 'add-staff',
       buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Link Reception Staff</h3><div class="sub-txt">Atomic staff role assignment (Spark Free Tier)</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        var defPass = generateEasyPassword();
+        return '<div class="modal-head"><div><h3>Add Reception Staff</h3><div class="sub-txt">Create a front-desk login for your receptionist</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
-            '<div class="banner ok">Sign into the Reception account on the desk phone, copy its Staff UID, and paste it below. Reception gets zero access to Expenses, Settings, or Voids.</div>' +
-            '<div class="field"><label>Staff User UID *</label><input id="ls-uid" class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste Firebase User UID" /></div>' +
-            '<div class="field"><label>Staff Email (Optional)</label><input id="ls-email" class="input" type="email" autocapitalize="off" placeholder="desk@yourgym.gymly.in" /></div>' +
-            '<div class="field"><label>Device Label</label><input id="ls-label" class="input" value="Reception Desk" maxlength="32" /></div>' +
-            '<div id="ls-err" class="field-err" style="display:none;"></div>' +
+            '<div class="banner ok">Receptionists can check in members, collect fees, and send reminders. Expenses, Settings, and Reversals stay hidden.</div>' +
+            '<div class="field"><label>Staff Name / Desk Label *</label><input id="as-label" class="input" value="Reception Desk" maxlength="32" placeholder="e.g. Amit — Front Desk" /></div>' +
+            '<div class="field"><label>Staff Login Email *</label><input id="as-email" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="desk@yourgym.com" /></div>' +
+            '<div class="field">' +
+              '<div class="row-between" style="margin-bottom:5px;"><label style="margin:0;">Staff Password (6+ chars) *</label><button class="btn btn-secondary btn-xs" style="min-height:26px;padding:3px 9px;" data-action="as-gen-pass">Generate</button></div>' +
+              '<input id="as-pass" class="input" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(defPass) + '" placeholder="e.g. desk4829" />' +
+            '</div>' +
+            '<div id="as-err" class="field-err" style="display:none;margin-bottom:10px;"></div>' +
+            '<details style="background:var(--e1);border:var(--rim);border-radius:12px;padding:10px 12px;margin-top:8px;">' +
+              '<summary class="sub-txt" style="cursor:pointer;font-weight:700;">Already have an existing staff Account ID? Link manually</summary>' +
+              '<div style="margin-top:10px;">' +
+                '<div class="field"><label>Account ID *</label><input id="ls-uid" class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste Account ID" /></div>' +
+                '<div class="field"><label>Staff Email (Optional)</label><input id="ls-email" class="input" type="email" autocapitalize="off" placeholder="desk@yourgym.com" /></div>' +
+                '<div class="field"><label>Device Label</label><input id="ls-label" class="input" value="Reception Desk" maxlength="32" /></div>' +
+                '<div id="ls-err" class="field-err" style="display:none;margin-bottom:8px;"></div>' +
+                '<button id="ls-submit-btn" class="btn btn-secondary btn-sm btn-full" data-action="confirm-link-staff">Link Existing Account</button>' +
+              '</div>' +
+            '</details>' +
           '</div>' +
-          '<div class="modal-foot"><button id="ls-submit-btn" class="btn btn-primary btn-full" data-action="confirm-link-staff">Link Reception Staff</button></div>';
+          '<div class="modal-foot"><button id="as-submit-btn" class="btn btn-primary btn-full" data-action="confirm-create-staff">Create Staff Login</button></div>';
       }
     });
   }
@@ -4396,10 +4509,11 @@
       ui.role = null; ui.pinBuf = ''; render(); showToast('Session locked'); return;
     }
     if (act === 'reset-demo') {
+      clearCloudSession();
       if (cloud.connected && fb.auth && fb.authMod) {
         fb.authMod.signOut(fb.auth).catch(function() {});
         detachCloudListeners();
-        cloud.connected = false; cloud.status = 'local'; cloud.gymId = null; cloud.role = null;
+        cloud.connected = false; cloud.bootedFromCache = false; cloud.status = 'local'; cloud.gymId = null; cloud.role = null;
       }
       state = createSeedState(); saveState(); ui.role = null; ui.pinBuf = ''; closeAllModals(); render(); showToast('Demo data reset'); return;
     }
@@ -4407,7 +4521,7 @@
     // Cloud Sync & Error Log Actions
     if (act === 'open-cloud-auth') { openCloudAuthModal(); return; }
     if (act === 'open-cloud-bootstrap') { openCloudBootstrapModal(); return; }
-    if (act === 'open-link-staff') { openLinkStaffModal(); return; }
+    if (act === 'open-add-staff' || act === 'open-link-staff') { openLinkStaffModal(); return; }
     if (act === 'open-error-log') { openErrorLogModal(); return; }
     if (act === 'copy-error-log') {
       copyText(JSON.stringify(appErrors, null, 2), 'Error log copied (' + appErrors.length + ')');
@@ -4420,19 +4534,29 @@
       return;
     }
     if (act === 'cb-set-tab') {
-      cloud.bootstrapTab = val === 'staff' ? 'staff' : 'owner';
+      cloud.bootstrapTab = val === 'owner' ? 'owner' : 'unlinked';
       var topB = getTopModal(); if (topB) refreshModalItem(topB);
       return;
     }
     if (act === 'copy-staff-uid') {
-      copyText(cloud.uid || '', 'Staff UID copied');
+      copyText(cloud.uid || '', 'Account ID copied');
       return;
     }
     if (act === 'cb-refresh-access') {
       if (fb.auth && fb.auth.currentUser) {
-        showToast('Checking cloud access...');
+        cloud.explicitSignIn = true;
+        showToast('Checking access...');
         resolveCloudTenant(fb.auth.currentUser);
       }
+      return;
+    }
+    if (act === 'as-gen-pass') {
+      var gpEl = document.getElementById('as-pass');
+      if (gpEl) gpEl.value = generateEasyPassword();
+      return;
+    }
+    if (act === 'copy-staff-creds') {
+      copyText(btn.dataset.msg || '', 'Login details copied');
       return;
     }
     if (act === 'cloud-sign-in') {
@@ -4447,34 +4571,37 @@
       if (!cloud.online) { setCaErr('Connect to internet for first-time sign-in.'); return; }
       setCaErr('');
       if (caBtn) { caBtn.disabled = true; caBtn.textContent = 'Signing in...'; }
+      cloud.explicitSignIn = true;
       loadFirebaseSDK().then(function() {
         return fb.authMod.signInWithEmailAndPassword(fb.auth, caEmail, caPass);
       }).then(function() {
         closeAllModals();
-        showToast('Signed in — loading gym workspace...');
+        showToast('Signed in — loading gym...');
       }).catch(function(err) {
+        cloud.explicitSignIn = false;
         logAppError('auth.signIn', err, caEmail);
         var code = err && err.code ? err.code : '';
         var friendly = (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found')
           ? 'Invalid email or password.'
-          : (code === 'auth/too-many-requests' ? 'Too many attempts. Wait a minute and retry.' : ('Sign-in failed (' + (code || 'network') + ').'));
+          : (code === 'auth/too-many-requests' ? 'Too many attempts. Wait a minute and retry.' : 'Could not sign in — check your internet connection.');
         setCaErr(friendly);
         if (caBtn) { caBtn.disabled = false; caBtn.innerHTML = ico('cloud', 16) + '<span>Sign In to Cloud</span>'; }
       });
       return;
     }
     if (act === 'cloud-sign-out') {
+      clearCloudSession();
       detachCloudListeners();
       var pOut = (fb.auth && fb.authMod) ? fb.authMod.signOut(fb.auth) : Promise.resolve();
       pOut.catch(function(err) { logAppError('auth.signOut', err); }).finally(function() {
         cloud.uid = null; cloud.email = null; cloud.gymId = null; cloud.role = null;
-        cloud.active = false; cloud.connected = false; cloud.status = 'local';
+        cloud.active = false; cloud.connected = false; cloud.bootedFromCache = false; cloud.explicitSignIn = false; cloud.status = 'local';
         cloud.billing = { planStatus: null, paidUntil: null, planTier: null };
         state = loadLocalStorageState();
         ui.role = null; ui.pinBuf = ''; ui.chartSel = null;
         closeAllModals();
         render();
-        showToast('Signed out — Local / Demo Mode restored');
+        showToast('Signed out — Demo Mode restored');
       });
       return;
     }
@@ -4491,9 +4618,9 @@
       if (!/^\d{4}$/.test(wp)) { setCbErr('Owner PIN must be exactly 4 digits.'); return; }
       if (!/^\d{4}$/.test(wsp)) { setCbErr('Staff PIN must be exactly 4 digits.'); return; }
       if (wp === wsp) { setCbErr('Owner PIN and Staff PIN must be different.'); return; }
-      if (!fb.db || !fb.fsMod || !cloud.uid) { setCbErr('Cloud session not ready. Retry sign-in.'); return; }
+      if (!fb.db || !fb.fsMod || !cloud.uid) { setCbErr('Session not ready. Please retry sign-in.'); return; }
       setCbErr('');
-      if (cbBtn) { cbBtn.disabled = true; cbBtn.textContent = 'Creating Cloud Gym...'; }
+      if (cbBtn) { cbBtn.disabled = true; cbBtn.textContent = 'Creating Gym Workspace...'; }
       var fs = fb.fsMod;
       var newGymId = makeGymId(wn);
       var newSalt = 'GYMLY_' + Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -4536,27 +4663,116 @@
         email: cloud.email || '',
         createdAt: fs.serverTimestamp()
       });
+      cloud.explicitSignIn = true;
       batch.commit().then(function() {
         closeAllModals();
-        showToast(wn + ' cloud workspace live!');
+        showToast(wn + ' workspace is live!');
         if (fb.auth && fb.auth.currentUser) resolveCloudTenant(fb.auth.currentUser);
       }).catch(function(err) {
+        cloud.explicitSignIn = false;
         logAppError('cloud.bootstrap', err, newGymId);
-        setCbErr('Bootstrap failed: ' + (err && err.code ? err.code : 'check connection & rules'));
-        if (cbBtn) { cbBtn.disabled = false; cbBtn.textContent = 'Create Cloud Gym'; }
+        setCbErr('Could not create workspace — check your connection and try again.');
+        if (cbBtn) { cbBtn.disabled = false; cbBtn.textContent = 'Create Gym Workspace'; }
+      });
+      return;
+    }
+    if (act === 'confirm-create-staff') {
+      if (!isCloudOwner() || !fb.db || !fb.fsMod || !fb.appMod || !fb.authMod) { showToast('Owner login required', 'warn'); return; }
+      var sLabel = ((document.getElementById('as-label') || {}).value || '').trim();
+      var sEmail = ((document.getElementById('as-email') || {}).value || '').trim().toLowerCase();
+      var sPass = ((document.getElementById('as-pass') || {}).value || '').trim();
+      var asErr = document.getElementById('as-err');
+      var asBtn = document.getElementById('as-submit-btn');
+      function setAsErr(msg) { if (asErr) { asErr.textContent = msg; asErr.style.display = msg ? 'block' : 'none'; } }
+      if (sLabel.length < 2) { setAsErr('Enter a staff name or desk label (e.g. Reception Desk).'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sEmail)) { setAsErr('Enter a valid email address (e.g. desk@yourgym.com).'); return; }
+      if (sPass.length < 6) { setAsErr('Password must be at least 6 characters.'); return; }
+      if (!cloud.online) { setAsErr('Connect to internet to create a new staff login.'); return; }
+      setAsErr('');
+      if (asBtn) { asBtn.disabled = true; asBtn.textContent = 'Creating Staff Login...'; }
+
+      // Temporary secondary Auth instance keeps Owner signed in without logging out
+      var secApp = null;
+      var secAuth = null;
+      var createdUid = null;
+      Promise.resolve().then(function() {
+        secApp = fb.appMod.initializeApp(FIREBASE_CONFIG, 'gymly-staff-prov-' + Date.now());
+        secAuth = fb.authMod.getAuth(secApp);
+        return fb.authMod.createUserWithEmailAndPassword(secAuth, sEmail, sPass);
+      }).then(function(cred) {
+        createdUid = cred.user.uid;
+        return fb.authMod.signOut(secAuth).catch(function() {}).then(function() {
+          return fb.appMod.deleteApp(secApp).catch(function() {});
+        });
+      }).then(function() {
+        secApp = null;
+        var fs = fb.fsMod;
+        var batch = fs.writeBatch(fb.db);
+        batch.set(fs.doc(fb.db, 'gyms', cloud.gymId, 'staff', createdUid), {
+          role: 'staff',
+          active: true,
+          email: sEmail,
+          label: sLabel,
+          createdAt: fs.serverTimestamp()
+        });
+        batch.set(fs.doc(fb.db, 'userDirectory', createdUid), {
+          gymId: cloud.gymId,
+          role: 'staff',
+          active: true,
+          email: sEmail,
+          createdAt: fs.serverTimestamp()
+        });
+        return batch.commit();
+      }).then(function() {
+        var loginUrl = 'https://ayn-cell.github.io';
+        var shareMsg = 'Welcome to ' + state.settings.gymName + ' on Gymly!\n\n' +
+          '1. Open: ' + loginUrl + '\n' +
+          '2. Tap Owner tab → Cloud Sign In\n' +
+          '3. Email: ' + sEmail + '\n' +
+          '4. Password: ' + sPass + '\n\n' +
+          'Your front-desk access is ready immediately.';
+        replaceTopModal({
+          key: 'staff-created',
+          buildHtml: function() {
+            return '<div class="modal-head"><h3>Staff Login Ready</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+              '<div class="modal-body">' +
+                buildDoneHero(sLabel, 'Linked to ' + state.settings.gymName) +
+                '<div class="card" style="padding:12px;">' +
+                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">App Link</span><b>ayn-cell.github.io</b></div>' +
+                  '<div class="row-between" style="margin-bottom:6px;"><span class="sub-txt">Email</span><b>' + esc(sEmail) + '</b></div>' +
+                  '<div class="row-between"><span class="sub-txt">Password</span><b style="color:var(--ink);">' + esc(sPass) + '</b></div>' +
+                '</div>' +
+                '<div class="grid-2">' +
+                  '<button class="btn btn-primary" data-action="send-raw-wa" data-phone="" data-msg="' + esc(shareMsg) + '">' + ico('whatsapp', 15) + '<span>Send on WA</span></button>' +
+                  '<button class="btn btn-secondary" data-action="copy-staff-creds" data-msg="' + esc(shareMsg) + '">Copy Details</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="modal-foot"><button class="btn btn-secondary btn-full" data-action="close-modal">Done</button></div>';
+          }
+        });
+        showToast(sLabel + ' login created!');
+      }).catch(function(err) {
+        if (secApp) { try { fb.appMod.deleteApp(secApp).catch(function() {}); } catch (e2) {} }
+        logAppError('cloud.createStaff', err, sEmail);
+        var code = err && err.code ? err.code : '';
+        var msg = code === 'auth/email-already-in-use'
+          ? 'This email already has an account. Use a new email (e.g. desk2@...) or expand "Link manually" below.'
+          : (code === 'auth/weak-password' ? 'Password is too weak (use 6+ letters/numbers).' : 'Could not create staff login — check connection and retry.');
+        setAsErr(msg);
+        if (asBtn) { asBtn.disabled = false; asBtn.textContent = 'Create Staff Login'; }
       });
       return;
     }
     if (act === 'confirm-link-staff') {
-      if (!isCloudOwner() || !fb.db || !fb.fsMod) { showToast('Owner cloud login required', 'warn'); return; }
+      if (!isCloudOwner() || !fb.db || !fb.fsMod) { showToast('Owner login required', 'warn'); return; }
       var sUid = ((document.getElementById('ls-uid') || {}).value || '').trim();
       var sEmail = ((document.getElementById('ls-email') || {}).value || '').trim();
       var sLabel = ((document.getElementById('ls-label') || {}).value || '').trim() || 'Reception Desk';
       var lsErr = document.getElementById('ls-err');
       var lsBtn = document.getElementById('ls-submit-btn');
       function setLsErr(msg) { if (lsErr) { lsErr.textContent = msg; lsErr.style.display = msg ? 'block' : 'none'; } }
-      if (sUid.length < 10) { setLsErr('Paste the full Firebase User UID from the Reception phone.'); return; }
-      if (sUid === cloud.uid) { setLsErr('Cannot link your own Owner UID as Staff.'); return; }
+      if (sUid.length < 10) { setLsErr('Paste the full Account ID from the Reception phone.'); return; }
+      if (sUid === cloud.uid) { setLsErr('Cannot link your own Owner account as Staff.'); return; }
       setLsErr('');
       if (lsBtn) { lsBtn.disabled = true; lsBtn.textContent = 'Linking...'; }
       var fs = fb.fsMod;
@@ -4580,8 +4796,8 @@
         showToast('Reception Staff linked!');
       }).catch(function(err) {
         logAppError('cloud.linkStaff', err, sUid);
-        setLsErr('Failed to link staff (' + (err && err.code ? err.code : 'error') + ').');
-        if (lsBtn) { lsBtn.disabled = false; lsBtn.textContent = 'Link Reception Staff'; }
+        setLsErr('Could not link account — check the Account ID and try again.');
+        if (lsBtn) { lsBtn.disabled = false; lsBtn.textContent = 'Link Existing Account'; }
       });
       return;
     }
