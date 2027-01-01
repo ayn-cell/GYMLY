@@ -3,10 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="2026.12.31-d75b" />
+<meta name="gymly-build" content="v1.1.0" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
 <style>
   :root {
@@ -438,6 +442,7 @@
   .seg {
     position: relative; display: flex; gap: 4px; background: var(--card);
     padding: 4px; border-radius: var(--r12); border: var(--rim); margin-bottom: 12px;
+    overflow: hidden;
   }
   .seg-ind {
     position: absolute; top: 4px; bottom: 4px; left: 0;
@@ -884,6 +889,117 @@
     padding: 4px 6px; border-radius: var(--r8);
   }
   .auth-link.muted { color: var(--mist); opacity: 0.78; font-weight: 500; }
+
+  /* Day 8 — Opt-In Toggle Switch, Soft Paywall, Trial Timeline & 360dp Android Polish */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: var(--r12);
+    background: var(--e1); border: var(--rim); margin-bottom: 12px;
+  }
+  .toggle-switch {
+    position: relative; width: 44px; height: 26px; flex-shrink: 0;
+  }
+  .toggle-switch input {
+    opacity: 0; width: 0; height: 0; position: absolute;
+  }
+  .toggle-slider {
+    position: absolute; inset: 0; border-radius: var(--pill);
+    background: var(--e2); border: var(--rim); cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .toggle-slider::before {
+    content: ""; position: absolute; width: 20px; height: 20px; left: 2px; top: 2px;
+    border-radius: 50%; background: var(--text);
+    transition: transform 0.2s cubic-bezier(0.32, 1.24, 0.58, 1);
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .toggle-switch input:checked + .toggle-slider::before {
+    transform: translate3d(18px, 0, 0); background: var(--on-accent);
+  }
+  .renew-pill-card {
+    background: linear-gradient(135deg, var(--a12) 0%, var(--card) 100%);
+    border: 1px solid var(--a20); border-radius: var(--r16);
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .renew-pill-card.is-grace {
+    background: linear-gradient(135deg, var(--warn-soft) 0%, var(--card) 100%);
+    border-color: rgba(245, 158, 11, 0.42);
+  }
+  .trial-timeline {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin: 10px 0 12px;
+  }
+  .tl-step {
+    padding: 8px 7px; border-radius: var(--r12);
+    background: var(--e1); border: var(--rim);
+    font-size: 11px; line-height: 1.3;
+  }
+  .tl-step.is-now {
+    background: var(--a12); border-color: var(--a20); color: var(--text);
+  }
+  .tl-step.is-done {
+    background: var(--ok-soft); border-color: rgba(34, 197, 94, 0.28);
+  }
+  .tl-step.is-warn {
+    background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.36);
+  }
+  .tl-num {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+  }
+  .tl-step.is-now .tl-num { color: var(--ink); }
+  .tl-step.is-done .tl-num { color: var(--ok-text); }
+  .tl-step.is-warn .tl-num { color: var(--warn-text); }
+  .plan-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .plan-opt {
+    text-align: left; padding: 12px; border-radius: var(--r16);
+    background: var(--e1); border: var(--rim);
+    display: flex; flex-direction: column; gap: 3px;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+  .plan-opt:active { transform: scale(0.98); }
+  .plan-opt.active {
+    background: var(--a12); border: 1.5px solid var(--ink);
+    box-shadow: 0 0 18px var(--a12);
+  }
+  .plan-opt-tag {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--ink);
+  }
+  .plan-opt-price { font-size: 18px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+  .plan-opt-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .bank-box {
+    background: var(--e1); border: var(--rim); border-radius: var(--r16);
+    padding: 12px; margin-bottom: 12px;
+  }
+  .bank-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px;
+  }
+  .bank-row:last-of-type { border-bottom: none; }
+  .desk-trial-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; border-radius: var(--r12); margin-bottom: 10px;
+    background: var(--cyan-soft); border: 1px solid rgba(6, 182, 212, 0.30);
+    color: var(--cyan-text); font-size: 12px; font-weight: 800; width: 100%; text-align: left;
+  }
+  @media (max-width: 420px) {
+    .topbar { padding: 8px 10px; gap: 6px; }
+    .topbar .gymly-pill { display: none; }
+    .brand-left { gap: 5px; }
+    .brand-name { font-size: 14.5px; }
+    .active-pill { font-size: 10.5px; padding: 3px 7px; }
+    .topbar-right { gap: 5px; }
+    .header-add-btn { width: 36px; height: 34px; }
+    .role-pill { height: 34px; padding: 0 9px; font-size: 11px; gap: 4px; }
+    .main { padding: 12px 12px; }
+    .seg button { font-size: 11.5px; padding: 6px 4px; }
+    .modal-body .grid-2 .btn { font-size: 12px; padding: 9px 8px; gap: 5px; }
+    .card .grid-2 .btn-sm { font-size: 11.5px; padding: 8px 8px; }
+    .btn-sm { padding: 8px 10px; font-size: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -907,7 +1023,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = '2026.12.31-d75b';
+  var APP_BUILD = 'v1.1.0';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -1063,6 +1179,75 @@
   var GYMLY_ID_DOMAIN = '@gymly.app';
   var DEMO_URL_FLAG = /[?&]demo=1(?:&|$)/.test((window.location && window.location.search) || '');
   var DEMO_MEMBER_CAP = 8;
+
+  /* ---------- 3C. OWNER-ONLY SOFT PAYWALL CONFIG (EDITABLE PAYMENT DETAILS) ---------- */
+  var BILLING_CONFIG = {
+    supportWhatsApp: '919622854099',
+    supportPhoneDisplay: '+91 96228 54099',
+    accountName: 'UPDATE ACCOUNT HOLDER NAME',
+    accountNumber: 'UPDATE ACCOUNT NUMBER',
+    ifsc: 'UPDATE IFSC CODE',
+    bankName: 'Direct Bank Transfer (IMPS / NEFT)',
+    upiEnabled: false, // Flip to true & set upiId once FamApp / Merchant QR is ready
+    upiId: 'gymly@fam',
+    upiPayeeName: 'GYMLY Founder Billing',
+    upiNote: 'Official GYMLY Founder Billing Account'
+  };
+
+  function getBillingTierPricing(tier) {
+    if (tier === 'std_799') return { tier: 'std_799', name: 'Standard Rate', monthly: 799, annual: 7990 };
+    if (tier === 'pro_999') return { tier: 'pro_999', name: 'Pro Rate', monthly: 999, annual: 9990 };
+    return { tier: 'founding_599', name: 'Founding Rate', monthly: 599, annual: 5990 };
+  }
+  function isPaywallExempt() {
+    return !!(ui.demoMode || !cloud.connected);
+  }
+  function getEffectiveBilling() {
+    var status = String((cloud.billing && cloud.billing.planStatus) || 'trial').toLowerCase();
+    var paidUntil = (cloud.billing && cloud.billing.paidUntil) ? String(cloud.billing.paidUntil) : null;
+    var tier = (cloud.billing && cloud.billing.planTier) || 'founding_599';
+    var today = getISTDate();
+    var daysLeft = (paidUntil && isValidYMD(paidUntil)) ? diffDays(today, paidUntil) : null;
+    var exempt = isPaywallExempt();
+    var isTrial = !exempt && status === 'trial';
+    var isGrace = !exempt && status === 'grace';
+    var isPaused = !exempt && status === 'paused';
+    var isActive = exempt || status === 'active';
+    var showT5Pill = !exempt && isCloudOwner() && ui.role === 'owner' && (
+      isGrace ||
+      (isTrial && daysLeft !== null && daysLeft <= 5) ||
+      (status === 'active' && daysLeft !== null && daysLeft <= 5)
+    );
+    return {
+      status: status,
+      paidUntil: paidUntil,
+      tier: tier,
+      pricing: getBillingTierPricing(tier),
+      daysLeft: daysLeft,
+      exempt: exempt,
+      isTrial: isTrial,
+      isGrace: isGrace,
+      isPaused: isPaused,
+      isActive: isActive,
+      showT5Pill: showT5Pill
+    };
+  }
+  function get30DayProofStats() {
+    var cutoff = addDaysIST(getISTDate(), -30);
+    var checkins = 0, receipts = 0, collected = 0;
+    (state.members || []).forEach(function(m) {
+      (m.visits || []).forEach(function(v) {
+        if (v && v.date && v.date >= cutoff) checkins++;
+      });
+    });
+    (state.ledger || []).forEach(function(t) {
+      if (t && !t.reversed && t.date && t.date >= cutoff) {
+        receipts++;
+        collected += Math.round(Number(t.amount || 0));
+      }
+    });
+    return { checkins: checkins, receipts: receipts, collected: collected };
+  }
 
   function loadCloudSession() {
     var raw = safeGet(CLOUD_SESSION_KEY);
@@ -1585,7 +1770,8 @@
             state.leads.push({
               id: String(d.id || ds.id), name: String(d.name || ''), phone: normalizePhone(d.phone || ''),
               planKey: d.planKey || 'monthly', batch: d.batch || 'morning', stage: d.stage || 'New',
-              date: d.date || getISTDate(), referredBy: d.referredBy || null
+              date: d.date || getISTDate(), trialDays: Math.max(0, Number(d.trialDays || 0)),
+              trialEnds: d.trialEnds || null, referredBy: d.referredBy || null
             });
           });
           if (resolvedRole === 'owner') {
@@ -1800,6 +1986,8 @@
           batch: d.batch || 'morning',
           stage: d.stage || 'New',
           date: d.date || getISTDate(),
+          trialDays: Math.max(0, Number(d.trialDays || 0)),
+          trialEnds: d.trialEnds || null,
           referredBy: d.referredBy || null
         });
       });
@@ -2076,6 +2264,12 @@
     });
   }
 
+  function cloudSyncMemberDelete(memberId) {
+    runCloudTask('deleteMember', function(db, fs, gymId) {
+      return fs.deleteDoc(fs.doc(db, 'gyms', gymId, 'members', memberId));
+    });
+  }
+
   function cloudSyncLead(l) {
     runCloudTask('saveLead', function(db, fs, gymId) {
       return fs.setDoc(fs.doc(db, 'gyms', gymId, 'leads', l.id), {
@@ -2086,6 +2280,8 @@
         batch: l.batch || 'morning',
         stage: l.stage || 'New',
         date: l.date || getISTDate(),
+        trialDays: Math.max(0, Number(l.trialDays || 0)),
+        trialEnds: l.trialEnds || null,
         referredBy: l.referredBy || null,
         updatedAt: fs.serverTimestamp()
       }, { merge: true });
@@ -2104,47 +2300,51 @@
         batch: memberObj.batch,
         startDate: memberObj.startDate,
         expiryDate: memberObj.expiryDate,
-        balanceDue: 0,
+        balanceDue: Math.max(0, Math.round(Number(memberObj.balanceDue || 0))),
         archived: false,
         frozenUntil: null,
         frozenAt: null,
         referredBy: memberObj.referredBy || null,
-        lastCheckInIst: visitEntry.date,
-        lastCheckInAt: fs.serverTimestamp(),
+        lastCheckInIst: visitEntry ? visitEntry.date : null,
+        lastCheckInAt: visitEntry ? fs.serverTimestamp() : null,
         createdAt: fs.serverTimestamp(),
         updatedAt: fs.serverTimestamp()
       });
-      batch.set(fs.doc(db, 'gyms', gymId, 'checkins', makeCloudId('chk')), {
-        memberId: memberObj.id,
-        memberName: memberObj.name,
-        date: visitEntry.date,
-        time: visitEntry.time,
-        override: false,
-        createdBy: uid,
-        createdAt: fs.serverTimestamp()
-      });
-      var br = computePaymentBreakdown(txObj.mode, txObj.amount, 0, 0);
-      batch.set(fs.doc(db, 'gyms', gymId, 'payments', txObj.id), {
-        id: txObj.id,
-        receiptNo: txObj.receiptNo,
-        memberId: txObj.memberId,
-        memberName: txObj.memberName,
-        type: 'new',
-        planLabel: txObj.planLabel,
-        amount: Math.round(txObj.amount),
-        balanceAfter: 0,
-        mode: txObj.mode,
-        cashAmount: br.cashAmount,
-        upiAmount: br.upiAmount,
-        cardAmount: br.cardAmount,
-        ref: '',
-        date: txObj.date,
-        time: txObj.time,
-        validTill: txObj.validTill,
-        reversed: false,
-        createdBy: uid,
-        createdAt: fs.serverTimestamp()
-      });
+      if (visitEntry) {
+        batch.set(fs.doc(db, 'gyms', gymId, 'checkins', makeCloudId('chk')), {
+          memberId: memberObj.id,
+          memberName: memberObj.name,
+          date: visitEntry.date,
+          time: visitEntry.time,
+          override: false,
+          createdBy: uid,
+          createdAt: fs.serverTimestamp()
+        });
+      }
+      if (txObj && txObj.amount > 0) {
+        var br = computePaymentBreakdown(txObj.mode, txObj.amount, txObj.cashAmount, txObj.upiAmount);
+        batch.set(fs.doc(db, 'gyms', gymId, 'payments', txObj.id), {
+          id: txObj.id,
+          receiptNo: txObj.receiptNo,
+          memberId: txObj.memberId,
+          memberName: txObj.memberName,
+          type: 'new',
+          planLabel: txObj.planLabel,
+          amount: Math.round(txObj.amount),
+          balanceAfter: Math.max(0, Math.round(txObj.balanceAfter || 0)),
+          mode: txObj.mode,
+          cashAmount: br.cashAmount,
+          upiAmount: br.upiAmount,
+          cardAmount: br.cardAmount,
+          ref: txObj.ref || '',
+          date: txObj.date,
+          time: txObj.time,
+          validTill: txObj.validTill,
+          reversed: false,
+          createdBy: uid,
+          createdAt: fs.serverTimestamp()
+        });
+      }
       batch.update(fs.doc(db, 'gyms', gymId, 'leads', leadId), {
         stage: 'Converted',
         convertedMemberId: memberObj.id,
@@ -2356,6 +2556,19 @@
     if (totalM < 300) totalM = 300;
     return pad2(Math.floor(totalM / 60)) + ':' + pad2(totalM % 60);
   }
+  function fmtTime12(hhmm) {
+    var s = String(hhmm || '').trim();
+    if (!s) return '';
+    if (/[AP]M$/i.test(s)) return s;
+    var parts = s.split(':');
+    var h = Number(parts[0]);
+    var m = Number(parts[1] || 0);
+    if (!isFinite(h) || !isFinite(m)) return s;
+    var ap = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ':' + pad2(m) + ' ' + ap;
+  }
   function parseYMD(s) {
     var p = String(s || '').split('-').map(Number);
     return new Date(Date.UTC(p[0] || 2026, (p[1] || 1) - 1, p[2] || 1));
@@ -2424,7 +2637,8 @@
     user: 'M12 11a4 4 0 100-8 4 4 0 000 8zM5 20c0-5 14-5 14 0',
     eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
     eyeOff: 'M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.9 5.2A10.5 10.5 0 0112 5c6.5 0 10 7 10 7a16.5 16.5 0 01-3.3 4.2M6.2 6.2A16.5 16.5 0 002 12s3.5 7 10 7a10.4 10.4 0 004.3-.9',
-    today: 'M8 3h8v3H8zM5 5h3v1h8V5h3v16H5V5zM9 13l2 2 4-4'
+    today: 'M8 3h8v3H8zM5 5h3v1h8V5h3v16H5V5zM9 13l2 2 4-4',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
   };
   function ico(name, sz) {
     var s = sz || 16;
@@ -2526,8 +2740,8 @@
         { id:'ex-2', title:'Electricity Bill', amount:2200, date:'2026-12-18', voided:false }
       ],
       leads: [
-        { id:'ld-1', name:'Siddharth Rao', phone:'9877711223', planKey:'quarterly', batch:'morning', stage:'New', date:addDaysIST(today,-1) },
-        { id:'ld-2', name:'Meera Kapoor', phone:'9877744556', planKey:'monthly', batch:'evening', stage:'Trial Done', date:addDaysIST(today,-2) }
+        { id:'ld-1', name:'Siddharth Rao', phone:'9877711223', planKey:'quarterly', batch:'morning', stage:'Trial Active', date:today, trialDays:3, trialEnds:addDaysIST(today,2) },
+        { id:'ld-2', name:'Meera Kapoor', phone:'9877744556', planKey:'monthly', batch:'evening', stage:'Trial Done', date:addDaysIST(today,-2), trialDays:1, trialEnds:addDaysIST(today,-2) }
       ],
       sentLog: {}
     };
@@ -2649,7 +2863,9 @@
         planKey: validPlans[l.planKey] ? l.planKey : 'monthly',
         batch: String(l.batch || 'morning'),
         stage: String(l.stage || 'New'),
-        date: isValidYMD(l.date) ? l.date : getISTDate()
+        date: isValidYMD(l.date) ? l.date : getISTDate(),
+        trialDays: Math.max(0, Number(l.trialDays || 0)),
+        trialEnds: (l.trialEnds && isValidYMD(l.trialEnds)) ? l.trialEnds : null
       };
     }) : [];
     var cleanSentLog = (raw.sentLog && typeof raw.sentLog === 'object' && !Array.isArray(raw.sentLog)) ? Object.assign({}, raw.sentLog) : {};
@@ -2781,7 +2997,12 @@
     forgotTimer: null,
     updateBuild: null,
     updateChecking: false,
-    lastUpdateCheck: 0
+    lastUpdateCheck: 0,
+    fastAddTab: 'member',
+    fastAddLeadId: null,
+    leadTrialDays: 0,
+    renewGymlyCycle: 'annual',
+    renewGymlyUpiOpen: false
   };
   var FP_COOLDOWN_KEY = 'gymly_fp_cooldown_v1';
   function getForgotCooldownUntil() {
@@ -3160,7 +3381,7 @@
       }
     });
 
-    setTimeout(function() { finalizeRemovedModal(top); }, MODAL_CLOSE_MS + 60);
+    setTimeout(function() { finalizeRemovedModal(top); syncAllSegs(document, false); }, MODAL_CLOSE_MS + 60);
   }
 
   function closeAllModals() {
@@ -3389,6 +3610,25 @@
     return out;
   }
 
+  function getActiveTrialLeads(today) {
+    today = today || getISTDate();
+    return (state.leads || []).filter(function(l) {
+      return l && l.stage !== 'Lost' && Number(l.trialDays || 0) > 0;
+    });
+  }
+  function getTrialBadge(l, today) {
+    today = today || getISTDate();
+    if (!l || !(Number(l.trialDays || 0) > 0)) return null;
+    if (l.stage === 'Trial Done') return { label: 'Trial Done', cls: 'pill-cyan' };
+    if (l.trialEnds) {
+      var left = diffDays(today, l.trialEnds);
+      if (left < 0) return { label: 'Trial Ended', cls: 'pill-warn' };
+      if (left === 0) return { label: 'Trial Ends Today', cls: 'pill-volt' };
+      return { label: 'Trial · ' + (left + 1) + 'd left', cls: 'pill-cyan' };
+    }
+    return { label: l.trialDays + 'd Trial', cls: 'pill-cyan' };
+  }
+
   function isSentToday(key) { return state.sentLog[key] === getISTDate(); }
   function markSentToday(key) { state.sentLog[key] = getISTDate(); saveState(); }
 
@@ -3459,7 +3699,7 @@
 
     var rows = [
       ['Receipt No', tx.receiptNo],
-      ['Date (IST)', fmtDate(tx.date) + ' · ' + tx.time],
+      ['Date (IST)', fmtDate(tx.date) + ' · ' + fmtTime12(tx.time)],
       ['Member', tx.memberName + ' (' + tx.memberId + ')'],
       ['Phone', formatPhone91(member ? member.phone : '')],
       ['Plan', tx.planLabel],
@@ -3744,7 +3984,7 @@
             '</div>' +
             '<div class="auth-head" style="margin-bottom:16px;">' +
               '<h1 class="auth-title" style="font-size:23px;">Create workspace</h1>' +
-              '<p class="auth-tagline">' + (isUnlinkedSignedIn ? ('Owner: <span>' + esc(displayLoginId(cloud.email || '')) + '</span>') : 'Creates Owner login + 14-day trial workspace.') + '</p>' +
+              '<p class="auth-tagline">' + (isUnlinkedSignedIn ? ('Owner: <span>' + esc(displayLoginId(cloud.email || '')) + '</span>') : 'Creates Owner login + 30-day trial workspace.') + '</p>' +
             '</div>' +
             (cloud.connected ? '<div class="banner warn">Submitting will sign out of <b>' + esc(state.settings.gymName || 'current gym') + '</b> and switch this device to the new workspace.</div>' : '') +
             (!isUnlinkedSignedIn
@@ -3795,6 +4035,41 @@
           '<button id="ca-submit-btn" class="auth-cta"' + (isResolvingNow ? ' disabled' : '') + ' data-action="cloud-sign-in">' + (isResolvingNow ? 'Loading workspace...' : 'Sign in') + '</button>' +
         '</div>' +
         '<div class="auth-below" data-action="tap-gate-badge">GYMLY · GYM OS</div>' +
+      '</div>';
+  }
+
+  function renderPausedGate() {
+    var eb = getEffectiveBilling();
+    var stats = get30DayProofStats();
+    var isOwnerAcc = cloud.role === 'owner';
+    var proofLine = (stats.checkins > 0 || stats.receipts > 0)
+      ? ('Last 30 days: <span>' + stats.checkins + ' check-ins &middot; ' + fmtINR(stats.collected) + ' tracked</span>.')
+      : 'All your member records and payment ledger are safely preserved in the cloud.';
+    return renderAuthBackdrop(true) +
+      '<div class="auth-stage">' +
+        '<div class="auth-card is-locked">' +
+          '<div class="auth-meta-bar">' +
+            '<span class="auth-brand-mark">GYMLY</span>' +
+            '<span class="auth-shift-txt"><span class="pulse-dot bad"></span><span>Subscription Paused</span></span>' +
+          '</div>' +
+          '<div class="auth-head">' +
+            '<h1 class="auth-title">' + (isOwnerAcc ? 'Workspace paused' : 'Desk paused') + '</h1>' +
+            '<p class="auth-tagline">' +
+              (isOwnerAcc
+                ? ('<b>' + esc(state.settings.gymName || 'Your gym') + '</b> needs an active GYMLY plan to resume desk check-ins. ' + proofLine)
+                : ('Please ask your Gym Owner to renew GYMLY for <b>' + esc(state.settings.gymName || 'your gym') + '</b>. All data is safe.')) +
+            '</p>' +
+          '</div>' +
+          (eb.paidUntil ? '<div class="banner warn" style="margin-bottom:14px;">Plan expired on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly after confirmation.</div>' : '') +
+          (isOwnerAcc
+            ? '<button class="auth-cta" style="margin-bottom:10px;" data-action="open-renew-gymly">Renew GYMLY &rarr;</button>'
+            : '') +
+          '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="cloud-sign-out">Sign out</button>' +
+          '<div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted);">' +
+            'Need help? <button class="auth-link" data-action="open-billing-support">WhatsApp ' + esc(BILLING_CONFIG.supportPhoneDisplay) + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="auth-below">GYMLY · GYM OS</div>' +
       '</div>';
   }
 
@@ -3857,6 +4132,15 @@
         }
         return;
       }
+      var ebShell = getEffectiveBilling();
+      if (ebShell.isPaused) {
+        if (shellEl) shellEl.style.display = 'none';
+        if (gateEl) {
+          gateEl.style.display = 'flex';
+          gateEl.innerHTML = renderPausedGate();
+        }
+        return;
+      }
       if (gateEl) { gateEl.style.display = 'none'; gateEl.innerHTML = ''; }
       if (shellEl) shellEl.style.display = 'flex';
 
@@ -3911,7 +4195,10 @@
         main.classList.add('view-enter');
       }
 
-      requestAnimationFrame(function() { syncAllSegs(main, 'from-prev'); });
+      requestAnimationFrame(function() {
+        syncAllSegs(main, 'from-prev');
+        setTimeout(function() { syncAllSegs(main, false); }, 280);
+      });
 
       var unsent = getPriorityAlerts().filter(function(a) { return !isSentToday('rem:' + a.member.id + ':' + a.primaryKind); }).length;
       updateBottomDock(unsent);
@@ -3933,14 +4220,14 @@
       primaryBtn = '<button class="btn btn-warn btn-sm" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>';
     } else if (st.code === 'expired') {
       primaryBtn = shiftVisit
-        ? '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(shiftVisit.time) + '</span></button>'
+        ? '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>'
         : '<button class="btn btn-danger btn-sm" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override</span></button>';
     } else if (st.code === 'expiring') {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="open-renew" data-id="' + esc(m.id) + '">Renew</button>';
     } else if (st.code === 'frozen') {
       primaryBtn = '<button class="btn btn-info btn-sm" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze</span></button>';
     } else if (shiftVisit) {
-      primaryBtn = '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(shiftVisit.time) + '</span></button>';
+      primaryBtn = '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>';
     } else {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
     }
@@ -3980,10 +4267,32 @@
     return hits.map(function(m) { return renderMemberCard(m, null, { hideActions: true }); }).join('');
   }
 
+  function renderTrialLeadCard(l, today) {
+    today = today || getISTDate();
+    var tb = getTrialBadge(l, today) || { label: l.stage || 'New', cls: 'pill-warn' };
+    return '<div class="rich-card">' +
+      '<div class="rich-top">' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div class="rich-title">' + esc(l.name) + '</div>' +
+          '<div class="rich-meta">' + esc(formatPhone91(l.phone)) + ' · ' + esc(planLabel(l.planKey)) + ' · ' + esc((l.batch || 'morning').toUpperCase()) +
+            (l.trialEnds ? (' · Till ' + fmtDate(l.trialEnds)) : '') +
+          '</div>' +
+        '</div>' +
+        '<span class="pill ' + tb.cls + '">' + esc(tb.label) + '</span>' +
+      '</div>' +
+      '<div class="row" style="flex-wrap:wrap;margin-top:8px;">' +
+        (l.stage !== 'Trial Done' ? '<button class="btn btn-info btn-xs" data-action="lead-trial" data-id="' + esc(l.id) + '">Mark Trial Done</button>' : '') +
+        '<button class="btn btn-secondary btn-xs" data-action="lead-wa" data-id="' + esc(l.id) + '">' + ico('whatsapp', 13) + '<span>WA Follow-Up</span></button>' +
+        '<button class="btn btn-primary btn-xs" data-action="lead-convert" data-id="' + esc(l.id) + '">' + ico('check', 13) + '<span>Convert</span></button>' +
+      '</div>' +
+    '</div>';
+  }
+
   function renderDesk() {
     var today = getISTDate(), cis = getTodayCheckIns(today);
     var mCnt = cis.filter(function(x) { return x.bucket === 'morning'; }).length;
     var eCnt = cis.filter(function(x) { return x.bucket === 'evening'; }).length;
+    var trialLeads = getActiveTrialLeads(today);
     var alerts = getPriorityAlerts(today);
     var filtered = alerts.filter(function(a) {
       if (ui.deskFilter === 'dues') return a.kinds.indexOf('due') !== -1;
@@ -3992,8 +4301,28 @@
       if (ui.deskFilter === 'freeze') return a.kinds.indexOf('freeze') !== -1;
       return true;
     });
-    var pills = [['all','All'],['expiring','Expiring'],['expired','Expired'],['dues','Dues'],['freeze','Freeze Ending']];
+    var pills = [
+      ['all','All'],
+      ['expiring','Expiring'],
+      ['expired','Expired'],
+      ['dues','Dues'],
+      ['freeze','Freeze Ending'],
+      ['trials', trialLeads.length ? ('Trials (' + trialLeads.length + ')') : 'Trials']
+    ];
     var clearDeskCls = ui.deskSearch ? '' : 'hidden';
+    var queueHTML = ui.deskFilter === 'trials'
+      ? ('<div class="section-head"><span>Walk-In Trials</span><span>' + trialLeads.length + '</span></div>' +
+         (trialLeads.length
+           ? trialLeads.map(function(l) { return renderTrialLeadCard(l, today); }).join('')
+           : '<div class="card empty-state"><div class="empty-ico">' + ico('engage', 22) + '</div><div class="empty-title">No active walk-in trials</div><div style="margin-bottom:12px;">Tap + in the top bar and switch to Walk-In / Lead to issue a 1-day or 3-day trial.</div><button class="btn btn-primary btn-sm" data-action="open-fast-add-lead">' + ico('plus', 15) + '<span>Add Walk-In Trial</span></button></div>'))
+      : ((ui.deskFilter === 'all' && trialLeads.length
+          ? '<button class="desk-trial-strip" data-action="set-desk-filter" data-val="trials"><span>' + trialLeads.length + (trialLeads.length === 1 ? ' active walk-in trial' : ' active walk-in trials') + '</span><span>View &rarr;</span></button>'
+          : '') +
+         '<div class="section-head"><span>Action Queue</span><span>' + filtered.length + '</span></div>' +
+         (filtered.length
+           ? filtered.map(function(a) { return renderMemberCard(a.member, today); }).join('')
+           : '<div class="card empty-state"><div class="empty-ico">' + ico('checkin', 22) + '</div><div class="empty-title">All clear in this queue</div><div>No pending dues or renewals right now.</div></div>'));
+
     return '<div class="search-wrap" style="margin-bottom:12px;">' +
       '<span class="search-ico">' + ico('search', 16) + '</span>' +
       '<input id="desk-search-input" class="input" type="search" enterkeyhint="search" placeholder="Search name, phone, ID, or QR..." value="' + esc(ui.deskSearch) + '" />' +
@@ -4011,10 +4340,7 @@
     '<div class="h-scroll-wrap"><div class="h-scroll">' +
       pills.map(function(p) { return '<button class="chip ' + (ui.deskFilter === p[0] ? 'active' : '') + '" data-action="set-desk-filter" data-val="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
     '</div></div>' +
-    '<div class="section-head"><span>Action Queue</span><span>' + filtered.length + '</span></div>' +
-    (filtered.length
-      ? filtered.map(function(a) { return renderMemberCard(a.member, today); }).join('')
-      : '<div class="card empty-state"><div class="empty-ico">' + ico('checkin', 22) + '</div><div class="empty-title">All clear in this queue</div><div>No pending dues or renewals right now.</div></div>');
+    queueHTML;
   }
 
   /* ---------- 13. TAB 2 — MEMBERS ---------- */
@@ -4116,14 +4442,16 @@
       return seg +
         '<div class="row-between" style="margin-bottom:10px;"><span class="sub-txt">' + leads.length + ' walk-in enquiries</span><button class="btn btn-primary btn-sm" data-action="open-add-lead">+ Add Lead</button></div>' +
         (leads.length ? leads.map(function(l) {
-          var cls = l.stage === 'Trial Done' ? 'pill-cyan' : l.stage === 'Lost' ? 'pill-danger' : 'pill-warn';
+          var tb = getTrialBadge(l);
+          var cls = l.stage === 'Lost' ? 'pill-danger' : (tb ? tb.cls : (l.stage === 'Trial Done' ? 'pill-cyan' : 'pill-warn'));
+          var stageLbl = l.stage === 'Lost' ? 'Lost' : (tb ? tb.label : l.stage);
           return '<div class="rich-card">' +
             '<div class="rich-top">' +
-              '<div><div class="rich-title">' + esc(l.name) + '</div><div class="rich-meta">' + esc(formatPhone91(l.phone)) + ' · ' + esc(planLabel(l.planKey)) + '</div></div>' +
-              '<span class="pill ' + cls + '">' + esc(l.stage) + '</span>' +
+              '<div style="min-width:0;flex:1;"><div class="rich-title">' + esc(l.name) + '</div><div class="rich-meta">' + esc(formatPhone91(l.phone)) + ' · ' + esc(planLabel(l.planKey)) + (l.trialEnds ? (' · Trial till ' + fmtDate(l.trialEnds)) : '') + '</div></div>' +
+              '<span class="pill ' + cls + '">' + esc(stageLbl) + '</span>' +
             '</div>' +
             '<div class="row" style="flex-wrap:wrap;margin-top:8px;">' +
-              (l.stage === 'New' ? '<button class="btn btn-info btn-xs" data-action="lead-trial" data-id="' + esc(l.id) + '">Mark Trial Done</button>' : '') +
+              (l.stage !== 'Trial Done' && l.stage !== 'Lost' ? '<button class="btn btn-info btn-xs" data-action="lead-trial" data-id="' + esc(l.id) + '">Mark Trial Done</button>' : '') +
               '<button class="btn btn-secondary btn-xs" data-action="lead-wa" data-id="' + esc(l.id) + '">' + ico('whatsapp', 13) + '<span>WA Follow-Up</span></button>' +
               '<button class="btn btn-secondary btn-xs" data-action="open-edit-lead" data-id="' + esc(l.id) + '">Edit</button>' +
               (l.stage !== 'Lost' ? '<button class="btn btn-danger btn-xs" data-action="lead-lost" data-id="' + esc(l.id) + '">Lost</button>' : '') +
@@ -4235,7 +4563,28 @@
       var sel = chart.filter(function(c) { return c.ym === ui.chartSel; })[0];
       var txs = state.ledger.slice().reverse();
 
-      return seg +
+      var ebOv = getEffectiveBilling();
+      var renewPillHTML = '';
+      if (ebOv.showT5Pill) {
+        var st30 = get30DayProofStats();
+        var headTxt = ebOv.isGrace
+          ? '3-Day Grace Window Active'
+          : (ebOv.daysLeft !== null && ebOv.daysLeft <= 0 ? 'Trial ends today' : (ebOv.daysLeft + (ebOv.daysLeft === 1 ? ' day left' : ' days left') + ' on ' + formatPlanStatusLabel(ebOv.status)));
+        var subProof = (st30.checkins > 0 || st30.receipts > 0)
+          ? (st30.checkins + ' check-ins · ' + st30.receipts + ' receipts (' + fmtINR(st30.collected) + ') tracked in 30d')
+          : 'Lock your ' + ebOv.pricing.name + ' (' + fmtINR(ebOv.pricing.annual) + '/yr) to unlock CSV export';
+        renewPillHTML = '<div class="renew-pill-card ' + (ebOv.isGrace ? 'is-grace' : '') + '">' +
+          '<div class="row-between" style="gap:10px;">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="font-size:13px;font-weight:900;color:' + (ebOv.isGrace ? 'var(--warn-text)' : 'var(--ink)') + ';">' + esc(headTxt) + '</div>' +
+              '<div class="sub-txt" style="margin-top:2px;">' + esc(subProof) + '</div>' +
+            '</div>' +
+            '<button class="btn ' + (ebOv.isGrace ? 'btn-warn' : 'btn-primary') + ' btn-xs" data-action="open-renew-gymly">Renew</button>' +
+          '</div>' +
+        '</div>';
+      }
+
+      return seg + renewPillHTML +
         '<div class="grid-3" style="margin-bottom:10px;">' +
           '<div class="stat-tile"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
           '<div class="stat-tile"><div class="stat-lbl">Expenses</div><div class="stat-val" style="font-size:16px;">' + fmtINR(exp) + '</div></div>' +
@@ -4316,10 +4665,24 @@
             '</div></div>' +
             '<button class="pill ' + (cloud.online ? 'pill-green' : 'pill-warn') + '" data-action="open-cloud-auth">' + (cloud.online ? 'CLOUD LIVE' : 'OFFLINE') + '</button>' +
           '</div>' +
-          '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:10px;font-size:12px;">' +
-            '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
-            '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Active') + '</span>' +
-          '</div>' +
+          (function() {
+            var ebS = getEffectiveBilling();
+            var s1Cls = ebS.status === 'trial' ? 'is-now' : 'is-done';
+            var s2Cls = ebS.status === 'grace' ? 'is-warn' : (ebS.status === 'active' ? 'is-done' : '');
+            var s3Cls = ebS.status === 'active' ? 'is-done' : '';
+            return '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:6px;font-size:12px;">' +
+              '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
+              '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Active') + '</span>' +
+            '</div>' +
+            '<div class="trial-timeline">' +
+              '<div class="tl-step ' + s1Cls + '"><div class="tl-num">1 · Trial</div><div><b>30-Day Pilot</b><div class="sub-txt" style="font-size:10.5px;">Full desk + JSON</div></div></div>' +
+              '<div class="tl-step ' + s2Cls + '"><div class="tl-num">2 · Grace</div><div><b>3-Day Buffer</b><div class="sub-txt" style="font-size:10.5px;">Desk stays open</div></div></div>' +
+              '<div class="tl-step ' + s3Cls + '"><div class="tl-num">3 · Active</div><div><b>Paid Plan</b><div class="sub-txt" style="font-size:10.5px;">CSV unlocked</div></div></div>' +
+            '</div>' +
+            '<button class="btn ' + (ebS.status === 'active' ? 'btn-secondary' : 'btn-primary') + ' btn-sm btn-full" style="margin-bottom:8px;" data-action="open-renew-gymly">' +
+              (ebS.status === 'active' ? 'Extend / Renew GYMLY Plan' : 'Renew GYMLY · ' + fmtINR(ebS.pricing.annual) + '/yr') +
+            '</button>';
+          })() +
           '<div class="grid-2" style="margin-bottom:8px;">' +
             '<button class="btn btn-primary btn-sm" data-action="open-add-staff">+ Add Staff Device</button>' +
             '<button class="btn btn-secondary btn-sm" data-action="cloud-sign-out">Sign Out</button>' +
@@ -4347,7 +4710,7 @@
       '</div>' +
       '<div class="grid-2">' +
         '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export Backup File</button>' +
-        '<button class="btn btn-secondary btn-sm" data-action="export-csv">Export Members CSV</button>' +
+        '<button class="btn btn-secondary btn-sm" data-action="export-csv">' + (getEffectiveBilling().isTrial ? (ico('lock', 13) + '<span>CSV (Paid Plan)</span>') : 'Export Members CSV') + '</button>' +
       '</div>' +
       (ui.demoMode
         ? '<div class="grid-2" style="margin-top:10px;">' +
@@ -4357,7 +4720,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.0 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.0 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -4365,7 +4728,7 @@
     var visits = m.visits || [], vCnt = visits.length;
     return '<div class="sub-txt" style="margin-bottom:6px;"><b>Check-In History (IST)</b></div>' +
       (vCnt ? visits.slice().reverse().slice(0, 8).map(function(v) {
-        return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' at ' + esc(v.time) + ' IST</span>' +
+        return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' at ' + esc(fmtTime12(v.time)) + ' IST</span>' +
           (v.override ? '<span class="pill pill-danger" style="font-size:10px;padding:1px 6px;">Override</span>' : '') +
         '</div>';
       }).join('') : '<div class="sub-txt">No check-ins recorded yet.</div>');
@@ -4385,7 +4748,7 @@
     var checkBtn = st.code === 'frozen'
       ? '<button class="btn btn-info" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze &amp; In</span></button>'
       : shiftVisit
-      ? '<button class="btn btn-secondary" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(shiftVisit.time) + '</span></button>'
+      ? '<button class="btn btn-secondary" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>'
       : st.code === 'expired'
       ? '<button class="btn btn-danger" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override In</span></button>'
       : '<button class="btn btn-primary" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
@@ -4405,7 +4768,7 @@
           (m.balanceDue > 0 ? '<div class="row-between" style="margin-top:5px;"><span class="sub-txt">Balance Due</span><b style="color:var(--warn-text);">' + fmtINR(m.balanceDue) + '</b></div>' : '') +
         '</div>' +
         (m.archived
-          ? '<div class="banner warn">Archived member (past payments preserved).</div>' + (isOwner ? '<button class="btn btn-primary btn-full" data-action="restore-member" data-id="' + esc(m.id) + '">Restore Member</button>' : '<div class="sub-txt" style="text-align:center;">' + ico('lock', 13) + ' Owner PIN required to restore.</div>')
+          ? '<div class="banner warn">Archived member (past payments preserved).</div>' + (canOwnerAct() ? '<div class="grid-2"><button class="btn btn-primary" data-action="restore-member" data-id="' + esc(m.id) + '">Restore Member</button><button class="btn btn-danger" data-action="open-delete-member-confirm" data-id="' + esc(m.id) + '">' + ico('trash', 14) + '<span>Delete Forever</span></button></div>' : '<div class="sub-txt" style="text-align:center;">' + ico('lock', 13) + ' Owner access required to restore or delete.</div>')
           : '<div class="grid-2" style="margin-bottom:12px;">' +
               checkBtn +
               (m.balanceDue > 0 ? '<button class="btn btn-warn" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>' : '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>') +
@@ -4952,26 +5315,173 @@
       '<button class="btn btn-secondary btn-xs" data-action="fa-copy-upi">Copy UPI ID &amp; Amount</button>';
   }
 
-  function openFastAddModal() {
-    ui.fastAddQROpen = false;
+  function openDeleteMemberConfirmModal(id) {
+    if (!canOwnerAct()) { showToast(isCloudStaff() ? 'Reception account — Owner login required' : 'Owner PIN required', 'warn'); return; }
+    var m = state.members.filter(function(x) { return x.id === id; })[0];
+    if (!m || !m.archived) { showToast('Archive member first before deleting permanently', 'warn'); return; }
     pushModal({
-      key: 'fast-add',
+      key: 'delete-member-confirm:' + id,
       buildHtml: function() {
-        var initPrice = state.settings.prices.monthly || 1500;
-        return '<div class="modal-head"><h3>Fast Add Member</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+        return '<div class="modal-head"><div><h3>Delete Permanently?</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(m.id) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
-            '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" placeholder="e.g. Aarav Joshi" /></div>' +
+            '<div class="banner danger">This permanently removes <b>' + esc(m.name) + '</b> from your archived member roster. This action cannot be undone.</div>' +
+            '<div class="sub-txt">Past receipts in your revenue ledger remain intact so monthly collections and profit totals stay accurate.</div>' +
+          '</div>' +
+          '<div class="modal-foot"><div class="grid-2">' +
+            '<button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+            '<button class="btn btn-danger" data-action="confirm-delete-member" data-id="' + esc(m.id) + '">' + ico('trash', 14) + '<span>Delete Forever</span></button>' +
+          '</div></div>';
+      }
+    });
+  }
+
+  function buildRenewGymlyBodyHTML() {
+    var eb = getEffectiveBilling();
+    var pr = eb.pricing;
+    var st30 = get30DayProofStats();
+    var cycle = ui.renewGymlyCycle === 'monthly' ? 'monthly' : 'annual';
+    var selAmt = cycle === 'annual' ? pr.annual : pr.monthly;
+    var selLabel = cycle === 'annual' ? (pr.name + ' Annual (2 Months Free)') : (pr.name + ' Monthly');
+    var proofHeadline = (st30.checkins > 0 || st30.receipts > 0)
+      ? ('Last 30 days: ' + st30.checkins + ' check-ins &amp; ' + fmtINR(st30.collected) + ' tracked cleanly.')
+      : 'Keep ' + esc(state.settings.gymName || 'your gym') + ' synced across Owner &amp; Reception phones.';
+    var showUpiSlot = !!BILLING_CONFIG.upiEnabled;
+    var upiHtml = '';
+    if (showUpiSlot) {
+      var upiUri = 'upi://pay?pa=' + encodeURIComponent(BILLING_CONFIG.upiId) + '&pn=' + encodeURIComponent(BILLING_CONFIG.upiPayeeName) + '&am=' + selAmt + '&cu=INR';
+      var upiQr = ui.renewGymlyUpiOpen ? getCachedUPIQR(upiUri) : '';
+      upiHtml = '<div style="margin-bottom:12px;">' +
+        '<button class="btn btn-secondary btn-sm btn-full" data-action="rg-toggle-upi">' +
+          ico('qr', 14) + '<span>' + (ui.renewGymlyUpiOpen ? 'Hide UPI QR' : ('Pay via UPI QR (' + fmtINR(selAmt) + ')')) + '</span>' +
+        '</button>' +
+        (ui.renewGymlyUpiOpen
+          ? '<div class="inline-qr-card" style="margin-top:8px;">' +
+              (selAmt > 2000 ? '<div class="banner warn" style="text-align:left;">NPCI &gt; \u20B92,000: Use Direct Bank Transfer above or scan live from another phone.</div>' : '') +
+              '<div class="qr-wrap" style="margin-top:4px;"><img src="' + upiQr + '" alt="GYMLY Billing UPI QR" /></div>' +
+              '<div style="font-size:13px;font-weight:800;">Scan to pay ' + fmtINR(selAmt) + '</div>' +
+              '<div class="sub-txt">' + esc(BILLING_CONFIG.upiId) + ' · ' + esc(BILLING_CONFIG.upiNote) + '</div>' +
+              '<button class="btn btn-secondary btn-xs" style="margin-top:8px;" data-action="rg-copy-upi">Copy UPI ID</button>' +
+            '</div>'
+          : '') +
+      '</div>';
+    }
+
+    return '<div class="modal-head"><div><h3>Renew GYMLY</h3><div class="sub-txt">' + esc(state.settings.gymName || 'Gym Workspace') + ' · ' + esc(pr.name) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="banner ok" style="margin-bottom:8px;">' + proofHeadline + '</div>' +
+        '<div class="sub-txt" style="margin-bottom:12px;font-weight:700;">Less than half of 1 monthly gym membership · 0% cut on member UPI fees.</div>' +
+        '<div class="plan-pick">' +
+          '<button class="plan-opt ' + (cycle === 'annual' ? 'active' : '') + '" data-action="rg-set-cycle" data-val="annual">' +
+            '<span class="plan-opt-tag">Best Value · 2 Mo Free</span>' +
+            '<span class="plan-opt-price">' + fmtINR(pr.annual) + '<span style="font-size:12px;font-weight:700;color:var(--muted);">/yr</span></span>' +
+            '<span class="plan-opt-sub">Unlocks CSV Export</span>' +
+          '</button>' +
+          '<button class="plan-opt ' + (cycle === 'monthly' ? 'active' : '') + '" data-action="rg-set-cycle" data-val="monthly">' +
+            '<span class="plan-opt-tag" style="color:var(--muted);">Monthly</span>' +
+            '<span class="plan-opt-price">' + fmtINR(pr.monthly) + '<span style="font-size:12px;font-weight:700;color:var(--muted);">/mo</span></span>' +
+            '<span class="plan-opt-sub">Flexible monthly billing</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="bank-box">' +
+          '<div class="row-between" style="margin-bottom:6px;"><b style="font-size:12.5px;">' + esc(BILLING_CONFIG.bankName) + '</b><span class="pill pill-volt" style="font-size:10px;padding:2px 7px;">' + fmtINR(selAmt) + '</span></div>' +
+          '<div class="bank-row"><span class="sub-txt">Account Name</span><b>' + esc(BILLING_CONFIG.accountName) + '</b></div>' +
+          '<div class="bank-row"><span class="sub-txt">Account No.</span><b style="font-family:monospace;">' + esc(BILLING_CONFIG.accountNumber) + '</b></div>' +
+          '<div class="bank-row"><span class="sub-txt">IFSC Code</span><b style="font-family:monospace;">' + esc(BILLING_CONFIG.ifsc) + '</b></div>' +
+          '<button class="btn btn-secondary btn-xs btn-full" style="margin-top:8px;" data-action="rg-copy-bank">Copy Bank Details</button>' +
+        '</div>' +
+        upiHtml +
+        '<div class="sub-txt" style="text-align:center;">Selected: <b>' + esc(selLabel) + ' (' + fmtINR(selAmt) + ')</b> · Activates instantly after UTR check.</div>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn btn-primary btn-full" data-action="renew-gymly-wa">' + ico('whatsapp', 16) + '<span>I\'ve Paid — Send UTR on WhatsApp &rarr;</span></button>' +
+        '<div style="text-align:center;margin-top:8px;font-size:11.5px;color:var(--muted);">Questions? <button class="auth-link" style="font-size:11.5px;" data-action="open-billing-support">WhatsApp Support ' + esc(BILLING_CONFIG.supportPhoneDisplay) + '</button></div>' +
+      '</div>';
+  }
+
+  function openRenewGymlyModal() {
+    if (ui.demoMode) { showToast('Pitch Demo is exempt from billing', 'warn'); return; }
+    ui.renewGymlyCycle = 'annual';
+    ui.renewGymlyUpiOpen = false;
+    pushModal({
+      key: 'renew-gymly',
+      buildHtml: function() { return buildRenewGymlyBodyHTML(); }
+    });
+  }
+
+  function openFastAddModal(opts) {
+    opts = opts || {};
+    var lead = opts.lead || null;
+    ui.fastAddQROpen = false;
+    ui.fastAddTab = lead ? 'member' : (opts.tab === 'lead' ? 'lead' : 'member');
+    ui.fastAddLeadId = lead ? lead.id : null;
+    ui.leadTrialDays = 1;
+    pushModal({
+      key: lead ? ('fast-add-convert:' + lead.id) : 'fast-add',
+      buildHtml: function() {
+        var initPlan = (lead && lead.planKey) ? lead.planKey : 'monthly';
+        var initBatch = (lead && lead.batch) ? lead.batch : 'morning';
+        var initPrice = state.settings.prices[initPlan] || 1500;
+        var isLeadTab = !lead && ui.fastAddTab === 'lead';
+        var headTitle = lead ? ('Convert Lead &rarr; Member') : (isLeadTab ? 'Walk-In / Trial Lead' : 'Fast Add Member');
+        var tabSwitch = !lead
+          ? '<div class="seg" data-seg-key="fa-tab" style="margin-bottom:12px;"><span class="seg-ind"></span>' +
+              '<button class="' + (!isLeadTab ? 'active' : '') + '" data-action="fa-switch-tab" data-val="member">New Member</button>' +
+              '<button class="' + (isLeadTab ? 'active' : '') + '" data-action="fa-switch-tab" data-val="lead">Walk-In / Lead</button>' +
+            '</div>'
+          : '<div class="banner ok">Converting <b>' + esc(lead.name) + '</b> — select payment details below.</div>';
+
+        if (isLeadTab) {
+          return '<div class="modal-head"><h3>' + headTitle + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+            '<div class="modal-body">' +
+              tabSwitch +
+              '<div class="field"><label>Visitor Full Name *</label><input id="ld-name" class="input" placeholder="e.g. Rohan Kapoor" /></div>' +
+              '<div class="field"><label>10-Digit Phone *</label>' +
+                '<div class="phone-wrap">' +
+                  '<span class="phone-prefix">+91</span>' +
+                  '<input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" />' +
+                  '<span id="ld-phone-badge" class="phone-badge"></span>' +
+                '</div>' +
+                '<div id="ld-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
+              '</div>' +
+              '<div class="field"><label>Walk-In Trial Pass</label>' +
+                '<input id="ld-trial-days" type="hidden" value="' + ui.leadTrialDays + '" />' +
+                '<div class="seg" style="margin-bottom:0;">' +
+                  '<button class="' + (ui.leadTrialDays === 0 ? 'active' : '') + '" data-action="ld-set-trial" data-val="0">Inquiry</button>' +
+                  '<button class="' + (ui.leadTrialDays === 1 ? 'active' : '') + '" data-action="ld-set-trial" data-val="1">1-Day Trial</button>' +
+                  '<button class="' + (ui.leadTrialDays === 3 ? 'active' : '') + '" data-action="ld-set-trial" data-val="3">3-Day Trial</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Interested Plan</label><select id="ld-plan" class="select"><option value="monthly">Monthly (' + fmtINR(state.settings.prices.monthly) + ')</option><option value="quarterly">Quarterly (' + fmtINR(state.settings.prices.quarterly) + ')</option><option value="halfyearly">Half-Yearly (' + fmtINR(state.settings.prices.halfyearly) + ')</option><option value="annual">Yearly (' + fmtINR(state.settings.prices.annual) + ')</option></select></div>' +
+                '<div class="field"><label>Preferred Batch</label><select id="ld-batch" class="select"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="modal-foot"><div id="ld-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button class="btn btn-primary btn-full" data-action="save-lead" data-id="">Save Walk-In Lead</button></div>';
+        }
+
+        return '<div class="modal-head"><h3>' + headTitle + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          '<div class="modal-body">' +
+            tabSwitch +
+            '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" value="' + esc(lead ? lead.name : '') + '" placeholder="e.g. Aarav Joshi" /></div>' +
             '<div class="field"><label>10-Digit Phone *</label>' +
               '<div class="phone-wrap">' +
                 '<span class="phone-prefix">+91</span>' +
-                '<input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" />' +
+                '<input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(lead ? lead.phone : '') + '" placeholder="9876543210" />' +
                 '<span id="fa-phone-badge" class="phone-badge"></span>' +
               '</div>' +
               '<div id="fa-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
             '</div>' +
             '<div class="grid-2">' +
-              '<div class="field"><label>Plan</label><select id="fa-plan" class="select" data-change="fa-plan-change"><option value="monthly">Monthly (' + fmtINR(state.settings.prices.monthly) + ')</option><option value="quarterly">Quarterly (' + fmtINR(state.settings.prices.quarterly) + ')</option><option value="halfyearly">Half-Yearly (' + fmtINR(state.settings.prices.halfyearly) + ')</option><option value="annual">Yearly (' + fmtINR(state.settings.prices.annual) + ')</option></select></div>' +
-              '<div class="field"><label>Batch</label><select id="fa-batch" class="select"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></div>' +
+              '<div class="field"><label>Plan</label><select id="fa-plan" class="select" data-change="fa-plan-change">' +
+                ['monthly','quarterly','halfyearly','annual'].map(function(k) {
+                  return '<option value="' + k + '" ' + (initPlan === k ? 'selected' : '') + '>' + planLabel(k) + ' (' + fmtINR(state.settings.prices[k]) + ')</option>';
+                }).join('') +
+              '</select></div>' +
+              '<div class="field"><label>Batch</label><select id="fa-batch" class="select">' +
+                [['morning','Morning'],['evening','Evening'],['anytime','Anytime']].map(function(b) {
+                  return '<option value="' + b[0] + '" ' + (initBatch === b[0] ? 'selected' : '') + '>' + b[1] + '</option>';
+                }).join('') +
+              '</select></div>' +
             '</div>' +
             '<div class="field"><label>Paid Now (\u20B9)</label><input id="fa-paid" class="input" type="number" inputmode="numeric" value="' + initPrice + '" /></div>' +
             '<div class="field"><label>Payment Mode</label>' +
@@ -4987,14 +5497,22 @@
               '<div id="fa-qr-panel" class="inline-qr-card" style="display:none;margin-top:8px;"></div>' +
             '</div>' +
             '<div id="fa-ref-wrap" class="field"><label id="fa-ref-lbl">UPI UTR (Optional)</label><input id="fa-ref" class="input" placeholder="Last 4 digits" /></div>' +
+            '<div class="toggle-row">' +
+              '<div><div style="font-size:13px;font-weight:800;">Check in right now</div><div class="sub-txt" style="font-size:11.5px;">Leave OFF if joining in advance</div></div>' +
+              '<label class="toggle-switch"><input id="fa-checkin-now" type="checkbox" /><span class="toggle-slider"></span></label>' +
+            '</div>' +
           '</div>' +
-          '<div class="modal-foot"><div id="fa-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="fa-submit-btn" class="btn btn-primary btn-full" data-action="confirm-fast-add">Save &amp; Issue Receipt</button></div>';
+          '<div class="modal-foot"><div id="fa-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button id="fa-submit-btn" class="btn btn-primary btn-full" data-action="confirm-fast-add" data-lead-id="' + esc(lead ? lead.id : '') + '">' + (lead ? 'Convert &amp; Issue Receipt' : 'Save &amp; Issue Receipt') + '</button></div>';
       },
       onMount: function() {
-        validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
-        updateFastAddQR();
+        if (ui.fastAddTab === 'lead' && !lead) {
+          validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint');
+        } else {
+          validatePhoneField('fa-phone', 'fa-phone-badge', 'fa-phone-hint', { checkMemberDup: true });
+          updateFastAddQR();
+        }
       },
-      onClose: function() { ui.fastAddQROpen = false; }
+      onClose: function() { ui.fastAddQROpen = false; ui.fastAddLeadId = null; }
     });
   }
 
@@ -5602,7 +6120,7 @@
       var internalStaffPin = String(Math.floor(1000 + Math.random() * 9000));
       if (internalStaffPin === wp) internalStaffPin = wp === '9999' ? '1111' : '9999';
       var today = getISTDate();
-      var trialEnd = addDaysIST(today, 14);
+      var trialEnd = addDaysIST(today, 30);
       cloud.explicitSignIn = true;
 
       if (needAuthCreate && cloud.connected) {
@@ -5668,7 +6186,7 @@
             buildHtml: function() {
               return '<div class="modal-head"><h3>Workspace Live</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
                 '<div class="modal-body">' +
-                  buildDoneHero(wn, '14-Day Trial Active · ' + wu) +
+                  buildDoneHero(wn, '30-Day Trial Active · ' + wu) +
                   '<div class="banner warn">Owner PIN Recovery Code (save securely): <b>' + esc(newRec) + '</b></div>' +
                   '<button class="btn btn-secondary btn-full" data-action="copy-recovery-code" data-val="' + esc(newRec) + '">Copy Recovery Code</button>' +
                 '</div>' +
@@ -5803,6 +6321,73 @@
     }
     if (act === 'close-modal') { popModal(true); return; }
     if (act === 'open-fast-add') { openFastAddModal(); return; }
+    if (act === 'open-fast-add-lead') { openFastAddModal({ tab: 'lead' }); return; }
+    if (act === 'fa-switch-tab') {
+      ui.fastAddTab = val === 'lead' ? 'lead' : 'member';
+      ui.fastAddQROpen = false;
+      var topFa = getTopModal();
+      if (topFa) refreshModalItem(topFa);
+      return;
+    }
+    if (act === 'ld-set-trial') {
+      ui.leadTrialDays = Math.max(0, Number(val || 0));
+      var trIn = document.getElementById('ld-trial-days');
+      if (trIn) trIn.value = String(ui.leadTrialDays);
+      document.querySelectorAll('[data-action="ld-set-trial"]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      syncSegIndicator(btn.closest('.seg'), true);
+      return;
+    }
+    if (act === 'open-renew-gymly') { openRenewGymlyModal(); return; }
+    if (act === 'rg-set-cycle') {
+      ui.renewGymlyCycle = val === 'monthly' ? 'monthly' : 'annual';
+      var topRg = getTopModal();
+      if (topRg) refreshModalItem(topRg);
+      return;
+    }
+    if (act === 'rg-toggle-upi') {
+      ui.renewGymlyUpiOpen = !ui.renewGymlyUpiOpen;
+      var topRg2 = getTopModal();
+      if (topRg2) refreshModalItem(topRg2);
+      return;
+    }
+    if (act === 'rg-copy-bank') {
+      var ebCopy = getEffectiveBilling();
+      var amtC = ui.renewGymlyCycle === 'monthly' ? ebCopy.pricing.monthly : ebCopy.pricing.annual;
+      copyText(
+        'GYMLY Billing (' + fmtINR(amtC) + ')\nAccount Name: ' + BILLING_CONFIG.accountName +
+        '\nAccount No: ' + BILLING_CONFIG.accountNumber + '\nIFSC: ' + BILLING_CONFIG.ifsc,
+        'Bank transfer details copied'
+      );
+      return;
+    }
+    if (act === 'rg-copy-upi') {
+      copyText(BILLING_CONFIG.upiId, 'GYMLY UPI ID copied');
+      return;
+    }
+    if (act === 'renew-gymly-wa') {
+      var ebWa = getEffectiveBilling();
+      var isMon = ui.renewGymlyCycle === 'monthly';
+      var amtWa = isMon ? ebWa.pricing.monthly : ebWa.pricing.annual;
+      var planWa = isMon ? (ebWa.pricing.name + ' Monthly (' + fmtINR(amtWa) + '/mo)') : (ebWa.pricing.name + ' Annual (' + fmtINR(amtWa) + '/yr)');
+      var msgWa = 'Hi GYMLY Team, I have paid for *' + (state.settings.gymName || 'my gym') + '* (' + (cloud.gymId || 'Gym') + ').\n\nPlan: ' + planWa + '\nUTR / Reference No.: ';
+      openWhatsApp(BILLING_CONFIG.supportWhatsApp, msgWa);
+      return;
+    }
+    if (act === 'open-billing-support') {
+      var supMsg = 'Hi GYMLY Support, I need help with billing for *' + (state.settings.gymName || 'my gym') + '* (' + (cloud.gymId || '') + ').';
+      openWhatsApp(BILLING_CONFIG.supportWhatsApp, supMsg);
+      return;
+    }
+    if (act === 'open-delete-member-confirm') { openDeleteMemberConfirmModal(id); return; }
+    if (act === 'confirm-delete-member') {
+      if (!canOwnerAct()) { showToast(isCloudStaff() ? 'Reception account — Owner login required' : 'Owner PIN required', 'warn'); return; }
+      var dm = state.members.filter(function(x) { return x.id === id; })[0];
+      if (!dm || !dm.archived) { showToast('Only archived members can be deleted permanently', 'warn'); return; }
+      state.members = state.members.filter(function(x) { return x.id !== id; });
+      saveState(); cloudSyncMemberDelete(id); closeAllModals(); render();
+      notifyCloudWrite(dm.name + ' permanently deleted', 'warn');
+      return;
+    }
     if (act === 'open-member') { openMemberModal(id); return; }
     if (act === 'open-collect') { openCollectModal(id); return; }
     if (act === 'open-renew') { openRenewModal(id); return; }
@@ -5961,7 +6546,7 @@
           var list = sh === 'all' ? all : all.filter(function(x) { return x.bucket === sh; });
           return '<div class="modal-head"><h3>' + title + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' + (list.length ? list.map(function(x) {
-              return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(x.time) + ' IST</div></div>' +
+              return '<div class="rich-card tappable" data-action="open-member" data-id="' + esc(x.member.id) + '"><div class="row-between"><div><b>' + esc(x.member.name) + '</b><div class="sub-txt">' + esc(x.member.id) + ' · Checked in at ' + esc(fmtTime12(x.time)) + ' IST</div></div>' +
                 (x.override ? '<span class="pill pill-danger">Override</span>' : '<span class="pill pill-green">Present</span>') +
               '</div></div>';
             }).join('') : '<div class="empty-state">No check-ins recorded in this shift yet.</div>') + '</div>';
@@ -5975,7 +6560,7 @@
       var om = state.members.filter(function(x) { return x.id === id; })[0]; if (!om) return;
       var existingOv = getMemberShiftVisit(om);
       if (existingOv) {
-        showToast(om.name + ' already checked in this shift (' + existingOv.time + ' IST)', 'warn');
+        showToast(om.name + ' already checked in this shift (' + fmtTime12(existingOv.time) + ' IST)', 'warn');
         return;
       }
       pushModal({
@@ -5999,12 +6584,12 @@
         m.frozenUntil = null; m.frozenAt = null;
         if (existingVisit) {
           saveState(); cloudSyncMemberUpdate(m); popModal(true); render();
-          notifyCloudWrite(m.name + ' unfrozen (already checked in at ' + existingVisit.time + ' IST)');
+          notifyCloudWrite(m.name + ' unfrozen (already checked in at ' + fmtTime12(existingVisit.time) + ' IST)');
           return;
         }
       } else if (existingVisit) {
         if (act === 'confirm-override-checkin') popModal(true);
-        showToast(m.name + ' already checked in this shift (' + existingVisit.time + ' IST)', 'warn');
+        showToast(m.name + ' already checked in this shift (' + fmtTime12(existingVisit.time) + ' IST)', 'warn');
         return;
       }
       m.visits = m.visits || [];
@@ -6013,7 +6598,7 @@
       m.visits.push(visitEntry);
       m.lastCheckInIst = today;
       saveState(); cloudSyncCheckIn(m, visitEntry); popModal(true); render();
-      notifyCloudWrite(m.name + (act === 'confirm-override-checkin' ? ' override check-in logged' : (' checked in at ' + visitEntry.time + ' IST')), act === 'confirm-override-checkin' ? 'warn' : '');
+      notifyCloudWrite(m.name + (act === 'confirm-override-checkin' ? ' override check-in logged' : (' checked in at ' + fmtTime12(visitEntry.time) + ' IST')), act === 'confirm-override-checkin' ? 'warn' : '');
       return;
     }
 
@@ -6235,15 +6820,34 @@
       var today = getISTDate(), nowT = getISTTime(), exp = addMonthsIST(today, planMonths(pk));
       var bal = Math.max(0, price - paid);
       var mId = nextMemberId();
-      var firstVisit = { date: today, time: nowT };
-      var newMember = { id:mId, name:name, phone:phone, planKey:pk, batch:batch, startDate:today, expiryDate:exp, balanceDue:bal, archived:false, frozenUntil:null, frozenAt:null, referredBy:null, lastCheckInIst:today, visits:[firstVisit] };
+      var checkInNowEl = document.getElementById('fa-checkin-now');
+      var doCheckIn = !!(checkInNowEl && checkInNowEl.checked);
+      var firstVisit = doCheckIn ? { date: today, time: nowT } : null;
+      var convLeadId = btn.dataset.leadId || ui.fastAddLeadId || '';
+      var srcLead = convLeadId ? state.leads.filter(function(x) { return x.id === convLeadId; })[0] : null;
+      var newMember = {
+        id: mId, name: name, phone: phone, planKey: pk, batch: batch,
+        startDate: today, expiryDate: exp, balanceDue: bal, archived: false,
+        frozenUntil: null, frozenAt: null,
+        referredBy: srcLead ? (srcLead.referredBy || null) : null,
+        lastCheckInIst: firstVisit ? today : null,
+        visits: firstVisit ? [firstVisit] : []
+      };
       state.members.unshift(newMember);
       var newTx = null;
       if (paid > 0) {
         newTx = { id: makeCloudId('pay'), receiptNo:nextReceiptNo(today), memberId:mId, memberName:name, type:'new', planLabel:planLabel(pk), amount:paid, balanceAfter:bal, mode:mode, ref:ref, date:today, time:nowT, validTill:exp, reversed:false };
         state.ledger.push(newTx);
       }
-      saveState(); cloudSyncMemberAdd(newMember, newTx, firstVisit); popModal(true); render(); notifyCloudWrite(name + ' added (' + mId + ')');
+      if (convLeadId) {
+        state.leads = state.leads.filter(function(x) { return x.id !== convLeadId; });
+        ui.fastAddLeadId = null;
+        saveState(); cloudSyncLeadConvert(convLeadId, newMember, newTx, firstVisit); popModal(true); render();
+        notifyCloudWrite(name + ' converted to ' + mId + (doCheckIn ? ' & checked in' : ''));
+        return;
+      }
+      saveState(); cloudSyncMemberAdd(newMember, newTx, firstVisit); popModal(true); render();
+      notifyCloudWrite(name + ' added (' + mId + ')' + (doCheckIn ? ' & checked in' : ''));
       return;
     }
 
@@ -6302,14 +6906,16 @@
       return;
     }
 
-    // Engage — Leads
+    // Engage — Leads & Walk-In Trials
     if (act === 'open-add-lead' || act === 'open-edit-lead') {
       var l = act === 'open-edit-lead' ? state.leads.filter(function(x) { return x.id === id; })[0] : null;
       var curPlan = l ? l.planKey : 'monthly';
+      var curBatch = l ? (l.batch || 'morning') : 'morning';
+      ui.leadTrialDays = l ? Math.max(0, Number(l.trialDays || 0)) : 1;
       pushModal({
         key: l ? ('edit-lead:' + l.id) : 'add-lead',
         buildHtml: function() {
-          return '<div class="modal-head"><h3>' + (l ? 'Edit Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+          return '<div class="modal-head"><h3>' + (l ? 'Edit Walk-In Lead' : 'Add Walk-In Lead') + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               '<div class="field"><label>Name *</label><input id="ld-name" class="input" value="' + esc(l ? l.name : '') + '" /></div>' +
               '<div class="field"><label>10-Digit Phone *</label>' +
@@ -6320,14 +6926,28 @@
                 '</div>' +
                 '<div id="ld-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
               '</div>' +
-              '<div class="field"><label>Interested Plan</label><select id="ld-plan" class="select">' +
-                ['monthly','quarterly','halfyearly','annual'].map(function(k) {
-                  return '<option value="' + k + '" ' + (curPlan === k ? 'selected' : '') + '>' + planLabel(k) + '</option>';
-                }).join('') +
-              '</select></div>' +
-              '<div id="ld-err" class="field-err"></div>' +
+              '<div class="field"><label>Walk-In Trial Pass</label>' +
+                '<input id="ld-trial-days" type="hidden" value="' + ui.leadTrialDays + '" />' +
+                '<div class="seg" style="margin-bottom:0;">' +
+                  '<button class="' + (ui.leadTrialDays === 0 ? 'active' : '') + '" data-action="ld-set-trial" data-val="0">Inquiry</button>' +
+                  '<button class="' + (ui.leadTrialDays === 1 ? 'active' : '') + '" data-action="ld-set-trial" data-val="1">1-Day Trial</button>' +
+                  '<button class="' + (ui.leadTrialDays === 3 ? 'active' : '') + '" data-action="ld-set-trial" data-val="3">3-Day Trial</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Interested Plan</label><select id="ld-plan" class="select">' +
+                  ['monthly','quarterly','halfyearly','annual'].map(function(k) {
+                    return '<option value="' + k + '" ' + (curPlan === k ? 'selected' : '') + '>' + planLabel(k) + '</option>';
+                  }).join('') +
+                '</select></div>' +
+                '<div class="field"><label>Batch</label><select id="ld-batch" class="select">' +
+                  [['morning','Morning'],['evening','Evening'],['anytime','Anytime']].map(function(b) {
+                    return '<option value="' + b[0] + '" ' + (curBatch === b[0] ? 'selected' : '') + '>' + b[1] + '</option>';
+                  }).join('') +
+                '</select></div>' +
+              '</div>' +
             '</div>' +
-            '<div class="modal-foot"><button class="btn btn-primary btn-full" data-action="save-lead" data-id="' + esc(l ? l.id : '') + '">Save Lead</button></div>';
+            '<div class="modal-foot"><div id="ld-err" class="field-err" style="display:none;margin:0 0 8px;"></div><button class="btn btn-primary btn-full" data-action="save-lead" data-id="' + esc(l ? l.id : '') + '">Save Lead</button></div>';
         },
         onMount: function() { validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint'); }
       });
@@ -6337,18 +6957,37 @@
       var ln = document.getElementById('ld-name').value.trim();
       var lpOk = validatePhoneField('ld-phone', 'ld-phone-badge', 'ld-phone-hint');
       var lp = normalizePhone(document.getElementById('ld-phone').value), lpk = document.getElementById('ld-plan').value;
+      var lBatchEl = document.getElementById('ld-batch');
+      var lBatch = lBatchEl ? lBatchEl.value : 'morning';
+      var lTrEl = document.getElementById('ld-trial-days');
+      var lTrialDays = Math.max(0, Number(lTrEl ? lTrEl.value : ui.leadTrialDays) || 0);
       var errEl = document.getElementById('ld-err');
-      if (!ln) { errEl.textContent = 'Enter lead name.'; return; }
-      if (!lpOk || !isValidIndianMobile(lp)) { errEl.textContent = 'Enter a valid 10-digit Indian mobile starting with 6–9.'; return; }
+      function setLdErr(msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; } }
+      if (!ln) { setLdErr('Enter lead name.'); return; }
+      if (!lpOk || !isValidIndianMobile(lp)) { setLdErr('Enter a valid 10-digit Indian mobile starting with 6–9.'); return; }
+      setLdErr('');
+      var today = getISTDate();
+      var trialEnds = lTrialDays > 0 ? addDaysIST(today, lTrialDays - 1) : null;
       var savedLead = null;
       if (id) {
         var ex = state.leads.filter(function(x) { return x.id === id; })[0];
-        if (ex) { ex.name = ln; ex.phone = lp; ex.planKey = lpk; savedLead = ex; }
+        if (ex) {
+          ex.name = ln; ex.phone = lp; ex.planKey = lpk; ex.batch = lBatch;
+          ex.trialDays = lTrialDays;
+          ex.trialEnds = lTrialDays > 0 ? (ex.trialEnds || trialEnds) : null;
+          if (lTrialDays > 0 && ex.stage === 'New') ex.stage = 'Trial Active';
+          savedLead = ex;
+        }
       } else {
-        savedLead = { id: makeCloudId('ld'), name:ln, phone:lp, planKey:lpk, batch:'morning', stage:'New', date:getISTDate(), referredBy:null };
+        savedLead = {
+          id: makeCloudId('ld'), name: ln, phone: lp, planKey: lpk, batch: lBatch,
+          stage: lTrialDays > 0 ? 'Trial Active' : 'New',
+          date: today, trialDays: lTrialDays, trialEnds: trialEnds, referredBy: null
+        };
         state.leads.unshift(savedLead);
       }
-      saveState(); if (savedLead) cloudSyncLead(savedLead); popModal(true); render(); notifyCloudWrite('Lead saved');
+      saveState(); if (savedLead) cloudSyncLead(savedLead); popModal(true); render();
+      notifyCloudWrite(lTrialDays > 0 ? (ln + ' · ' + lTrialDays + '-day trial saved') : 'Lead saved');
       return;
     }
     if (act === 'lead-trial' || act === 'lead-lost') {
@@ -6359,7 +6998,8 @@
     }
     if (act === 'lead-wa') {
       var l = state.leads.filter(function(x) { return x.id === id; })[0]; if (!l) return;
-      openWhatsApp(l.phone, 'Hi ' + l.name + ', thanks for visiting ' + state.settings.gymName + '! Ready to start your ' + planLabel(l.planKey) + ' plan?');
+      var trNote = (Number(l.trialDays || 0) > 0) ? 'Hope you enjoyed your trial session at ' : 'Thanks for visiting ';
+      openWhatsApp(l.phone, 'Hi ' + l.name + ', ' + trNote + state.settings.gymName + '! Ready to start your ' + planLabel(l.planKey) + ' plan?');
       return;
     }
     if (act === 'lead-convert') {
@@ -6370,15 +7010,7 @@
         showToast('Pitch Demo is capped at ' + DEMO_MEMBER_CAP + ' sample members', 'warn');
         return;
       }
-      var today = getISTDate(), nowT = getISTTime(), exp = addMonthsIST(today, planMonths(l.planKey)), price = state.settings.prices[l.planKey] || 1500;
-      var mId = nextMemberId();
-      var cVisit = { date: today, time: nowT };
-      var cMem = { id:mId, name:l.name, phone:l.phone, planKey:l.planKey, batch:l.batch || 'morning', startDate:today, expiryDate:exp, balanceDue:0, archived:false, frozenUntil:null, frozenAt:null, referredBy:l.referredBy || null, lastCheckInIst:today, visits:[cVisit] };
-      var cTx = { id: makeCloudId('pay'), receiptNo:nextReceiptNo(today), memberId:mId, memberName:l.name, type:'new', planLabel:planLabel(l.planKey), amount:price, balanceAfter:0, mode:'UPI', ref:'', date:today, time:nowT, validTill:exp, reversed:false };
-      state.members.unshift(cMem);
-      state.ledger.push(cTx);
-      state.leads = state.leads.filter(function(x) { return x.id !== id; });
-      saveState(); cloudSyncLeadConvert(l.id, cMem, cTx, cVisit); render(); notifyCloudWrite(l.name + ' converted to ' + mId);
+      openFastAddModal({ lead: l });
       return;
     }
 
@@ -6588,10 +7220,18 @@
       return;
     }
     if (act === 'export-backup') {
+      if (getEffectiveBilling().isPaused) { showToast('Subscription paused — renew GYMLY to resume', 'danger'); return; }
       shareFileOrDownload('gymly-backup-' + getISTDate() + '.json', 'application/json', JSON.stringify(state, null, 2), false);
       return;
     }
     if (act === 'export-csv') {
+      var ebCsv = getEffectiveBilling();
+      if (ebCsv.isPaused) { showToast('Subscription paused — renew GYMLY to resume', 'danger'); return; }
+      if (ebCsv.isTrial) {
+        showToast('Members CSV Export unlocks on a paid plan', 'warn');
+        openRenewGymlyModal();
+        return;
+      }
       var lines = ['ID,Name,Phone,Plan,ValidTill,BalanceDue,Status'];
       sortMembersAZ(state.members).forEach(function(m) {
         lines.push([
@@ -6845,7 +7485,12 @@
     var ver = ui.updateBuild || String(Date.now());
     var base = (window.location && window.location.pathname) ? window.location.pathname : './';
     var nextUrl = base + (ui.demoMode ? '?demo=1&v=' : '?v=') + encodeURIComponent(ver + '_' + Date.now());
-    window.location.replace(nextUrl);
+    var go = function() { window.location.replace(nextUrl); };
+    if (window.caches && typeof window.caches.keys === 'function') {
+      window.caches.keys().then(function(ks) {
+        return Promise.all(ks.filter(function(k) { return k.indexOf('gymly-shell') === 0; }).map(function(k) { return window.caches.delete(k); }));
+      }).then(go).catch(go);
+    } else { go(); }
   }
 
   document.addEventListener('visibilitychange', function() {
@@ -6866,7 +7511,13 @@
   setTimeout(function() {
     loadFirebaseSDK().catch(function() {});
   }, 60);
-  // Silent background update check for iOS/Android Home Screen PWAs (zero extra files)
+  // Register Network-First Service Worker for true Standalone Android PWA install
+  if ('serviceWorker' in navigator && window.location && window.location.protocol !== 'file:') {
+    setTimeout(function() {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
+    }, 300);
+  }
+  // Silent background update check for iOS/Android Home Screen PWAs
   setTimeout(function() {
     checkForAppUpdate(false);
   }, 1800);
