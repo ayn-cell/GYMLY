@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.1.3" />
+<meta name="gymly-build" content="v1.1.4" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -17,7 +17,7 @@
     /* Master v4.0 — Volt & Obsidian Glassmorphism (Dark Default · WCAG AA) */
     --void: #050506;
     --base: #0A0A0A;
-    --card: #141416;
+    --card: rgba(20, 20, 23, 0.86);
     --e1: #1E1E22;
     --e2: #2A2A30;
     --steel: #6F7780;
@@ -153,20 +153,16 @@
   .fatal-stage { position: relative; width: 100%; max-width: 420px; margin: auto; }
   .fatal-giant, .auth-giant-word {
     position: relative; z-index: 1; text-align: center;
-    font-size: clamp(54px, 15.5vw, 72px); font-weight: 900;
-    letter-spacing: 0.12em; line-height: 0.92;
-    margin: 0 0 -14px; padding-left: 0.12em;
-    background: linear-gradient(180deg, rgba(255, 241, 241, 0.92) 0%, rgba(252, 165, 165, 0.62) 55%, rgba(239, 68, 68, 0.14) 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    -webkit-filter: drop-shadow(0 6px 26px rgba(239, 68, 68, 0.34));
-    filter: drop-shadow(0 6px 26px rgba(239, 68, 68, 0.34));
+    font-size: clamp(62px, 17vw, 82px); font-weight: 900;
+    letter-spacing: 0.08em; line-height: 0.84;
+    margin: 0 0 -2px; padding-left: 0.08em;
+    color: rgba(252, 165, 165, 0.28);
+    text-shadow: 0 0 34px rgba(239, 68, 68, 0.36);
     pointer-events: none; user-select: none; white-space: nowrap;
   }
   [data-theme="light"] .fatal-giant, [data-theme="light"] .auth-giant-word {
-    background: linear-gradient(180deg, rgba(185, 28, 28, 0.88) 0%, rgba(220, 38, 38, 0.48) 60%, rgba(220, 38, 38, 0.10) 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    -webkit-filter: drop-shadow(0 4px 16px rgba(220, 38, 38, 0.18));
-    filter: drop-shadow(0 4px 16px rgba(220, 38, 38, 0.18));
+    color: rgba(185, 28, 28, 0.24);
+    text-shadow: 0 0 24px rgba(220, 38, 38, 0.16);
   }
   .fatal-details {
     margin-top: 14px; text-align: left; font-size: 11.5px; color: var(--muted);
@@ -179,15 +175,82 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #FCA5A5;
   }
 
-  /* Fixed GPU Ambient Canvas (replaces background-attachment:fixed for 60 FPS Android scroll) */
+  /* Fixed GPU Tab-Reactive Smoky Ambient Canvas (Zero filter:blur for 60 FPS iPhone & Android) */
   .ambient-canvas {
     position: fixed; top: 0; bottom: 0; left: 50%;
     transform: translate3d(-50%, 0, 0);
     width: 100%; max-width: 480px;
     background-color: var(--base);
-    background-image: var(--ambient-bg);
-    background-repeat: no-repeat;
+    overflow: hidden;
     pointer-events: none; z-index: 0;
+  }
+  .amb-layer {
+    position: absolute; inset: 0; opacity: 0;
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity;
+  }
+  .amb-desk {
+    background-image:
+      radial-gradient(ellipse 92% 40% at 88% 4%, rgba(199, 255, 46, 0.17), rgba(77, 124, 15, 0.06) 46%, transparent 74%),
+      radial-gradient(ellipse 78% 38% at 6% 48%, rgba(163, 230, 53, 0.085), transparent 72%),
+      radial-gradient(ellipse 88% 34% at 62% 94%, rgba(199, 255, 46, 0.11), transparent 72%);
+  }
+  .amb-members {
+    background-image:
+      radial-gradient(ellipse 90% 40% at 14% 8%, rgba(6, 182, 212, 0.15), rgba(14, 116, 144, 0.05) 48%, transparent 74%),
+      radial-gradient(ellipse 82% 38% at 94% 46%, rgba(199, 255, 46, 0.11), transparent 72%),
+      radial-gradient(ellipse 84% 32% at 42% 94%, rgba(56, 189, 248, 0.095), transparent 72%);
+  }
+  .amb-engage {
+    background-image:
+      radial-gradient(ellipse 90% 42% at 82% 10%, rgba(34, 197, 94, 0.15), rgba(21, 128, 61, 0.05) 48%, transparent 74%),
+      radial-gradient(ellipse 78% 38% at 12% 56%, rgba(199, 255, 46, 0.10), transparent 72%),
+      radial-gradient(ellipse 84% 32% at 68% 92%, rgba(6, 182, 212, 0.10), transparent 72%);
+  }
+  .amb-owner {
+    background-image:
+      radial-gradient(ellipse 92% 40% at 50% 4%, rgba(199, 255, 46, 0.14), transparent 72%),
+      radial-gradient(ellipse 80% 40% at 92% 54%, rgba(245, 158, 11, 0.11), rgba(180, 83, 9, 0.04) 48%, transparent 74%),
+      radial-gradient(ellipse 86% 32% at 16% 92%, rgba(199, 255, 46, 0.09), transparent 72%);
+  }
+  [data-theme="light"] .amb-desk {
+    background-image:
+      radial-gradient(ellipse 90% 36% at 88% 2%, rgba(199, 255, 46, 0.28), transparent 72%),
+      radial-gradient(ellipse 78% 36% at 6% 48%, rgba(70, 96, 0, 0.07), transparent 72%),
+      radial-gradient(ellipse 84% 30% at 62% 96%, rgba(199, 255, 46, 0.18), transparent 72%);
+  }
+  [data-theme="light"] .amb-members {
+    background-image:
+      radial-gradient(ellipse 90% 36% at 14% 6%, rgba(6, 182, 212, 0.14), transparent 72%),
+      radial-gradient(ellipse 80% 36% at 92% 46%, rgba(199, 255, 46, 0.20), transparent 72%),
+      radial-gradient(ellipse 84% 30% at 42% 96%, rgba(6, 182, 212, 0.10), transparent 72%);
+  }
+  [data-theme="light"] .amb-engage {
+    background-image:
+      radial-gradient(ellipse 90% 36% at 82% 8%, rgba(34, 197, 94, 0.14), transparent 72%),
+      radial-gradient(ellipse 78% 36% at 12% 54%, rgba(199, 255, 46, 0.20), transparent 72%),
+      radial-gradient(ellipse 84% 30% at 68% 96%, rgba(6, 182, 212, 0.10), transparent 72%);
+  }
+  [data-theme="light"] .amb-owner {
+    background-image:
+      radial-gradient(ellipse 90% 36% at 50% 4%, rgba(199, 255, 46, 0.24), transparent 72%),
+      radial-gradient(ellipse 80% 36% at 92% 54%, rgba(245, 158, 11, 0.13), transparent 72%),
+      radial-gradient(ellipse 84% 30% at 16% 96%, rgba(199, 255, 46, 0.16), transparent 72%);
+  }
+  .amb-grain {
+    position: absolute; inset: 0; background-image: var(--grain); opacity: 0.45; pointer-events: none;
+  }
+  [data-tab="desk"] .amb-desk,
+  [data-tab="members"] .amb-members,
+  [data-tab="engage"] .amb-engage,
+  [data-tab="owner"] .amb-owner { opacity: 1; }
+  .profile-phone-link {
+    color: var(--mist); text-decoration: none;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.30);
+    padding-bottom: 1px;
+  }
+  [data-theme="light"] .profile-phone-link {
+    border-bottom-color: rgba(10, 10, 10, 0.30);
   }
 
   /* App Shell — Transparent over GPU ambient canvas (zero scroll repaint) */
@@ -273,8 +336,7 @@
     color: var(--ink);
     border: 1px solid rgba(199, 255, 46, 0.55);
     box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), inset 0 -6px 12px rgba(199, 255, 46, 0.16), 0 4px 18px rgba(199, 255, 46, 0.22);
-    -webkit-backdrop-filter: blur(8px) saturate(170%);
-    backdrop-filter: blur(8px) saturate(170%);
+    /* Nested blur removed — inherits topbar glass cleanly at 60 FPS */
     display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0;
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
@@ -1092,7 +1154,7 @@
 <body>
 <div id="fatal-banner"></div>
 <div id="toast-host"></div>
-<div class="ambient-canvas" aria-hidden="true"></div>
+<div class="ambient-canvas" aria-hidden="true"><div class="amb-layer amb-desk"></div><div class="amb-layer amb-members"></div><div class="amb-layer amb-engage"></div><div class="amb-layer amb-owner"></div><div class="amb-grain"></div></div>
 
 <div class="status-bar-cap" aria-hidden="true"></div>
 <div id="auth-gate" style="display:none;"></div>
@@ -1110,7 +1172,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.1.3';
+  var APP_BUILD = 'v1.1.4';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -1520,18 +1582,27 @@
     var tag = ae.tagName;
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   }
+  var _cloudRenderRaf = 0;
   function safeCloudRender() {
     if (isTypingInMain()) {
       cloud.renderDeferred = true;
       return;
     }
-    cloud.renderDeferred = false;
-    ui.lastTopbarKey = '';
-    render();
-    var topM = getTopModal();
-    if (topM && (topM.key.indexOf('member:') === 0 || topM.key.indexOf('shift:') === 0 || topM.key === 'dev-hub' || topM.key === 'cloud-auth')) {
-      refreshModalItem(topM);
-    }
+    if (_cloudRenderRaf) return;
+    _cloudRenderRaf = requestAnimationFrame(function() {
+      _cloudRenderRaf = 0;
+      if (isTypingInMain()) {
+        cloud.renderDeferred = true;
+        return;
+      }
+      cloud.renderDeferred = false;
+      ui.lastTopbarKey = '';
+      render();
+      var topM = getTopModal();
+      if (topM && (topM.key.indexOf('member:') === 0 || topM.key.indexOf('shift:') === 0 || topM.key === 'dev-hub' || topM.key === 'cloud-auth')) {
+        refreshModalItem(topM);
+      }
+    });
   }
   function persistCloudMirror() {
     if (cloud.connected && cloud.gymId) {
@@ -3074,7 +3145,7 @@
     return [m.id, m.name, m.phone, m.planKey, m.batch, m.expiryDate, m.balanceDue, m.frozenUntil || '', m.archived ? 1 : 0, state.settings.gymName, getISTDate()].join('|');
   }
   function getCachedUPIQR(upiURI) {
-    return mediaCache.upi[upiURI] || putMediaCache('upi', upiURI, QRGen.toDataURL(upiURI, 6));
+    return mediaCache.upi[upiURI] || putMediaCache('upi', upiURI, QRGen.toDataURL(upiURI, 12));
   }
 
   var ui = {
@@ -3612,11 +3683,11 @@
     if (hint) { hint.textContent = ''; hint.className = 'phone-hint muted'; }
 
     if (!raw) {
-      if (hint) hint.textContent = 'Enter 10-digit Indian mobile number';
-      return false;
+      if (hint) hint.textContent = opts.optional ? (opts.emptyHint || 'Optional · Shown on Official Receipt PNGs') : 'Enter 10-digit Indian mobile number';
+      return !!opts.optional;
     }
 
-    var tooMany = digits.length > 10 && !(digits.length === 12 && digits.indexOf('91') === 0) && !(digits.length === 11 && digits.indexOf('0') === 0);
+    var tooMany = opts.strictTen ? (digits.length > 10) : (digits.length > 10 && !(digits.length === 12 && digits.indexOf('91') === 0) && !(digits.length === 11 && digits.indexOf('0') === 0));
     if (norm.length !== 10 || tooMany) {
       inp.classList.add('is-invalid');
       if (badge) { badge.textContent = '!'; badge.classList.add('err'); }
@@ -4250,6 +4321,7 @@
     try {
       var th = state.meta.theme || 'dark';
       document.documentElement.setAttribute('data-theme', th);
+      document.documentElement.setAttribute('data-tab', ui.tab || 'desk');
       var mtc = document.getElementById('meta-theme-color');
       if (mtc) mtc.setAttribute('content', th === 'light' ? '#EEF0E9' : '#0A0A0A');
 
@@ -4321,6 +4393,9 @@
       else if (ui.tab === 'members') main.innerHTML = renderMembers();
       else if (ui.tab === 'engage') main.innerHTML = renderEngage();
       else main.innerHTML = renderOwner();
+      if (ui.tab === 'owner' && ui.role === 'owner' && ui.ownerSub === 'settings' && document.getElementById('set-phone')) {
+        validatePhoneField('set-phone', 'set-phone-badge', 'set-phone-hint', { optional: true, strictTen: true });
+      }
       if (viewChanged) {
         main.classList.remove('view-enter');
         void main.offsetWidth;
@@ -4771,7 +4846,14 @@
 
     return seg + '<div class="card">' +
       '<div class="field"><label>Gym Name</label><input id="set-name" class="input" value="' + esc(state.settings.gymName) + '" /></div>' +
-      '<div class="field"><label>Gym Phone (Optional · Shown on Receipts)</label><div class="phone-wrap"><span class="phone-prefix">+91</span><input id="set-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(normalizePhone(state.settings.gymPhone || '')) + '" placeholder="9876543210" /></div></div>' +
+      '<div class="field"><label>Gym Phone (Optional · Shown on Receipts)</label>' +
+        '<div class="phone-wrap">' +
+          '<span class="phone-prefix">+91</span>' +
+          '<input id="set-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(normalizePhone(state.settings.gymPhone || '')) + '" placeholder="9876543210" />' +
+          '<span id="set-phone-badge" class="phone-badge"></span>' +
+        '</div>' +
+        '<div id="set-phone-hint" class="phone-hint muted">Optional · Shown on Official Receipt PNGs</div>' +
+      '</div>' +
       '<div class="field"><label>Gym UPI ID (name@handle)</label><input id="set-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(state.settings.upiId) + '" /><div id="set-upi-err" class="field-err"></div></div>' +
       '<div class="grid-2">' +
         '<div class="field"><label>Monthly (\u20B9)</label><input id="set-p-m" class="input" type="number" inputmode="numeric" value="' + (state.settings.prices.monthly || 1500) + '" /></div>' +
@@ -4865,7 +4947,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.3 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.4 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -4898,7 +4980,11 @@
       ? '<button class="btn btn-danger" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override In</span></button>'
       : '<button class="btn btn-primary" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
 
-    return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + esc(formatPhone91(m.phone)) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
+    var normPh = normalizePhone(m.phone);
+    var phoneMetaHTML = normPh
+      ? ('<a class="profile-phone-link" href="tel:+91' + esc(normPh) + '">' + esc(formatPhone91(normPh)) + '</a>')
+      : esc(formatPhone91(m.phone));
+    return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + phoneMetaHTML + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
           '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
@@ -4914,11 +5000,10 @@
         '</div>' +
         (m.archived
           ? '<div class="banner warn">Archived member (past payments preserved).</div>' + (canOwnerAct() ? '<div class="grid-2"><button class="btn btn-primary" data-action="restore-member" data-id="' + esc(m.id) + '">Restore Member</button><button class="btn btn-danger" data-action="open-delete-member-confirm" data-id="' + esc(m.id) + '">' + ico('trash', 14) + '<span>Delete Forever</span></button></div>' : '<div class="sub-txt" style="text-align:center;">' + ico('lock', 13) + ' Owner access required to restore or delete.</div>')
-          : '<div class="grid-2" style="margin-bottom:12px;">' +
+          : (m.balanceDue > 0 ? '<button class="btn btn-warn btn-full" style="margin-bottom:8px;" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + ' Balance Due</button>' : '') +
+            '<div class="grid-2" style="margin-bottom:12px;">' +
               checkBtn +
-              (m.balanceDue > 0 ? '<button class="btn btn-warn" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>' : '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>') +
-              (m.balanceDue > 0 ? '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>' : '') +
-              '<button class="btn btn-secondary" data-action="open-smart-upi" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>Smart UPI QR</span></button>' +
+              '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>' +
               '<button class="btn btn-secondary" data-action="open-receipt" data-id="' + esc(m.id) + '">' + ico('receipt', 15) + '<span>Receipt PNG</span></button>' +
               '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>QR Pass</span></button>' +
               '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">' + ico('whatsapp', 15) + '<span>WA Reminder</span></button>' +
@@ -5281,59 +5366,6 @@
     });
   }
 
-  function openSmartUPIModal(id) {
-    var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
-    var isDue = m.balanceDue > 0, defAmt = isDue ? m.balanceDue : (state.settings.prices[m.planKey] || 1500);
-    var maxDue = isDue ? m.balanceDue : 0;
-    var initURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + defAmt + '&cu=INR';
-    var qrURL = getCachedUPIQR(initURI);
-    pushModal({
-      key: 'smart-upi:' + id,
-      buildHtml: function() {
-        return '<div class="modal-head"><div><h3>Smart UPI QR</h3><div class="sub-txt">' + esc(m.name) + ' · ' + esc(state.settings.upiId) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
-          '<div class="modal-body">' +
-            '<div class="field"><label>Payable Amount (\u20B9)' + (maxDue ? ' · Max ' + fmtINR(maxDue) : '') + '</label><input id="upi-amt" class="input" type="number" inputmode="numeric" value="' + defAmt + '" data-max="' + maxDue + '" data-id="' + esc(m.id) + '" /><div id="upi-err" class="field-err"></div></div>' +
-            '<div id="upi-npci"></div>' +
-            '<div id="upi-qr-box" class="qr-wrap" style="min-height:208px;"><img id="upi-qr-img" class="card-img is-ready" src="' + qrURL + '" alt="Offline Desk UPI QR" /></div>' +
-            '<div class="grid-2" style="margin-top:10px;">' +
-              '<button id="upi-btn-copy" class="btn btn-secondary btn-sm" data-action="upi-copy" data-id="' + esc(m.id) + '">Copy UPI + Amt</button>' +
-              '<button id="upi-btn-png" class="btn btn-secondary btn-sm" data-action="upi-share-png" data-id="' + esc(m.id) + '">Share QR PNG</button>' +
-              '<button id="upi-btn-wa" class="btn btn-primary btn-sm" data-action="upi-wa" data-id="' + esc(m.id) + '">Pay Request (WA)</button>' +
-              '<button id="upi-btn-ios" class="btn btn-secondary btn-sm" data-action="upi-ios" data-id="' + esc(m.id) + '">Share Pay Msg (iOS)</button>' +
-            '</div>' +
-          '</div>';
-      },
-      onMount: function() { updateSmartUPIPreview(false); }
-    });
-  }
-
-  function updateSmartUPIPreview(renderQR) {
-    var inp = document.getElementById('upi-amt'); if (!inp) return;
-    var amt = parseWholeRupee(inp.value), maxDue = Number(inp.dataset.max || 0);
-    var errEl = document.getElementById('upi-err'), npciEl = document.getElementById('upi-npci');
-    var box = document.getElementById('upi-qr-box'), img = document.getElementById('upi-qr-img');
-    var btns = ['upi-btn-copy','upi-btn-png','upi-btn-wa','upi-btn-ios'].map(function(i) { return document.getElementById(i); });
-    var invalid = !isFinite(amt) || !(amt > 0) || (maxDue > 0 && amt > maxDue);
-    if (invalid) {
-      errEl.textContent = maxDue > 0 ? ('Enter \u20B91 \u2013 ' + fmtINR(maxDue) + ' (cannot exceed balance due)') : 'Enter a valid amount above \u20B90';
-      npciEl.innerHTML = '';
-      box.classList.add('locked');
-      btns.forEach(function(b) { if (b) b.disabled = true; });
-      return;
-    }
-    errEl.textContent = '';
-    box.classList.remove('locked');
-    btns.forEach(function(b) { if (b) b.disabled = false; });
-    npciEl.innerHTML = amt > 2000
-      ? '<div class="banner warn">NPCI &gt; \u20B92,000 Guardrail: Gallery QR uploads above \u20B92,000 may be blocked by UPI apps. Scan live at desk or copy UPI ID.</div>'
-      : '<div class="banner ok">Within NPCI \u2264 \u20B92,000 limit: Works for live desk scans &amp; WhatsApp gallery uploads.</div>';
-    if (renderQR === false) return;
-    var upiURI = 'upi://pay?pa=' + encodeURIComponent(state.settings.upiId) + '&pn=' + encodeURIComponent(state.settings.gymName) + '&am=' + amt + '&cu=INR';
-    img.src = getCachedUPIQR(upiURI);
-    img.classList.remove('is-pending');
-    img.classList.add('is-ready');
-  }
-
   function openReceiptModal(id) {
     var m = state.members.filter(function(x) { return x.id === id; })[0]; if (!m) return;
     var txs = state.ledger.filter(function(t) { return t.memberId === m.id && !t.reversed; });
@@ -5363,7 +5395,7 @@
       onAfterSlide: cached ? null : function(sheet) {
         if (!sheet) return;
         var img = sheet.querySelector('#rcpt-img');
-        var dataURL = mediaCache.rcpt[rKey] || putMediaCache('rcpt', rKey, buildReceiptPNG(tx, m));
+        var dataURL = mediaCache.rcpt[rKey] || putMediaCache('rcpt', rKey, buildReceiptPNG(tx, m, 2));
         if (img) {
           img.src = dataURL;
           img.classList.remove('is-pending');
@@ -5389,7 +5421,7 @@
       onAfterSlide: cached ? null : function(sheet) {
         if (!sheet) return;
         var img = sheet.querySelector('#pass-img');
-        var dataURL = mediaCache.pass[pKey] || putMediaCache('pass', pKey, buildQRPassPNG(m));
+        var dataURL = mediaCache.pass[pKey] || putMediaCache('pass', pKey, buildQRPassPNG(m, 2));
         if (img) {
           img.src = dataURL;
           img.classList.remove('is-pending');
@@ -6601,7 +6633,6 @@
     if (act === 'open-member') { openMemberModal(id); return; }
     if (act === 'open-collect') { openCollectModal(id); return; }
     if (act === 'open-renew') { openRenewModal(id); return; }
-    if (act === 'open-smart-upi') { openSmartUPIModal(id); return; }
     if (act === 'open-receipt') { openReceiptModal(id); return; }
     if (act === 'open-qr-pass') { openQRPassModal(id); return; }
     if (act === 'open-freeze-confirm') { openFreezeConfirmModal(id); return; }
@@ -6933,26 +6964,6 @@
         }
       });
       notifyCloudWrite('Renewed ' + rm.name + ' till ' + fmtDate(newExp));
-      return;
-    }
-
-    // Smart UPI Actions
-    if (act === 'upi-copy') {
-      var amt = document.getElementById('upi-amt').value;
-      copyText('UPI ID: ' + state.settings.upiId + ' | Amount: \u20B9' + amt + ' (' + state.settings.gymName + ')', 'UPI ID + Amount copied');
-      return;
-    }
-    if (act === 'upi-share-png') {
-      var img = document.getElementById('upi-qr-img');
-      if (img && img.src) shareFileOrDownload('gymly-upi-qr.png', 'image/png', img.src, true);
-      return;
-    }
-    if (act === 'upi-wa' || act === 'upi-ios') {
-      var um = state.members.filter(function(x) { return x.id === id; })[0];
-      var amt = document.getElementById('upi-amt').value;
-      var msg = 'Hi ' + (um ? um.name : '') + ', please pay \u20B9' + amt + ' to ' + state.settings.gymName + ' via UPI ID: ' + state.settings.upiId + '. Thank you!';
-      if (act === 'upi-wa') openWhatsApp(um ? um.phone : '', msg);
-      else shareTextOrCopy('UPI Payment Request', msg);
       return;
     }
 
@@ -7398,7 +7409,8 @@
         setErr.textContent = 'Gym name must be between 2 and 40 characters.';
         return;
       }
-      if (gPhoneRaw && !isValidIndianMobile(gPhone)) {
+      var gPhoneOk = validatePhoneField('set-phone', 'set-phone-badge', 'set-phone-hint', { optional: true, strictTen: true });
+      if (!gPhoneOk) {
         setErr.textContent = 'Enter a valid 10-digit Indian mobile for Gym Phone (or leave blank).';
         return;
       }
@@ -7574,8 +7586,8 @@
       if (box2) box2.innerHTML = renderMembersListHTML();
       var clr2 = document.getElementById('member-search-clear');
       if (clr2) clr2.classList.toggle('hidden', !ui.memberSearch);
-    } else if (t.id === 'upi-amt') {
-      updateSmartUPIPreview(true);
+    } else if (t.id === 'set-phone') {
+      validatePhoneField('set-phone', 'set-phone-badge', 'set-phone-hint', { optional: true, strictTen: true });
     } else if (t.id === 'col-amt' || t.id === 'col-upi' || t.id === 'col-cash') {
       updateCollectQR();
     } else if (t.id === 'ren-amt' || t.id === 'ren-upi' || t.id === 'ren-cash') {
