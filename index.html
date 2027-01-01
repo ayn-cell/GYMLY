@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.1.1" />
+<meta name="gymly-build" content="v1.1.2" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -1100,7 +1100,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.1.1';
+  var APP_BUILD = 'v1.1.2';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -1306,9 +1306,9 @@
     return !!(ui.demoMode || !cloud.connected);
   }
   function getEffectiveBilling() {
-    var status = String((cloud.billing && cloud.billing.planStatus) || 'trial').toLowerCase();
-    var paidUntil = (cloud.billing && cloud.billing.paidUntil) ? String(cloud.billing.paidUntil) : null;
-    var tier = (cloud.billing && cloud.billing.planTier) || 'founding_599';
+    var status = String((cloud.billing && cloud.billing.planStatus) || 'trial').trim().toLowerCase();
+    var paidUntil = (cloud.billing && cloud.billing.paidUntil) ? String(cloud.billing.paidUntil).trim() : null;
+    var tier = String((cloud.billing && cloud.billing.planTier) || 'founding_599').trim().toLowerCase();
     var today = getISTDate();
     var daysLeft = (paidUntil && isValidYMD(paidUntil)) ? diffDays(today, paidUntil) : null;
     var exempt = isPaywallExempt();
@@ -1482,10 +1482,12 @@
     return { cashAmount: 0, upiAmount: a, cardAmount: 0 };
   }
   function formatPlanTierLabel(tier) {
-    return ({ founding_599: 'Founding ₹599/mo', std_799: 'Standard ₹799/mo', pro_999: 'Pro ₹999/mo' })[tier] || (tier || 'Founding');
+    var k = String(tier || '').trim().toLowerCase();
+    return ({ founding_599: 'Founding ₹599/mo', std_799: 'Standard ₹799/mo', pro_999: 'Pro ₹999/mo' })[k] || (tier || 'Founding');
   }
   function formatPlanStatusLabel(st) {
-    return ({ trial: 'Trial', active: 'Active', grace: 'Grace Period', paused: 'Paused' })[st] || (st || 'Local');
+    var k = String(st || '').trim().toLowerCase();
+    return ({ trial: 'Trial', active: 'Active', grace: 'Grace Period', paused: 'Paused' })[k] || (st || 'Local');
   }
   function isCloudOwner() { return !!(cloud.connected && cloud.role === 'owner'); }
   function isCloudStaff() { return !!(cloud.connected && cloud.role === 'staff'); }
@@ -1825,9 +1827,9 @@
             members: [], ledger: [], expenses: [], leads: [], sentLog: (state && state.sentLog) || {}
           };
           cloud.billing = {
-            planStatus: gData.planStatus || 'trial',
-            paidUntil: gData.paidUntil || null,
-            planTier: gData.planTier || 'founding_599'
+            planStatus: String(gData.planStatus || 'trial').trim().toLowerCase(),
+            paidUntil: gData.paidUntil ? String(gData.paidUntil).trim() : null,
+            planTier: String(gData.planTier || 'founding_599').trim().toLowerCase()
           };
           if (mSnap) mSnap.forEach(function(ds) {
             var d = ds.data() || {};
@@ -1965,9 +1967,9 @@
         };
       }
       cloud.billing = {
-        planStatus: d.planStatus || 'trial',
-        paidUntil: d.paidUntil || null,
-        planTier: d.planTier || 'founding_599'
+        planStatus: String(d.planStatus || 'trial').trim().toLowerCase(),
+        paidUntil: d.paidUntil ? String(d.paidUntil).trim() : null,
+        planTier: String(d.planTier || 'founding_599').trim().toLowerCase()
       };
       if (cloud.connected && cloud.gymId && cloud.role) {
         saveCloudSession({ gymId: cloud.gymId, role: cloud.role, email: cloud.email || '', billing: cloud.billing });
@@ -4846,7 +4848,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.1 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.2 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -6513,26 +6515,32 @@
       if (!cloud.connected || !cloud.gymId || !fb.db || !fb.fsMod) { showToast('Connect to internet to refresh status', 'warn'); return; }
       if (!cloud.online) { showToast('Offline — connect to internet first', 'warn'); return; }
       var rfBtn = document.getElementById('rg-refresh-btn');
+      var defaultLbl = cloud.role === 'owner' ? 'Already paid? Refresh status' : 'Check if Owner Renewed';
       if (rfBtn) { rfBtn.disabled = true; rfBtn.textContent = 'Checking status...'; }
-      fb.fsMod.getDoc(fb.fsMod.doc(fb.db, 'gyms', cloud.gymId)).then(function(snap) {
+      var gymRef = fb.fsMod.doc(fb.db, 'gyms', cloud.gymId);
+      var fetchPromise = (typeof fb.fsMod.getDocFromServer === 'function')
+        ? fb.fsMod.getDocFromServer(gymRef).catch(function() { return fb.fsMod.getDoc(gymRef); })
+        : fb.fsMod.getDoc(gymRef);
+      fetchPromise.then(function(snap) {
         if (!snap.exists()) { showToast('Workspace not found', 'danger'); return; }
         var d = snap.data() || {};
         cloud.billing = {
-          planStatus: d.planStatus || 'trial',
-          paidUntil: d.paidUntil || null,
-          planTier: d.planTier || 'founding_599'
+          planStatus: String(d.planStatus || 'trial').trim().toLowerCase(),
+          paidUntil: d.paidUntil ? String(d.paidUntil).trim() : null,
+          planTier: String(d.planTier || 'founding_599').trim().toLowerCase()
         };
         saveCloudSession({ gymId: cloud.gymId, role: cloud.role, email: cloud.email || '', billing: cloud.billing });
+        var nextEb = getEffectiveBilling();
         render();
-        if (cloud.billing.planStatus === 'paused') {
-          showToast('Still paused — send your UTR on WhatsApp for instant unlock', 'warn');
+        if (nextEb.isPaused) {
+          showToast(cloud.role === 'owner' ? 'Still paused — send your UTR on WhatsApp for instant unlock' : 'Still paused — waiting for Gym Owner renewal', 'warn');
         } else {
           showToast('Workspace unlocked! Welcome back');
         }
       }).catch(function(err) {
         logAppError('cloud.refreshBilling', err, cloud.gymId);
         showToast('Could not refresh right now — check connection', 'warn');
-        if (rfBtn) { rfBtn.disabled = false; rfBtn.textContent = 'Already paid? Refresh status'; }
+        if (rfBtn) { rfBtn.disabled = false; rfBtn.textContent = defaultLbl; }
       });
       return;
     }
