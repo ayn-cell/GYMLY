@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.1.2" />
+<meta name="gymly-build" content="v1.1.3" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -152,11 +152,21 @@
   }
   .fatal-stage { position: relative; width: 100%; max-width: 420px; margin: auto; }
   .fatal-giant, .auth-giant-word {
-    position: absolute; left: 50%; top: -46px; transform: translateX(-50%);
-    font-size: 84px; font-weight: 900; letter-spacing: 0.06em; line-height: 1;
-    color: rgba(252, 165, 165, 0.24); pointer-events: none; user-select: none;
-    white-space: nowrap; z-index: 1;
-    text-shadow: 0 0 38px rgba(239, 68, 68, 0.35);
+    position: relative; z-index: 1; text-align: center;
+    font-size: clamp(54px, 15.5vw, 72px); font-weight: 900;
+    letter-spacing: 0.12em; line-height: 0.92;
+    margin: 0 0 -14px; padding-left: 0.12em;
+    background: linear-gradient(180deg, rgba(255, 241, 241, 0.92) 0%, rgba(252, 165, 165, 0.62) 55%, rgba(239, 68, 68, 0.14) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-filter: drop-shadow(0 6px 26px rgba(239, 68, 68, 0.34));
+    filter: drop-shadow(0 6px 26px rgba(239, 68, 68, 0.34));
+    pointer-events: none; user-select: none; white-space: nowrap;
+  }
+  [data-theme="light"] .fatal-giant, [data-theme="light"] .auth-giant-word {
+    background: linear-gradient(180deg, rgba(185, 28, 28, 0.88) 0%, rgba(220, 38, 38, 0.48) 60%, rgba(220, 38, 38, 0.10) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-filter: drop-shadow(0 4px 16px rgba(220, 38, 38, 0.18));
+    filter: drop-shadow(0 4px 16px rgba(220, 38, 38, 0.18));
   }
   .fatal-details {
     margin-top: 14px; text-align: left; font-size: 11.5px; color: var(--muted);
@@ -1100,7 +1110,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.1.2';
+  var APP_BUILD = 'v1.1.3';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -1580,7 +1590,7 @@
         message: entry.message,
         ctx: entry.ctx || '',
         role: cloud.role || 'unknown',
-        appVersion: '1.0-d7',
+        appVersion: APP_BUILD,
         createdBy: cloud.uid,
         createdAt: fb.fsMod.serverTimestamp()
       }).catch(function() {});
@@ -4175,7 +4185,13 @@
           '</div>' +
           (isOwnerAcc ? '<div class="wit-note">Your paper register misses you. Don\'t go back to it.</div>' : '') +
           proofTilesHTML +
-          (eb.paidUntil ? '<div class="banner warn" style="margin-bottom:12px;">Plan expired on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly once confirmed.</div>' : '') +
+          '<div class="banner warn" style="margin-bottom:12px;">' +
+            ((eb.paidUntil && eb.daysLeft !== null && eb.daysLeft < 0)
+              ? ('Plan expired on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly once confirmed.')
+              : (eb.paidUntil && eb.daysLeft === 0)
+              ? 'Plan expired today &middot; Unlocks instantly once confirmed.'
+              : 'Subscription paused &middot; Unlocks instantly once confirmed.') +
+          '</div>' +
           (isOwnerAcc
             ? '<button class="auth-cta" style="margin-bottom:9px;" data-action="open-renew-gymly">Renew GYMLY &rarr;</button>' +
               '<button id="rg-refresh-btn" class="btn btn-secondary btn-full" style="border-radius:var(--pill);margin-bottom:9px;" data-action="refresh-billing-status">Already paid? Refresh status</button>'
@@ -4755,6 +4771,7 @@
 
     return seg + '<div class="card">' +
       '<div class="field"><label>Gym Name</label><input id="set-name" class="input" value="' + esc(state.settings.gymName) + '" /></div>' +
+      '<div class="field"><label>Gym Phone (Optional · Shown on Receipts)</label><div class="phone-wrap"><span class="phone-prefix">+91</span><input id="set-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(normalizePhone(state.settings.gymPhone || '')) + '" placeholder="9876543210" /></div></div>' +
       '<div class="field"><label>Gym UPI ID (name@handle)</label><input id="set-upi" class="input" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(state.settings.upiId) + '" /><div id="set-upi-err" class="field-err"></div></div>' +
       '<div class="grid-2">' +
         '<div class="field"><label>Monthly (\u20B9)</label><input id="set-p-m" class="input" type="number" inputmode="numeric" value="' + (state.settings.prices.monthly || 1500) + '" /></div>' +
@@ -4848,7 +4865,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.2 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.3 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -7364,6 +7381,8 @@
     // Owner — Settings, Setup Wizard & Backups
     if (act === 'save-settings') {
       var gName = document.getElementById('set-name').value.trim();
+      var gPhoneRaw = ((document.getElementById('set-phone') || {}).value || '').trim();
+      var gPhone = gPhoneRaw ? normalizePhone(gPhoneRaw) : '';
       var upi = document.getElementById('set-upi').value.trim();
       var gpn = document.getElementById('set-gname').value.trim();
       var gpl = document.getElementById('set-glink').value.trim();
@@ -7377,6 +7396,10 @@
 
       if (!gName || gName.length < 2 || gName.length > 40) {
         setErr.textContent = 'Gym name must be between 2 and 40 characters.';
+        return;
+      }
+      if (gPhoneRaw && !isValidIndianMobile(gPhone)) {
+        setErr.textContent = 'Enter a valid 10-digit Indian mobile for Gym Phone (or leave blank).';
         return;
       }
       if (!isValidUPI(upi)) {
@@ -7399,6 +7422,7 @@
       setErr.textContent = '';
 
       state.settings.gymName = gName;
+      state.settings.gymPhone = gPhone;
       state.settings.upiId = upi;
       state.settings.prices.monthly = pM;
       state.settings.prices.quarterly = pQ;
