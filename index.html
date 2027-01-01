@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.1.0" />
+<meta name="gymly-build" content="v1.1.1" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -144,7 +144,29 @@
 
   #fatal-banner {
     display: none; position: fixed; inset: 0; z-index: 100000;
-    background: #140808; color: #FCA5A5; padding: 24px; overflow: auto;
+    background: #040505; color: #F7F7F1; padding: 24px 20px;
+    overflow: auto; align-items: center; justify-content: center;
+    background-image:
+      radial-gradient(ellipse 85% 42% at 85% 12%, rgba(239, 68, 68, 0.24), transparent 68%),
+      radial-gradient(ellipse 75% 38% at 15% 88%, rgba(239, 68, 68, 0.18), transparent 70%);
+  }
+  .fatal-stage { position: relative; width: 100%; max-width: 420px; margin: auto; }
+  .fatal-giant, .auth-giant-word {
+    position: absolute; left: 50%; top: -46px; transform: translateX(-50%);
+    font-size: 84px; font-weight: 900; letter-spacing: 0.06em; line-height: 1;
+    color: rgba(252, 165, 165, 0.24); pointer-events: none; user-select: none;
+    white-space: nowrap; z-index: 1;
+    text-shadow: 0 0 38px rgba(239, 68, 68, 0.35);
+  }
+  .fatal-details {
+    margin-top: 14px; text-align: left; font-size: 11.5px; color: var(--muted);
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px; padding: 8px 11px;
+  }
+  .fatal-details summary { cursor: pointer; font-weight: 700; color: var(--mist); outline: none; }
+  .fatal-details pre {
+    margin: 8px 0 0; white-space: pre-wrap; word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #FCA5A5;
   }
 
   /* Fixed GPU Ambient Canvas (replaces background-attachment:fixed for 60 FPS Android scroll) */
@@ -979,6 +1001,61 @@
     padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px;
   }
   .bank-row:last-of-type { border-bottom: none; }
+  .bank-val-wrap { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .mini-copy-btn {
+    padding: 3px 8px; border-radius: var(--r8); font-size: 10.5px; font-weight: 800;
+    background: var(--e2); color: var(--text); border: var(--rim); flex-shrink: 0;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .mini-copy-btn:active { transform: scale(0.94); background: var(--a12); color: var(--ink); }
+  .active-plan-card {
+    background: linear-gradient(135deg, var(--ok-soft) 0%, var(--e1) 100%);
+    border: 1px solid rgba(34, 197, 94, 0.30); border-radius: var(--r16);
+    padding: 12px 13px; margin-bottom: 10px;
+  }
+  .proof-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+    margin: 0 0 14px;
+  }
+  .proof-tile {
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 13px; padding: 9px 7px; text-align: center;
+  }
+  [data-theme="light"] .proof-tile {
+    background: rgba(255, 255, 255, 0.70); border-color: rgba(10, 10, 10, 0.10);
+  }
+  .proof-num { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+  .proof-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+  .rg-hero-band {
+    position: relative; overflow: hidden; border-radius: var(--r16);
+    padding: 12px 13px; margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--a12) 0%, var(--e1) 100%);
+    border: 1px solid var(--a20);
+  }
+  .rg-watermark {
+    position: absolute; right: -6px; top: -10px; font-size: 46px; font-weight: 900;
+    letter-spacing: 0.06em; color: var(--ink); opacity: 0.09;
+    pointer-events: none; user-select: none; line-height: 1;
+  }
+  .rg-save-badge {
+    display: inline-block; padding: 2px 7px; border-radius: var(--pill);
+    background: var(--accent); color: var(--on-accent);
+    font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
+    align-self: flex-start; margin-bottom: 2px;
+  }
+  .rg-strike { text-decoration: line-through; color: var(--muted); font-size: 11px; font-weight: 700; margin-right: 5px; }
+  .rg-perks {
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 10px 12px; border-radius: var(--r12);
+    background: var(--e1); border: var(--rim); margin-bottom: 12px;
+    font-size: 12px; color: var(--mist); font-weight: 600;
+  }
+  .rg-perk-row { display: flex; align-items: center; gap: 7px; }
+  .rg-perk-ico { color: var(--ink); display: inline-flex; flex-shrink: 0; }
+  .wit-note {
+    font-size: 11.5px; color: var(--muted); font-style: italic;
+    margin: 0 0 12px; opacity: 0.9;
+  }
   .desk-trial-strip {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 9px 12px; border-radius: var(--r12); margin-bottom: 10px;
@@ -1023,7 +1100,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.1.0';
+  var APP_BUILD = 'v1.1.1';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -1073,14 +1150,40 @@
   }
   function showFatal(msg) {
     var b = document.getElementById('fatal-banner');
-    if (b) {
-      b.style.display = 'block';
-      b.innerHTML = '<h2 style="margin-top:0;">Gymly Recovery Guard</h2><p>' + String(msg || 'Unexpected error') + '</p><button onclick="location.reload()" style="padding:10px 16px;border-radius:10px;background:#C7FF2E;color:#0A0A0A;font-weight:800;">Reload App</button>';
-    }
+    if (!b) return;
+    var safeMsg = String(msg || 'Unexpected error').replace(/[&<>"']/g, function(c) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+    b.style.display = 'flex';
+    b.innerHTML =
+      '<div class="fatal-stage">' +
+        '<div class="fatal-giant" aria-hidden="true">CRAMP</div>' +
+        '<div class="auth-card is-locked">' +
+          '<div class="auth-meta-bar">' +
+            '<span class="auth-brand-mark">GYMLY</span>' +
+            '<span class="auth-shift-txt"><span class="pulse-dot bad"></span><span>Recovery Guard</span></span>' +
+          '</div>' +
+          '<div class="auth-head" style="margin-bottom:18px;">' +
+            '<h1 class="auth-title" style="font-size:24px;">Dropped a rep.</h1>' +
+            '<p class="auth-tagline">Your members &amp; cashflow didn\'t. <span>Tap below to jump right back to the desk.</span></p>' +
+          '</div>' +
+          '<button class="auth-cta" onclick="location.reload()">Shake It Off &amp; Reload</button>' +
+          '<details class="fatal-details"><summary>Technical details (' + APP_BUILD + ')</summary><pre>' + safeMsg + '</pre></details>' +
+        '</div>' +
+        '<div class="auth-below">GYMLY · GYM OS</div>' +
+      '</div>';
   }
   window.onerror = function(m, s, l) {
-    logAppError('window.onerror', String(m || 'Script error') + (l ? (' (line ' + l + ')') : ''), s || '');
-    showFatal(m + ' (line ' + l + ')');
+    var msgStr = String(m || 'Script error');
+    var srcStr = String(s || '');
+    var lineNum = Number(l || 0);
+    // Ignore CORS-masked cross-origin / iOS Safari Share Sheet interrupts ("Script error." at line 0)
+    if ((/script error/i.test(msgStr) && lineNum === 0) || (!srcStr && lineNum === 0)) {
+      logAppError('window.onerror.ignored', msgStr + ' (line 0)', srcStr);
+      return true;
+    }
+    logAppError('window.onerror', msgStr + (lineNum ? (' (line ' + lineNum + ')') : ''), srcStr);
+    showFatal(msgStr + (lineNum ? (' (line ' + lineNum + ')') : ''));
     return false;
   };
   window.addEventListener('unhandledrejection', function(e) {
@@ -1213,6 +1316,7 @@
     var isGrace = !exempt && status === 'grace';
     var isPaused = !exempt && status === 'paused';
     var isActive = exempt || status === 'active';
+    var csvLocked = !exempt && (status === 'trial' || status === 'grace');
     var showT5Pill = !exempt && isCloudOwner() && ui.role === 'owner' && (
       isGrace ||
       (isTrial && daysLeft !== null && daysLeft <= 5) ||
@@ -1229,6 +1333,7 @@
       isGrace: isGrace,
       isPaused: isPaused,
       isActive: isActive,
+      csvLocked: csvLocked,
       showT5Pill: showT5Pill
     };
   }
@@ -4042,28 +4147,37 @@
     var eb = getEffectiveBilling();
     var stats = get30DayProofStats();
     var isOwnerAcc = cloud.role === 'owner';
-    var proofLine = (stats.checkins > 0 || stats.receipts > 0)
-      ? ('Last 30 days: <span>' + stats.checkins + ' check-ins &middot; ' + fmtINR(stats.collected) + ' tracked</span>.')
-      : 'All your member records and payment ledger are safely preserved in the cloud.';
+    var totalSafeMembers = (state.members || []).filter(function(m) { return !m.archived; }).length;
+    var proofTilesHTML = isOwnerAcc
+      ? '<div class="proof-grid">' +
+          '<div class="proof-tile"><div class="proof-num">' + stats.checkins + '</div><div class="proof-lbl">30d Check-Ins</div></div>' +
+          '<div class="proof-tile"><div class="proof-num" style="color:var(--ink);">' + fmtINR(stats.collected) + '</div><div class="proof-lbl">30d Tracked</div></div>' +
+          '<div class="proof-tile"><div class="proof-num">' + totalSafeMembers + '</div><div class="proof-lbl">Members Safe</div></div>' +
+        '</div>'
+      : '';
     return renderAuthBackdrop(true) +
       '<div class="auth-stage">' +
+        '<div class="auth-giant-word" aria-hidden="true">PAUSED</div>' +
         '<div class="auth-card is-locked">' +
           '<div class="auth-meta-bar">' +
             '<span class="auth-brand-mark">GYMLY</span>' +
             '<span class="auth-shift-txt"><span class="pulse-dot bad"></span><span>Subscription Paused</span></span>' +
           '</div>' +
-          '<div class="auth-head">' +
+          '<div class="auth-head" style="margin-bottom:14px;">' +
             '<h1 class="auth-title">' + (isOwnerAcc ? 'Workspace paused' : 'Desk paused') + '</h1>' +
             '<p class="auth-tagline">' +
               (isOwnerAcc
-                ? ('<b>' + esc(state.settings.gymName || 'Your gym') + '</b> needs an active GYMLY plan to resume desk check-ins. ' + proofLine)
-                : ('Please ask your Gym Owner to renew GYMLY for <b>' + esc(state.settings.gymName || 'your gym') + '</b>. All data is safe.')) +
+                ? ('<b>' + esc(state.settings.gymName || 'Your gym') + '</b> needs an active plan to resume front-desk ops.')
+                : ('Please ask your Gym Owner to renew GYMLY for <b>' + esc(state.settings.gymName || 'your gym') + '</b>. All member data is safe.')) +
             '</p>' +
           '</div>' +
-          (eb.paidUntil ? '<div class="banner warn" style="margin-bottom:14px;">Plan expired on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly after confirmation.</div>' : '') +
+          (isOwnerAcc ? '<div class="wit-note">Your paper register misses you. Don\'t go back to it.</div>' : '') +
+          proofTilesHTML +
+          (eb.paidUntil ? '<div class="banner warn" style="margin-bottom:12px;">Plan expired on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly once confirmed.</div>' : '') +
           (isOwnerAcc
-            ? '<button class="auth-cta" style="margin-bottom:10px;" data-action="open-renew-gymly">Renew GYMLY &rarr;</button>'
-            : '') +
+            ? '<button class="auth-cta" style="margin-bottom:9px;" data-action="open-renew-gymly">Renew GYMLY &rarr;</button>' +
+              '<button id="rg-refresh-btn" class="btn btn-secondary btn-full" style="border-radius:var(--pill);margin-bottom:9px;" data-action="refresh-billing-status">Already paid? Refresh status</button>'
+            : '<button id="rg-refresh-btn" class="auth-cta" style="margin-bottom:9px;" data-action="refresh-billing-status">Check if Owner Renewed</button>') +
           '<button class="btn btn-secondary btn-full" style="border-radius:var(--pill);" data-action="cloud-sign-out">Sign out</button>' +
           '<div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted);">' +
             'Need help? <button class="auth-link" data-action="open-billing-support">WhatsApp ' + esc(BILLING_CONFIG.supportPhoneDisplay) + '</button>' +
@@ -4321,7 +4435,7 @@
          '<div class="section-head"><span>Action Queue</span><span>' + filtered.length + '</span></div>' +
          (filtered.length
            ? filtered.map(function(a) { return renderMemberCard(a.member, today); }).join('')
-           : '<div class="card empty-state"><div class="empty-ico">' + ico('checkin', 22) + '</div><div class="empty-title">All clear in this queue</div><div>No pending dues or renewals right now.</div></div>'));
+           : '<div class="card empty-state"><div class="empty-ico">' + ico('checkin', 22) + '</div><div class="empty-title">' + (ui.deskFilter === 'dues' ? 'Zero dues pending.' : 'All clear in this queue') + '</div><div>' + (ui.deskFilter === 'dues' ? 'Is this even a real gym?' : 'Nobody owes you money right now.') + '</div></div>'));
 
     return '<div class="search-wrap" style="margin-bottom:12px;">' +
       '<span class="search-ico">' + ico('search', 16) + '</span>' +
@@ -4419,7 +4533,7 @@
     if (ui.engageSub === 'reminders') {
       var alerts = getPriorityAlerts();
       if (!alerts.length) {
-        return seg + '<div class="card empty-state"><div class="empty-ico">' + ico('sparkle', 22) + '</div><div class="empty-title">All caught up!</div><div>No pending balance or expiry reminders today.</div></div>';
+        return seg + '<div class="card empty-state"><div class="empty-ico">' + ico('sparkle', 22) + '</div><div class="empty-title">All caught up!</div><div>Zero awkward fee-reminder texts to send today.</div></div>';
       }
       return seg + alerts.map(function(a) {
         var key = 'rem:' + a.member.id + ':' + a.primaryKind, sent = isSentToday(key), txt = buildReminderText(a);
@@ -4667,21 +4781,33 @@
           '</div>' +
           (function() {
             var ebS = getEffectiveBilling();
+            if (ebS.status === 'active') {
+              var remLbl = (ebS.daysLeft !== null && ebS.daysLeft >= 0)
+                ? (ebS.daysLeft + (ebS.daysLeft === 1 ? ' day left' : ' days left'))
+                : 'Active';
+              return '<div class="active-plan-card">' +
+                '<div class="row-between" style="margin-bottom:6px;">' +
+                  '<div><div style="font-size:13px;font-weight:900;color:var(--ok-text);">' + esc(ebS.pricing.name) + ' &middot; Active</div>' +
+                  '<div class="sub-txt" style="margin-top:1px;">' + (ebS.paidUntil ? ('Valid till ' + fmtDate(ebS.paidUntil) + ' &middot; ' + remLbl) : 'Active paid plan') + '</div></div>' +
+                  '<span class="pill pill-green">' + ico('check', 12) + '<span>Paid</span></span>' +
+                '</div>' +
+                '<div class="sub-txt" style="font-size:11.5px;color:var(--mist);margin-bottom:9px;">&check; Multi-device sync &amp; CSV Export unlocked</div>' +
+                '<button class="btn btn-secondary btn-xs btn-full" data-action="open-renew-gymly">Extend Plan Early</button>' +
+              '</div>';
+            }
             var s1Cls = ebS.status === 'trial' ? 'is-now' : 'is-done';
-            var s2Cls = ebS.status === 'grace' ? 'is-warn' : (ebS.status === 'active' ? 'is-done' : '');
-            var s3Cls = ebS.status === 'active' ? 'is-done' : '';
+            var s2Cls = ebS.status === 'grace' ? 'is-warn' : '';
+            var s3Cls = '';
             return '<div class="row-between" style="padding:9px 11px;border-radius:12px;background:var(--e1);border:var(--rim);margin-bottom:6px;font-size:12px;">' +
               '<span>Plan: <b>' + esc(formatPlanTierLabel(cloud.billing.planTier)) + '</b> (' + esc(formatPlanStatusLabel(cloud.billing.planStatus)) + ')</span>' +
-              '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Active') + '</span>' +
+              '<span class="sub-txt">' + (cloud.billing.paidUntil ? ('Till ' + fmtDate(cloud.billing.paidUntil)) : 'Trial') + '</span>' +
             '</div>' +
             '<div class="trial-timeline">' +
               '<div class="tl-step ' + s1Cls + '"><div class="tl-num">1 · Trial</div><div><b>30-Day Pilot</b><div class="sub-txt" style="font-size:10.5px;">Full desk + JSON</div></div></div>' +
               '<div class="tl-step ' + s2Cls + '"><div class="tl-num">2 · Grace</div><div><b>3-Day Buffer</b><div class="sub-txt" style="font-size:10.5px;">Desk stays open</div></div></div>' +
               '<div class="tl-step ' + s3Cls + '"><div class="tl-num">3 · Active</div><div><b>Paid Plan</b><div class="sub-txt" style="font-size:10.5px;">CSV unlocked</div></div></div>' +
             '</div>' +
-            '<button class="btn ' + (ebS.status === 'active' ? 'btn-secondary' : 'btn-primary') + ' btn-sm btn-full" style="margin-bottom:8px;" data-action="open-renew-gymly">' +
-              (ebS.status === 'active' ? 'Extend / Renew GYMLY Plan' : 'Renew GYMLY · ' + fmtINR(ebS.pricing.annual) + '/yr') +
-            '</button>';
+            '<button class="btn btn-primary btn-sm btn-full" style="margin-bottom:8px;" data-action="open-renew-gymly">Renew GYMLY · ' + fmtINR(ebS.pricing.annual) + '/yr</button>';
           })() +
           '<div class="grid-2" style="margin-bottom:8px;">' +
             '<button class="btn btn-primary btn-sm" data-action="open-add-staff">+ Add Staff Device</button>' +
@@ -4710,7 +4836,7 @@
       '</div>' +
       '<div class="grid-2">' +
         '<button class="btn btn-secondary btn-sm" data-action="export-backup">Export Backup File</button>' +
-        '<button class="btn btn-secondary btn-sm" data-action="export-csv">' + (getEffectiveBilling().isTrial ? (ico('lock', 13) + '<span>CSV (Paid Plan)</span>') : 'Export Members CSV') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" data-action="export-csv">' + (getEffectiveBilling().csvLocked ? (ico('lock', 13) + '<span>CSV (Paid Plan)</span>') : 'Export Members CSV') + '</button>' +
       '</div>' +
       (ui.demoMode
         ? '<div class="grid-2" style="margin-top:10px;">' +
@@ -4720,7 +4846,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.0 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.1 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -5341,7 +5467,12 @@
     var st30 = get30DayProofStats();
     var cycle = ui.renewGymlyCycle === 'monthly' ? 'monthly' : 'annual';
     var selAmt = cycle === 'annual' ? pr.annual : pr.monthly;
-    var selLabel = cycle === 'annual' ? (pr.name + ' Annual (2 Months Free)') : (pr.name + ' Monthly');
+    var fullYearPrice = pr.monthly * 12;
+    var annualSave = Math.max(0, fullYearPrice - pr.annual);
+    var effMonthly = Math.round(pr.annual / 12);
+    var selSummary = cycle === 'annual'
+      ? (pr.name + ' Annual · ' + fmtINR(pr.annual) + '/yr')
+      : (pr.name + ' Monthly · ' + fmtINR(pr.monthly) + '/mo');
     var proofHeadline = (st30.checkins > 0 || st30.receipts > 0)
       ? ('Last 30 days: ' + st30.checkins + ' check-ins &amp; ' + fmtINR(st30.collected) + ' tracked cleanly.')
       : 'Keep ' + esc(state.settings.gymName || 'your gym') + ' synced across Owner &amp; Reception phones.';
@@ -5368,29 +5499,37 @@
 
     return '<div class="modal-head"><div><h3>Renew GYMLY</h3><div class="sub-txt">' + esc(state.settings.gymName || 'Gym Workspace') + ' · ' + esc(pr.name) + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
-        '<div class="banner ok" style="margin-bottom:8px;">' + proofHeadline + '</div>' +
-        '<div class="sub-txt" style="margin-bottom:12px;font-weight:700;">Less than half of 1 monthly gym membership · 0% cut on member UPI fees.</div>' +
+        '<div class="rg-hero-band">' +
+          '<div class="rg-watermark" aria-hidden="true">' + (pr.tier === 'founding_599' ? 'FOUNDING' : 'RENEW') + '</div>' +
+          '<div style="font-size:13px;font-weight:900;color:var(--ink);position:relative;z-index:1;">' + proofHeadline + '</div>' +
+          '<div class="sub-txt" style="margin-top:3px;font-weight:700;position:relative;z-index:1;">Less than half of 1 monthly gym membership · 0% cut on member UPI fees.</div>' +
+        '</div>' +
         '<div class="plan-pick">' +
           '<button class="plan-opt ' + (cycle === 'annual' ? 'active' : '') + '" data-action="rg-set-cycle" data-val="annual">' +
-            '<span class="plan-opt-tag">Best Value · 2 Mo Free</span>' +
+            '<span class="rg-save-badge">Save ' + fmtINR(annualSave) + '</span>' +
             '<span class="plan-opt-price">' + fmtINR(pr.annual) + '<span style="font-size:12px;font-weight:700;color:var(--muted);">/yr</span></span>' +
-            '<span class="plan-opt-sub">Unlocks CSV Export</span>' +
+            '<span class="plan-opt-sub"><span class="rg-strike">' + fmtINR(fullYearPrice) + '</span><b style="color:var(--ink);">' + fmtINR(effMonthly) + '/mo</b></span>' +
           '</button>' +
           '<button class="plan-opt ' + (cycle === 'monthly' ? 'active' : '') + '" data-action="rg-set-cycle" data-val="monthly">' +
-            '<span class="plan-opt-tag" style="color:var(--muted);">Monthly</span>' +
+            '<span class="plan-opt-tag" style="color:var(--muted);margin-bottom:2px;">Monthly</span>' +
             '<span class="plan-opt-price">' + fmtINR(pr.monthly) + '<span style="font-size:12px;font-weight:700;color:var(--muted);">/mo</span></span>' +
-            '<span class="plan-opt-sub">Flexible monthly billing</span>' +
+            '<span class="plan-opt-sub">Flexible 30-day renewal</span>' +
           '</button>' +
+        '</div>' +
+        '<div class="rg-perks">' +
+          '<div class="rg-perk-row"><span class="rg-perk-ico">' + ico('check', 14) + '</span><span>Owner + Reception real-time cloud sync</span></div>' +
+          '<div class="rg-perk-row"><span class="rg-perk-ico">' + ico('check', 14) + '</span><span>Members CSV Export &amp; JSON backups unlocked</span></div>' +
+          '<div class="rg-perk-row"><span class="rg-perk-ico">' + ico('check', 14) + '</span><span>' + esc(pr.name) + ' locked in · zero hidden SMS or UPI fees</span></div>' +
         '</div>' +
         '<div class="bank-box">' +
           '<div class="row-between" style="margin-bottom:6px;"><b style="font-size:12.5px;">' + esc(BILLING_CONFIG.bankName) + '</b><span class="pill pill-volt" style="font-size:10px;padding:2px 7px;">' + fmtINR(selAmt) + '</span></div>' +
-          '<div class="bank-row"><span class="sub-txt">Account Name</span><b>' + esc(BILLING_CONFIG.accountName) + '</b></div>' +
-          '<div class="bank-row"><span class="sub-txt">Account No.</span><b style="font-family:monospace;">' + esc(BILLING_CONFIG.accountNumber) + '</b></div>' +
-          '<div class="bank-row"><span class="sub-txt">IFSC Code</span><b style="font-family:monospace;">' + esc(BILLING_CONFIG.ifsc) + '</b></div>' +
-          '<button class="btn btn-secondary btn-xs btn-full" style="margin-top:8px;" data-action="rg-copy-bank">Copy Bank Details</button>' +
+          '<div class="bank-row"><span class="sub-txt">Account Name</span><span class="bank-val-wrap"><b style="text-align:right;word-break:break-word;">' + esc(BILLING_CONFIG.accountName) + '</b><button class="mini-copy-btn" data-action="rg-copy-field" data-val="name">Copy</button></span></div>' +
+          '<div class="bank-row"><span class="sub-txt">Account No.</span><span class="bank-val-wrap"><b style="font-family:monospace;">' + esc(BILLING_CONFIG.accountNumber) + '</b><button class="mini-copy-btn" data-action="rg-copy-field" data-val="acc">Copy</button></span></div>' +
+          '<div class="bank-row"><span class="sub-txt">IFSC Code</span><span class="bank-val-wrap"><b style="font-family:monospace;">' + esc(BILLING_CONFIG.ifsc) + '</b><button class="mini-copy-btn" data-action="rg-copy-field" data-val="ifsc">Copy</button></span></div>' +
+          '<button class="btn btn-secondary btn-xs btn-full" style="margin-top:8px;" data-action="rg-copy-bank">Copy All Bank Details</button>' +
         '</div>' +
         upiHtml +
-        '<div class="sub-txt" style="text-align:center;">Selected: <b>' + esc(selLabel) + ' (' + fmtINR(selAmt) + ')</b> · Activates instantly after UTR check.</div>' +
+        '<div class="sub-txt" style="text-align:center;">Selected: <b>' + esc(selSummary) + '</b> · Unlocks right after UTR check.</div>' +
       '</div>' +
       '<div class="modal-foot">' +
         '<button class="btn btn-primary btn-full" data-action="renew-gymly-wa">' + ico('whatsapp', 16) + '<span>I\'ve Paid — Send UTR on WhatsApp &rarr;</span></button>' +
@@ -6360,21 +6499,67 @@
       );
       return;
     }
+    if (act === 'rg-copy-field') {
+      if (val === 'name') copyText(BILLING_CONFIG.accountName, 'Account Name copied');
+      else if (val === 'acc') copyText(BILLING_CONFIG.accountNumber, 'Account Number copied');
+      else if (val === 'ifsc') copyText(BILLING_CONFIG.ifsc, 'IFSC Code copied');
+      return;
+    }
     if (act === 'rg-copy-upi') {
       copyText(BILLING_CONFIG.upiId, 'GYMLY UPI ID copied');
+      return;
+    }
+    if (act === 'refresh-billing-status') {
+      if (!cloud.connected || !cloud.gymId || !fb.db || !fb.fsMod) { showToast('Connect to internet to refresh status', 'warn'); return; }
+      if (!cloud.online) { showToast('Offline — connect to internet first', 'warn'); return; }
+      var rfBtn = document.getElementById('rg-refresh-btn');
+      if (rfBtn) { rfBtn.disabled = true; rfBtn.textContent = 'Checking status...'; }
+      fb.fsMod.getDoc(fb.fsMod.doc(fb.db, 'gyms', cloud.gymId)).then(function(snap) {
+        if (!snap.exists()) { showToast('Workspace not found', 'danger'); return; }
+        var d = snap.data() || {};
+        cloud.billing = {
+          planStatus: d.planStatus || 'trial',
+          paidUntil: d.paidUntil || null,
+          planTier: d.planTier || 'founding_599'
+        };
+        saveCloudSession({ gymId: cloud.gymId, role: cloud.role, email: cloud.email || '', billing: cloud.billing });
+        render();
+        if (cloud.billing.planStatus === 'paused') {
+          showToast('Still paused — send your UTR on WhatsApp for instant unlock', 'warn');
+        } else {
+          showToast('Workspace unlocked! Welcome back');
+        }
+      }).catch(function(err) {
+        logAppError('cloud.refreshBilling', err, cloud.gymId);
+        showToast('Could not refresh right now — check connection', 'warn');
+        if (rfBtn) { rfBtn.disabled = false; rfBtn.textContent = 'Already paid? Refresh status'; }
+      });
       return;
     }
     if (act === 'renew-gymly-wa') {
       var ebWa = getEffectiveBilling();
       var isMon = ui.renewGymlyCycle === 'monthly';
-      var amtWa = isMon ? ebWa.pricing.monthly : ebWa.pricing.annual;
-      var planWa = isMon ? (ebWa.pricing.name + ' Monthly (' + fmtINR(amtWa) + '/mo)') : (ebWa.pricing.name + ' Annual (' + fmtINR(amtWa) + '/yr)');
-      var msgWa = 'Hi GYMLY Team, I have paid for *' + (state.settings.gymName || 'my gym') + '* (' + (cloud.gymId || 'Gym') + ').\n\nPlan: ' + planWa + '\nUTR / Reference No.: ';
+      var amtWa = isMon ? (fmtINR(ebWa.pricing.monthly) + '/mo') : (fmtINR(ebWa.pricing.annual) + '/yr');
+      var planWa = ebWa.pricing.name + (isMon ? ' Monthly' : ' Annual');
+      var ownerIdWa = displayLoginId(cloud.email || '') || 'Owner';
+      var msgWa = '*GYMLY Plan Renewal*\n\n' +
+        '*Gym:* ' + (state.settings.gymName || 'My Gym') + ' (`' + (cloud.gymId || 'Gym') + '`)\n' +
+        '*Owner:* ' + ownerIdWa + '\n' +
+        '*Plan:* ' + planWa + '\n' +
+        '*Amount:* ' + amtWa + '\n\n' +
+        '*UTR / Ref No.:* \n' +
+        '_(Attach payment screenshot for instant unlock)_';
       openWhatsApp(BILLING_CONFIG.supportWhatsApp, msgWa);
       return;
     }
     if (act === 'open-billing-support') {
-      var supMsg = 'Hi GYMLY Support, I need help with billing for *' + (state.settings.gymName || 'my gym') + '* (' + (cloud.gymId || '') + ').';
+      var ebSup = getEffectiveBilling();
+      var ownerSup = displayLoginId(cloud.email || '') || 'User';
+      var supMsg = '*GYMLY Support Request*\n\n' +
+        '*Gym:* ' + (state.settings.gymName || 'My Gym') + ' (`' + (cloud.gymId || '-') + '`)\n' +
+        '*Account:* ' + ownerSup + '\n' +
+        '*Status:* ' + formatPlanStatusLabel(ebSup.status) + ' · ' + APP_BUILD + '\n\n' +
+        'Hi GYMLY Team, I need help with billing: ';
       openWhatsApp(BILLING_CONFIG.supportWhatsApp, supMsg);
       return;
     }
@@ -7227,8 +7412,8 @@
     if (act === 'export-csv') {
       var ebCsv = getEffectiveBilling();
       if (ebCsv.isPaused) { showToast('Subscription paused — renew GYMLY to resume', 'danger'); return; }
-      if (ebCsv.isTrial) {
-        showToast('Members CSV Export unlocks on a paid plan', 'warn');
+      if (ebCsv.csvLocked) {
+        showToast('Members CSV Export unlocks on an active paid plan', 'warn');
         openRenewGymlyModal();
         return;
       }
