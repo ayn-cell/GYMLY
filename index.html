@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.2.4" />
+<meta name="gymly-build" content="v1.2.5" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -188,7 +188,7 @@
   }
   .amb-layer {
     position: absolute; inset: 0; opacity: 0;
-    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity;
   }
   .amb-desk {
@@ -307,11 +307,7 @@
     background: var(--base); z-index: 36; pointer-events: none;
   }
 
-  /* Keep topbar & dock glass backing intact (zero Safari teardown stutter when sheets open) */
-  body.paywall-open .topbar,
-  body.paywall-open .bnav {
-    visibility: hidden;
-  }
+  /* Keep topbar & dock glass backing intact (zero flash or teardown stutter on sheet/paywall open) */
 
   /* Sticky Topbar — Flagship 2-Zone Smoked Obsidian Glass */
   .topbar {
@@ -369,17 +365,21 @@
   .role-pill.owner { background: var(--a12); color: var(--ink); border-color: var(--a20); }
   .role-pill.staff { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.35); }
 
-  /* GPU-Only Directional Tab Transitions & Micro-Animations (transform/opacity only) */
+  /* GPU-Only Directional Tab Transitions & Micro-Animations (v1.2.0 Flagship Motion Restored) */
   @keyframes viewSlideIn {
-    0% { opacity: 0.4; transform: translate3d(0, 6px, 0); }
+    0% { opacity: 0; transform: translate3d(0, 8px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes viewSlideRight {
-    0% { opacity: 0.45; transform: translate3d(14px, 0, 0); }
+    0% { opacity: 0; transform: translate3d(18px, 0, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes viewSlideLeft {
-    0% { opacity: 0.45; transform: translate3d(-14px, 0, 0); }
+    0% { opacity: 0; transform: translate3d(-18px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes cardEnter {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes checkinSpring {
@@ -396,21 +396,29 @@
     100% { opacity: 1; transform: scaleY(1); }
   }
   @keyframes spotlightIn {
-    0% { opacity: 0; transform: translate3d(0, 5px, 0) scale3d(0.99, 0.99, 1); }
+    0% { opacity: 0; transform: translate3d(0, 6px, 0) scale3d(0.99, 0.99, 1); }
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
   }
   @keyframes pwCardIn {
     0% { opacity: 0; transform: translate3d(0, 6px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  @keyframes bubblePop {
-    0% { opacity: 0; transform: translate3d(0, 8px, 0) scale3d(0.95, 0.95, 1); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
-  }
   .main { padding: 14px 16px; flex: 1; position: relative; }
-  .main.view-enter { animation: viewSlideIn 0.21s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
-  .main.view-enter-right { animation: viewSlideRight 0.22s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
-  .main.view-enter-left { animation: viewSlideLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+  body.spotlight-active .main { z-index: 35; }
+  .main.view-enter { animation: viewSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .main.view-enter-right { animation: viewSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .main.view-enter-left { animation: viewSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  /* Stagger capped strictly at first 6 visible cards (smooth cascade + 60 FPS guardrail) */
+  .main.view-enter .rich-card:nth-child(-n+6),
+  .main.view-enter-right .rich-card:nth-child(-n+6),
+  .main.view-enter-left .rich-card:nth-child(-n+6) {
+    animation: cardEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .main.view-enter .rich-card:nth-child(2), .main.view-enter-right .rich-card:nth-child(2), .main.view-enter-left .rich-card:nth-child(2) { animation-delay: 20ms; }
+  .main.view-enter .rich-card:nth-child(3), .main.view-enter-right .rich-card:nth-child(3), .main.view-enter-left .rich-card:nth-child(3) { animation-delay: 40ms; }
+  .main.view-enter .rich-card:nth-child(4), .main.view-enter-right .rich-card:nth-child(4), .main.view-enter-left .rich-card:nth-child(4) { animation-delay: 60ms; }
+  .main.view-enter .rich-card:nth-child(5), .main.view-enter-right .rich-card:nth-child(5), .main.view-enter-left .rich-card:nth-child(5) { animation-delay: 80ms; }
+  .main.view-enter .rich-card:nth-child(6), .main.view-enter-right .rich-card:nth-child(6), .main.view-enter-left .rich-card:nth-child(6) { animation-delay: 100ms; }
   .checkin-pop { animation: checkinSpring 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .checkin-pop .ico path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: checkDrawMini 0.30s 0.06s ease-out forwards; }
   .row-chev {
@@ -596,7 +604,7 @@
     position: absolute; top: 4px; bottom: 4px; left: 0;
     border-radius: 9px; background: var(--accent);
     box-shadow: 0 2px 10px var(--a20);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+    transition: transform 0.34s cubic-bezier(0.32, 1.24, 0.58, 1), opacity 0.16s ease;
     will-change: transform, opacity;
     pointer-events: none; z-index: 0; opacity: 0;
   }
@@ -604,12 +612,9 @@
     position: relative; z-index: 1; flex: 1; min-height: 38px; padding: 7px 6px;
     border-radius: 9px; font-size: 12px; font-weight: 800; color: var(--muted);
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    transition: color 0.12s ease;
+    transition: color 0.18s ease;
   }
-  .seg button.active {
-    color: var(--on-accent);
-    transition: color 0.14s 0.06s ease;
-  }
+  .seg button.active { color: var(--on-accent); }
   .seg.no-ind button.active { background: var(--accent); }
 
   /* Floating 4-Tab Frosted Bottom Dock with Sliding Pill (.ind) */
@@ -1254,14 +1259,14 @@
       0 22px 52px rgba(0, 0, 0, 0.62),
       0 4px 14px rgba(0, 0, 0, 0.34);
     opacity: 0;
-    transform: scale3d(0.76, 0.76, 1) translate3d(0, -4px, 0);
-    transition: transform 0.23s cubic-bezier(0.18, 1.22, 0.32, 1), opacity 0.15s ease;
+    transform: scale3d(0.84, 0.84, 1) translate3d(0, -4px, 0);
+    transition: transform 0.26s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.16s ease;
     will-change: transform, opacity;
     --beak-fill: rgba(25, 28, 34, 0.90);
     --beak-stroke: rgba(255, 255, 255, 0.22);
   }
   .bubble-card.place-above {
-    transform: scale3d(0.76, 0.76, 1) translate3d(0, 4px, 0);
+    transform: scale3d(0.84, 0.84, 1) translate3d(0, 4px, 0);
   }
   .bubble-card::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -1304,8 +1309,8 @@
   }
   #info-bubble-host.is-closing .bubble-card {
     opacity: 0;
-    transform: scale3d(0.84, 0.84, 1);
-    transition: transform 0.12s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.10s ease;
+    transform: scale3d(0.88, 0.88, 1) translate3d(0, 0, 0);
+    transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.12s ease;
   }
   .bubble-inner {
     position: relative; z-index: 1;
@@ -1365,8 +1370,9 @@
     background-image:
       radial-gradient(ellipse 92% 38% at 86% 4%, rgba(199, 255, 46, 0.16), rgba(77, 124, 15, 0.06) 44%, transparent 72%),
       radial-gradient(ellipse 84% 36% at 10% 78%, rgba(199, 255, 46, 0.09), transparent 70%);
-    opacity: 0; transform: translate3d(0, 14px, 0);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    opacity: 0; transform: translate3d(0, 26px, 0);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    will-change: transform, opacity;
   }
   [data-theme="light"] .paywall-view {
     background-color: var(--base);
@@ -1603,30 +1609,35 @@
     background: var(--cyan-soft); border: 1px solid rgba(6, 182, 212, 0.30);
     color: var(--cyan-text); font-size: 12px; font-weight: 800; width: 100%; text-align: left;
   }
-  /* Zero-Lag Spotlight Search (display:none at rest + crisp smoked scrim, 0 live blur overhead) */
+  /* Smooth Frosted Spotlight Search (v1.2.0 Fade + Satin Scrim + Guaranteed Z-Order) */
   .spotlight-scrim {
-    display: none; position: fixed; inset: 0; z-index: 34;
-    background: rgba(5, 6, 8, 0.76);
+    position: fixed; inset: 0; z-index: 34;
+    background: rgba(5, 6, 8, 0.64);
+    -webkit-backdrop-filter: blur(6px) saturate(135%);
+    backdrop-filter: blur(6px) saturate(135%);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease;
+    will-change: opacity;
   }
-  [data-theme="light"] .spotlight-scrim { background: rgba(238, 240, 233, 0.84); }
-  body.spotlight-active .spotlight-scrim { display: block; }
+  [data-theme="light"] .spotlight-scrim { background: rgba(238, 240, 233, 0.72); }
+  body.spotlight-active .spotlight-scrim { opacity: 1; pointer-events: auto; }
   body.spotlight-active .bnav { z-index: 32; pointer-events: none; }
   .desk-search-stage { position: relative; z-index: 36; margin-bottom: 12px; }
   .desk-body {
-    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.18s ease, transform 0.20s cubic-bezier(0.22, 1, 0.36, 1);
     transform-origin: top center;
   }
   body.spotlight-active .desk-body {
-    opacity: 0.22; transform: scale3d(0.985, 0.985, 1); pointer-events: none;
+    opacity: 0.24; transform: scale3d(0.985, 0.985, 1); pointer-events: none;
   }
   .spotlight-panel {
     margin-top: 8px; border-radius: var(--r16); overflow: hidden;
     background-color: var(--sheet-bg); background-image: var(--card-sheen);
     border: var(--rim);
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 12px 30px rgba(0, 0, 0, 0.42);
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 18px 42px rgba(0, 0, 0, 0.48);
   }
   .spotlight-panel.is-fresh {
-    animation: spotlightIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: spotlightIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   [data-theme="light"] .spotlight-panel {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 24px rgba(15, 23, 12, 0.12);
@@ -1680,13 +1691,16 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .spotlight-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 6, 8, 0.86); }
+    [data-theme="light"] .spotlight-scrim { background: rgba(238, 240, 233, 0.90); }
     .main.view-enter, .main.view-enter-right, .main.view-enter-left,
+    .main.view-enter .rich-card, .main.view-enter-right .rich-card, .main.view-enter-left .rich-card,
     .checkin-pop, .checkin-pop .ico path, .chart-bars.bars-rise .bar-fill,
     .spotlight-panel, .pw-pay-card, .pw-qr-drawer, .bubble-card, .done-circle, .done-path {
       animation: none !important;
       stroke-dashoffset: 0 !important;
     }
-    .amb-layer, .desk-body, .modal-sheet, .modal-scrim, .paywall-view, .toast, .seg-ind, .dock-ind {
+    .amb-layer, .desk-body, .modal-sheet, .modal-scrim, .spotlight-scrim, .paywall-view, .toast, .seg-ind, .dock-ind, .bubble-card, .bubble-inner {
       transition-duration: 0.01ms !important;
     }
   }
@@ -1716,7 +1730,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.2.4';
+  var APP_BUILD = 'v1.2.5';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -3746,7 +3760,9 @@
     chartAnimated: false,
     activePopEl: null,
     activePopKey: '',
-    popGen: 0
+    popGen: 0,
+    viewAnimTimer: null,
+    segSettleTimer: null
   };
   var TAB_ORDER = { desk: 0, members: 1, engage: 2, owner: 3 };
   var FP_COOLDOWN_KEY = 'gymly_fp_cooldown_v1';
@@ -5019,16 +5035,21 @@
         validatePhoneField('set-phone', 'set-phone-badge', 'set-phone-hint', { optional: true, strictTen: true });
       }
       if (viewChanged) {
+        clearTimeout(ui.viewAnimTimer);
         main.classList.remove('view-enter', 'view-enter-right', 'view-enter-left');
         void main.offsetWidth;
         var animCls = ui.tabDir > 0 ? 'view-enter-right' : (ui.tabDir < 0 ? 'view-enter-left' : 'view-enter');
         ui.tabDir = 0;
         main.classList.add(animCls);
+        ui.viewAnimTimer = setTimeout(function() {
+          main.classList.remove('view-enter', 'view-enter-right', 'view-enter-left');
+        }, 360);
       }
 
       requestAnimationFrame(function() {
         syncAllSegs(main, 'from-prev');
-        setTimeout(function() { syncAllSegs(main, false); }, 280);
+        clearTimeout(ui.segSettleTimer);
+        ui.segSettleTimer = setTimeout(function() { syncAllSegs(main, false); }, 420);
       });
 
       var unsent = getPriorityAlerts().filter(function(a) { return !isSentToday('rem:' + a.member.id + ':' + a.primaryKind); }).length;
@@ -5600,7 +5621,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.4 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.5 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -6569,8 +6590,11 @@
       ui.activePopKey = key;
     }
     bindPopListeners();
+    var openGen = ui.popGen;
     requestAnimationFrame(function() {
-      if (host.classList.contains('open')) host.classList.add('is-visible');
+      requestAnimationFrame(function() {
+        if (ui.popGen === openGen && host.classList.contains('open')) host.classList.add('is-visible');
+      });
     });
   }
 
