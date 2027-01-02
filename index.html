@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.2.2" />
+<meta name="gymly-build" content="v1.2.3" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -333,9 +333,12 @@
   .brand-sub {
     display: inline-flex; align-items: center; gap: 5px;
     font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.2;
-    padding: 0; background: none; border: none; text-align: left;
+    padding: 2px 6px 2px 0; border-radius: var(--pill);
+    background: none; border: none; text-align: left; cursor: pointer;
+    transition: opacity 0.12s ease, transform 0.1s ease;
   }
-  .brand-sub.is-offline { color: var(--warn-text); cursor: pointer; }
+  .brand-sub:active { transform: scale3d(0.96, 0.96, 1); opacity: 0.82; }
+  .brand-sub.is-offline { color: var(--warn-text); }
   .status-dot {
     width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block;
     background: var(--ok); box-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
@@ -830,6 +833,24 @@
     border-radius: var(--r16); padding: 12px;
     contain: layout style;
   }
+  .stat-tile-btn {
+    width: 100%; text-align: left; cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .stat-tile-btn:active { transform: scale3d(0.97, 0.97, 1); }
+  .pill-btn {
+    cursor: pointer; transition: transform 0.1s ease, box-shadow 0.16s ease;
+  }
+  .pill-btn:active { transform: scale3d(0.95, 0.95, 1); }
+  .sec-info-btn {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    background: rgba(255, 255, 255, 0.05); border: var(--rim);
+    transition: transform 0.1s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  [data-theme="light"] .sec-info-btn { background: rgba(10, 10, 10, 0.04); }
+  .sec-info-btn:active { transform: scale3d(0.92, 0.92, 1); }
   .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
   .stat-val { font-size: 18px; font-weight: 900; margin-top: 4px; letter-spacing: -0.02em; }
 
@@ -1199,57 +1220,114 @@
   }
   .banner-btn:active { transform: scale3d(0.985, 0.985, 1); }
 
-  /* Floating Interactive Glass Info Bubble (0 backdrop-filter · pure GPU transform/opacity) */
+  /* Flagship Anchored Contextual Popover (Blooms from tapped element · 0 backdrop-filter · 120/60 FPS) */
+  .is-pop-open {
+    border-color: var(--ink) !important;
+    box-shadow: 0 0 0 2px var(--a20), 0 4px 16px var(--a12) !important;
+  }
+  .auth-card.is-locked .is-pop-open {
+    border-color: rgba(252, 165, 165, 0.52) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.24), 0 4px 16px rgba(239, 68, 68, 0.16) !important;
+  }
   #info-bubble-host {
-    display: none; position: fixed; inset: 0; z-index: 120;
-    align-items: center; justify-content: center; padding: 20px;
+    display: none; position: fixed; inset: 0; z-index: 120; pointer-events: none;
   }
-  #info-bubble-host.open { display: flex; }
+  #info-bubble-host.open { display: block; pointer-events: auto; }
   .bubble-scrim {
-    position: fixed; inset: 0; background: rgba(4, 5, 7, 0.56);
-    opacity: 0; transition: opacity 0.15s ease;
+    position: fixed; inset: 0; background: transparent;
   }
-  [data-theme="light"] .bubble-scrim { background: rgba(15, 23, 12, 0.32); }
-  #info-bubble-host.is-visible .bubble-scrim { opacity: 1; }
   .bubble-card {
-    position: relative; z-index: 1; width: 100%; max-width: 340px;
-    border-radius: 20px; padding: 16px 17px;
-    background-color: var(--sheet-bg); background-image: var(--card-sheen);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: inset 0 1px 0 var(--spec-top), 0 18px 44px rgba(0, 0, 0, 0.54);
-    animation: bubblePop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed; z-index: 1;
+    width: min(292px, calc(100vw - 24px));
+    border-radius: 17px; padding: 13px 14px;
+    background-color: #16181C;
+    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 16px 40px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.36);
+    opacity: 0;
+    transform: scale3d(0.78, 0.78, 1);
+    transition: transform 0.21s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.15s ease;
+    will-change: transform, opacity;
+  }
+  .bubble-card.is-crimson {
+    border-color: rgba(252, 165, 165, 0.28);
+    box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.26), 0 16px 40px rgba(0, 0, 0, 0.65);
   }
   [data-theme="light"] .bubble-card {
-    border-color: rgba(10, 10, 10, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 14px 36px rgba(15, 23, 12, 0.16);
+    background-color: #FFFFFF;
+    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 246, 240, 0.96) 100%);
+    border-color: rgba(10, 10, 10, 0.13);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 14px 36px rgba(15, 23, 12, 0.18), 0 2px 6px rgba(15, 23, 12, 0.08);
   }
-  .bubble-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    margin-bottom: 7px;
+  #info-bubble-host.is-visible .bubble-card {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+  #info-bubble-host.is-closing .bubble-card {
+    opacity: 0;
+    transform: scale3d(0.84, 0.84, 1);
+    transition: transform 0.12s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.11s ease;
+  }
+  .bubble-arrow {
+    position: absolute; width: 11px; height: 11px;
+    background: #1B1E23; transform: rotate(45deg);
+    pointer-events: none;
+  }
+  .bubble-card.place-below .bubble-arrow {
+    top: -6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .bubble-card.place-above .bubble-arrow {
+    bottom: -6px;
+    background: #16181C;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .bubble-card.is-crimson.place-below .bubble-arrow {
+    border-top-color: rgba(252, 165, 165, 0.30);
+    border-left-color: rgba(252, 165, 165, 0.30);
+  }
+  .bubble-card.is-crimson.place-above .bubble-arrow {
+    border-bottom-color: rgba(252, 165, 165, 0.28);
+    border-right-color: rgba(252, 165, 165, 0.28);
+  }
+  [data-theme="light"] .bubble-arrow { background: #FFFFFF !important; }
+  [data-theme="light"] .bubble-card.place-below .bubble-arrow {
+    border-top-color: rgba(10, 10, 10, 0.13); border-left-color: rgba(10, 10, 10, 0.13);
+  }
+  [data-theme="light"] .bubble-card.place-above .bubble-arrow {
+    border-bottom-color: rgba(10, 10, 10, 0.13); border-right-color: rgba(10, 10, 10, 0.13);
   }
   .bubble-badge {
-    font-size: 10px; font-weight: 800; letter-spacing: 0.10em; text-transform: uppercase;
+    display: inline-block; margin-bottom: 4px;
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase;
     color: var(--ink);
   }
+  .bubble-card.is-crimson .bubble-badge { color: var(--danger-text); }
   .bubble-title {
-    margin: 0 0 6px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: var(--text);
+    margin: 0 0 4px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.25;
   }
   .bubble-body {
-    font-size: 13px; line-height: 1.48; color: var(--mist); font-weight: 500;
+    font-size: 12.2px; line-height: 1.44; color: var(--mist); font-weight: 500;
   }
   .bubble-rows {
-    margin: 10px 0 8px; padding: 8px 10px; border-radius: 12px;
-    background: var(--e1); border: var(--rim);
-    display: flex; flex-direction: column; gap: 6px;
+    margin: 8px 0 6px; padding: 7px 9px; border-radius: 11px;
+    background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  [data-theme="light"] .bubble-rows {
+    background: var(--e1); border-color: var(--border);
   }
   .bubble-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
   }
-  .bubble-close {
-    width: 28px; height: 28px; border-radius: 50%;
-    background: var(--e1); border: var(--rim); color: var(--muted);
-    display: inline-flex; align-items: center; justify-content: center;
+  .bubble-action-btn {
+    margin-top: 9px; width: 100%; padding: 7px 10px; border-radius: 10px;
+    background: var(--a12); border: 1px solid var(--a20); color: var(--ink);
+    font-size: 11.5px; font-weight: 800; text-align: center;
   }
+  .bubble-action-btn:active { transform: scale3d(0.97, 0.97, 1); }
 
   /* Full-Screen Minimalist Flagship Paywall (100dvh · Asymmetric Dominant Annual · 60 FPS) */
   .paywall-view {
@@ -1309,10 +1387,13 @@
     flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: 18px 18px 22px;
   }
-  .pw-hero { margin-bottom: 16px; }
+  .pw-hero { margin-bottom: 15px; }
   .pw-title {
     margin: 0; font-size: 27px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
     color: var(--text);
+  }
+  .pw-anchor-sub {
+    margin: 5px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); font-weight: 500;
   }
   .pw-proof-pill {
     margin-top: 10px; max-width: 100%;
@@ -1368,19 +1449,30 @@
     background: var(--accent); border-color: var(--accent);
   }
   .pw-hero-row {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .pw-hero-price { font-size: 28px; font-weight: 900; letter-spacing: -0.035em; color: var(--text); line-height: 1; }
+  .pw-hero-price { font-size: 29px; font-weight: 900; letter-spacing: -0.035em; color: var(--text); line-height: 1; }
   .pw-hero-price span { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 2px; }
   .pw-why-btn {
-    font-size: 11px; font-weight: 700; color: var(--ink);
-    padding: 4px 9px; border-radius: var(--pill);
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 800; color: var(--ink);
+    padding: 5px 10px; border-radius: var(--pill);
     background: var(--a12); border: 1px solid var(--a20);
+    transition: transform 0.1s ease;
   }
   .pw-why-btn:active { transform: scale3d(0.95, 0.95, 1); }
   .pw-hero-sub {
-    margin-top: 6px; font-size: 12px; color: var(--mist); font-weight: 600;
+    margin-top: 7px; font-size: 12px; color: var(--mist); font-weight: 600;
   }
+  .pw-steps {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 8px 11px; border-radius: 13px; margin-bottom: 11px;
+    background: rgba(255, 255, 255, 0.035); border: var(--rim);
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  [data-theme="light"] .pw-steps { background: rgba(255, 255, 255, 0.72); }
+  .pw-steps b { color: var(--text); font-weight: 800; }
+  .pw-step-sep { opacity: 0.45; }
   .rg-strike { text-decoration: line-through; color: var(--muted); font-size: 11.5px; font-weight: 700; margin-right: 6px; opacity: 0.78; }
   .pw-plan-compact {
     width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -1593,7 +1685,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.2.2';
+  var APP_BUILD = 'v1.2.3';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -3620,7 +3712,10 @@
     tabDir: 0,
     justCheckedInId: null,
     justCheckedInTimer: null,
-    chartAnimated: false
+    chartAnimated: false,
+    activePopEl: null,
+    activePopKey: '',
+    popGen: 0
   };
   var TAB_ORDER = { desk: 0, members: 1, engage: 2, owner: 3 };
   var FP_COOLDOWN_KEY = 'gymly_fp_cooldown_v1';
@@ -4865,8 +4960,8 @@
           : '<button class="role-pill" data-action="nav" data-tab="owner">' + ico('lock', 13) + '<span>Locked</span></button>';
 
         var sublineHTML = isOffHeader
-          ? '<button class="brand-sub is-offline" data-action="open-cloud-auth"><span class="status-dot is-offline"></span><span>Offline &middot; ' + activeCnt + ' active</span></button>'
-          : '<div class="brand-sub"><span class="status-dot"></span><span>' + activeCnt + ' active</span></div>';
+          ? '<button type="button" class="brand-sub is-offline" data-action="info-bubble" data-key="topbar-status"><span class="status-dot is-offline"></span><span>Offline &middot; ' + activeCnt + ' active</span><span class="info-hint-dot">&#9432;</span></button>'
+          : '<button type="button" class="brand-sub" data-action="info-bubble" data-key="topbar-status"><span class="status-dot"></span><span>' + activeCnt + ' active</span></button>';
 
         document.getElementById('topbar').innerHTML =
           '<div class="brand-left">' +
@@ -5322,7 +5417,7 @@
         '<div class="grid-3" style="margin-bottom:10px;">' +
           '<div class="stat-tile"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
           '<div class="stat-tile"><div class="stat-lbl">Expenses</div><div class="stat-val" style="font-size:16px;">' + fmtINR(exp) + '</div></div>' +
-          '<div class="stat-tile"><div class="stat-lbl">Net Profit</div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--ink)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></div>' +
+          '<button type="button" class="stat-tile stat-tile-btn" data-action="info-bubble" data-key="owner-profit"><div class="stat-lbl">Net Profit <span class="info-hint-dot">&#9432;</span></div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--ink)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></button>' +
         '</div>' +
         '<div class="card" style="padding:10px 14px;font-size:12px;">' +
           '<div class="row-between"><span class="sub-txt">UPI: <b>' + fmtINR(upiT) + '</b></span><span class="sub-txt">Cash: <b>' + fmtINR(cashT) + '</b></span><span class="sub-txt">Card: <b>' + fmtINR(cardT) + '</b></span></div>' +
@@ -5457,7 +5552,7 @@
         '</div>'
       : '') +
     '<div class="card">' +
-      '<div class="section-head" style="margin:0 0 10px;"><span>Theme &amp; Backups</span><span>' + ico('settings', 13) + '</span></div>' +
+      '<div class="section-head" style="margin:0 0 10px;"><span>Theme &amp; Backups</span><button type="button" class="sec-info-btn" data-action="info-bubble" data-key="settings-backups" aria-label="About backups">&#9432;</button></div>' +
       '<div class="seg" data-seg-key="theme" style="margin-bottom:12px;"><span class="seg-ind"></span>' +
         '<button class="' + (state.meta.theme !== 'light' ? 'active' : '') + '" data-action="set-theme" data-val="dark">' + ico('moon', 14) + '<span>Dark Obsidian</span></button>' +
         '<button class="' + (state.meta.theme === 'light' ? 'active' : '') + '" data-action="set-theme" data-val="light">' + ico('sun', 14) + '<span>Light Contrast</span></button>' +
@@ -5474,7 +5569,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.2 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.3 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -5514,7 +5609,7 @@
     return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + phoneMetaHTML + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
-          '<span class="pill pill-status ' + st.cls + '">' + esc(st.label) + '</span>' +
+          '<button type="button" class="pill pill-status pill-btn ' + st.cls + '" data-action="info-bubble" data-key="member-status" data-id="' + esc(m.id) + '">' + esc(st.label) + '</button>' +
           '<span class="pill pill-muted">' + esc(planLabel(m.planKey)) + '</span>' +
           '<button class="pill pill-muted" data-action="toggle-visits" data-id="' + esc(m.id) + '"><span>' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + '</span>' + ico('chevron', 13) + '</button>' +
           (m.balanceDue > 0 ? '<span class="pill pill-status pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
@@ -6053,78 +6148,117 @@
     try { return /android/i.test((navigator && navigator.userAgent) || ''); } catch (e) { return false; }
   }
 
-  function openInfoBubble(key) {
+  function closeInfoBubble(instant) {
+    var host = document.getElementById('info-bubble-host');
+    if (ui.activePopEl) {
+      ui.activePopEl.classList.remove('is-pop-open');
+      ui.activePopEl = null;
+    }
+    ui.activePopKey = '';
+    if (!host || !host.classList.contains('open')) return;
+    var gen = ++ui.popGen;
+    host.classList.remove('is-visible');
+    if (instant) {
+      host.classList.remove('open', 'is-closing');
+      host.setAttribute('aria-hidden', 'true');
+      host.innerHTML = '';
+      return;
+    }
+    host.classList.add('is-closing');
+    setTimeout(function() {
+      if (ui.popGen !== gen) return;
+      host.classList.remove('open', 'is-closing');
+      host.setAttribute('aria-hidden', 'true');
+      host.innerHTML = '';
+    }, 135);
+  }
+
+  function openInfoBubble(key, triggerEl, extraId) {
     var host = document.getElementById('info-bubble-host');
     if (!host) return;
+    // Tapping the same active trigger smoothly toggles it closed
+    if (host.classList.contains('open') && ui.activePopEl && triggerEl && ui.activePopEl === triggerEl && ui.activePopKey === key) {
+      closeInfoBubble(false);
+      return;
+    }
+    if (ui.activePopEl) ui.activePopEl.classList.remove('is-pop-open');
+    ui.popGen++;
+
     var eb = getEffectiveBilling();
     var pr = eb.pricing;
     var st30 = get30DayProofStats();
     var gymNm = state.settings.gymName || 'your gym';
+    var today = getISTDate();
     var actCnt = (state.members || []).filter(function(m) { return !m.archived; }).length;
     var archCnt = (state.members || []).filter(function(m) { return m.archived; }).length;
-    var cfg = { badge: 'GYMLY', title: 'Quick Info', body: '', rows: null };
+    var cfg = { badge: 'GYMLY', title: 'Quick Info', body: '', rows: null, crimson: false, action: null };
 
     if (key === 'signin-shift') {
       cfg = {
         badge: cloud.online ? 'LIVE SYNC' : 'OFFLINE READY',
         title: cloud.online ? 'Owner & Reception stay in sync' : 'Internet is currently off',
         body: cloud.online
-          ? 'Sign in once on each phone. Every check-in and fee taken at reception updates on the Owner phone automatically — even if gym Wi-Fi drops and reconnects.'
-          : 'You need internet just once to sign in. After that, desk check-ins and fee receipts keep working offline and sync automatically when internet returns.'
+          ? 'Sign in once on each phone. Every check-in and fee taken at reception shows up on your phone automatically — even if Wi-Fi drops and reconnects.'
+          : 'You need internet just once to sign in. After that, check-ins and receipts keep working offline and sync automatically when internet returns.'
       };
     } else if (key === 'signin-id') {
       cfg = {
         badge: 'SIGN IN HELP',
         title: 'Gymly ID vs Email',
-        body: 'Both work in the same box — no extra switch needed.',
+        body: 'Both work in the exact same box.',
         rows: [
-          ['Gym Owner', 'Use your email (e.g. name@gmail.com)'],
-          ['Reception Staff', 'Use your short Gymly ID (e.g. amit.apex)']
+          ['Gym Owner', 'Email (e.g. name@gmail.com)'],
+          ['Reception', 'Short ID (e.g. amit.apex)']
         ]
       };
     } else if (key === 'paused-held') {
       cfg = {
         badge: 'ACCOUNT HELD',
         title: 'Paused, never deleted',
-        body: 'New check-ins and edits are temporarily paused until ' + gymNm + ' renews. Every member profile, expiry date, and payment receipt stays safely stored.'
+        body: 'New check-ins and edits pause until ' + gymNm + ' renews. Every member profile, expiry date, and payment receipt stays safely stored.',
+        crimson: true
       };
     } else if (key === 'paused-visits') {
       cfg = {
         badge: 'LAST 30 DAYS',
         title: st30.checkins + (st30.checkins === 1 ? ' visit logged' : ' visits logged'),
-        body: 'Attendance history for ' + gymNm + ' is safely stored and resumes the moment your plan unlocks.'
+        body: 'Full attendance history for ' + gymNm + ' is safe and resumes the moment your plan unlocks.',
+        crimson: true
       };
     } else if (key === 'paused-tracked') {
       cfg = {
         badge: 'LAST 30 DAYS',
         title: fmtINR(st30.collected) + ' tracked cleanly',
-        body: 'GYMLY takes zero cut from your member payments — every rupee stays directly in your account.',
+        body: 'GYMLY takes zero cut from your member fees — every rupee stays in your account.',
         rows: [
-          ['Receipts recorded', String(st30.receipts)],
-          ['GYMLY commission', '₹0 (Always 0%)']
-        ]
+          ['Receipts logged', String(st30.receipts)],
+          ['GYMLY commission', '₹0 (0%)']
+        ],
+        crimson: true
       };
     } else if (key === 'paused-members') {
       cfg = {
         badge: 'MEMBER ROSTER',
         title: actCnt + (actCnt === 1 ? ' member safe' : ' members safe'),
-        body: 'All member phone numbers, plan dates, and pending dues are backed up and untouched.',
+        body: 'All member phone numbers, expiry dates, and pending dues are backed up and untouched.',
         rows: [
-          ['Active & due profiles', String(actCnt)],
-          ['Archived profiles', String(archCnt)]
-        ]
+          ['Active & due', String(actCnt)],
+          ['Archived', String(archCnt)]
+        ],
+        crimson: true
       };
     } else if (key === 'paused-unlock') {
       cfg = {
         badge: 'FAST UNLOCK',
         title: 'Back on the floor in 2 minutes',
-        body: '1. Tap Renew GYMLY and pick Yearly or Monthly.\n2. Send your payment screenshot on WhatsApp — we unlock ' + gymNm + ' immediately.'
+        body: '1. Tap Renew GYMLY and pick Yearly or Monthly.\n2. Send your payment screenshot on WhatsApp — we unlock ' + gymNm + ' right away.',
+        crimson: true
       };
     } else if (key === 'pw-tier') {
       cfg = {
         badge: pr.name.toUpperCase(),
-        title: 'Early Partner Price — Locked',
-        body: 'As an early GYMLY gym, your rate (' + fmtINR(pr.monthly) + '/mo or ' + fmtINR(pr.annual) + '/yr) stays locked in for life. Regular pricing starts at ₹799/mo for later gyms.'
+        title: 'First 5 Partner Gyms — Locked',
+        body: 'Your Founding rate (' + fmtINR(pr.annual) + '/yr or ' + fmtINR(pr.monthly) + '/mo) stays locked in for life. Regular pricing moves to ₹799/mo after our first 5 partner gyms.'
       };
     } else if (key === 'pw-proof') {
       cfg = {
@@ -6132,9 +6266,9 @@
         title: gymNm + ' on GYMLY',
         body: 'You keep 100% of every member fee paid at your desk. Zero commission, ever.',
         rows: [
-          ['Check-ins logged (30d)', String(st30.checkins)],
+          ['Check-ins (30d)', String(st30.checkins)],
           ['Fees tracked (30d)', fmtINR(st30.collected)],
-          ['GYMLY cut on member UPI', '₹0 (0%)']
+          ['GYMLY cut', '₹0 (0%)']
         ]
       };
     } else if (key === 'pw-why-annual') {
@@ -6142,55 +6276,187 @@
       cfg = {
         badge: 'BEST VALUE',
         title: '2 months completely free',
-        body: 'Paying yearly saves ' + fmtINR(saveYr) + ' (' + fmtINR(Math.round(pr.annual / 12)) + '/mo effective) — less than half of one monthly gym membership, with zero monthly renewal reminders.'
+        body: 'Paying ' + fmtINR(pr.annual) + ' once a year works out to ' + fmtINR(Math.round(pr.annual / 12)) + '/mo — saving ' + fmtINR(saveYr) + ' with zero monthly renewal reminders.'
       };
     } else if (key === 'pw-perk-sync') {
       cfg = {
         badge: 'LIVE PHONE SYNC',
         title: 'Owner & Reception in real time',
-        body: 'Every check-in and fee collected at your front desk appears instantly on your phone. Works offline when gym Wi-Fi drops and syncs automatically once back.'
+        body: 'Every check-in and fee collected at your desk updates on your phone instantly. Works offline when Wi-Fi drops and syncs once back.'
       };
     } else if (key === 'pw-perk-excel') {
       cfg = {
         badge: 'YOUR DATA',
-        title: 'Excel Member List & Safe Backup',
-        body: 'Download your full member list into Excel anytime, plus save a full backup copy directly on your phone. You always own your gym data.'
+        title: 'Excel Sheet & Safe Phone Backup',
+        body: 'Download your full member list to Excel anytime, plus save a backup copy right on your phone. You always own your data.'
       };
     } else if (key === 'pw-perk-lock') {
       cfg = {
-        badge: 'ZERO HIDDEN CHARGES',
-        title: 'Flat gym price, no surprises',
-        body: 'Unlimited members, no per-message charges, and 0% commission on member UPI payments. Just one simple plan for the whole gym.'
+        badge: 'ZERO EXTRA CHARGES',
+        title: 'One flat price for the whole gym',
+        body: 'Unlimited members, no SMS charges, and 0% commission on member UPI payments.'
       };
+    } else if (key === 'topbar-status') {
+      var activeLive = getActiveMemberCount(today);
+      var expSoon = 0, duesCnt = 0;
+      (state.members || []).forEach(function(m) {
+        if (m.archived) return;
+        var sc = getMemberStatus(m, today).code;
+        if (sc === 'expiring') expSoon++;
+        if (m.balanceDue > 0) duesCnt++;
+      });
+      var syncText = !cloud.connected ? 'Pitch Demo (Local)' : (cloud.online ? (cloud.hasPendingWrites ? 'Syncing now...' : 'Live & synced') : 'Offline (Saved on phone)');
+      cfg = {
+        badge: cloud.connected && !cloud.online ? 'OFFLINE MODE' : 'GYM STATUS',
+        title: gymNm,
+        body: cloud.connected && !cloud.online
+          ? 'Check-ins and fee receipts save on this phone and sync automatically once internet returns.'
+          : 'Live snapshot of your gym floor right now.',
+        rows: [
+          ['Active members', String(activeLive)],
+          ['Expiring soon', String(expSoon)],
+          ['Pending dues', String(duesCnt)],
+          ['Sync', syncText]
+        ],
+        action: cloud.connected ? { act: 'pop-open-sync', label: 'Open Cloud Sync Details ›' } : null
+      };
+    } else if (key === 'owner-profit') {
+      var revP = 0, expP = 0;
+      (state.ledger || []).forEach(function(t) { if (!t.reversed) revP += Number(t.amount || 0); });
+      (state.expenses || []).forEach(function(ex) { if (!ex.voided) expP += Number(ex.amount || 0); });
+      cfg = {
+        badge: 'PROFIT MATH',
+        title: 'Net Profit: ' + fmtINR(revP - expP),
+        body: 'Reversed payments and voided expenses are automatically excluded.',
+        rows: [
+          ['Total Revenue', fmtINR(revP)],
+          ['Total Expenses', '-' + fmtINR(expP)],
+          ['Net Profit', fmtINR(revP - expP)]
+        ]
+      };
+    } else if (key === 'settings-backups') {
+      cfg = {
+        badge: 'YOUR GYM DATA',
+        title: 'Backup File vs Excel List',
+        body: 'Your data stays synced in the cloud, and you can also keep your own copies anytime.',
+        rows: [
+          ['Backup File', 'Full gym safety copy'],
+          ['Excel List', 'Clean sheet of all members']
+        ]
+      };
+    } else if (key === 'member-status') {
+      var mm = (state.members || []).filter(function(x) { return x.id === extraId; })[0];
+      if (mm) {
+        var mst = getMemberStatus(mm, today);
+        var dLeft = diffDays(today, mm.expiryDate);
+        if (mst.code === 'frozen') {
+          var pDays = Math.max(0, diffDays(mm.frozenAt || today, today));
+          cfg = {
+            badge: 'PLAN FROZEN',
+            title: 'Paused till ' + fmtDate(mm.frozenUntil),
+            body: 'Paused for ' + pDays + (pDays === 1 ? ' day' : ' days') + ' so far. When ' + mm.name + ' unfreezes, paused days are automatically added to their expiry date.'
+          };
+        } else if (mst.code === 'expired') {
+          cfg = {
+            badge: 'PLAN EXPIRED',
+            title: 'Ended ' + Math.abs(dLeft) + (Math.abs(dLeft) === 1 ? ' day' : ' days') + ' ago',
+            body: 'Tap Renew Plan to extend their membership, or use Override In to allow a one-time desk entry without marking fees paid.',
+            crimson: true
+          };
+        } else if (mst.code === 'expiring') {
+          cfg = {
+            badge: 'EXPIRING SOON',
+            title: dLeft === 0 ? 'Expires today' : (dLeft + (dLeft === 1 ? ' day left' : ' days left')),
+            body: 'Valid till ' + fmtDate(mm.expiryDate) + '. Renewing now adds the new plan right after their current expiry date — zero days lost.'
+          };
+        } else if (mst.code === 'archived') {
+          cfg = {
+            badge: 'ARCHIVED',
+            title: 'Hidden from daily Desk',
+            body: 'All past receipts stay safe in your revenue totals. Tap Restore Member anytime to bring ' + mm.name + ' back.'
+          };
+        } else {
+          cfg = {
+            badge: 'ACTIVE MEMBER',
+            title: dLeft + (dLeft === 1 ? ' day remaining' : ' days remaining'),
+            body: 'Plan valid till ' + fmtDate(mm.expiryDate) + (mm.balanceDue > 0 ? (' · Pending balance: ' + fmtINR(mm.balanceDue) + '.') : ' · All fees paid.')
+          };
+        }
+      }
     }
 
     var rowsHTML = cfg.rows
       ? '<div class="bubble-rows">' + cfg.rows.map(function(r) {
-          return '<div class="bubble-row"><span class="sub-txt">' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>';
+          return '<div class="bubble-row"><span class="sub-txt">' + esc(r[0]) + '</span><b style="text-align:right;">' + esc(r[1]) + '</b></div>';
         }).join('') + '</div>'
       : '';
+    var actHTML = cfg.action
+      ? '<button type="button" class="bubble-action-btn" data-action="' + esc(cfg.action.act) + '">' + esc(cfg.action.label) + '</button>'
+      : '';
 
+    host.classList.remove('is-closing', 'is-visible');
     host.innerHTML = '<div class="bubble-scrim" data-action="close-bubble"></div>' +
-      '<div class="bubble-card" role="dialog" aria-modal="true">' +
-        '<div class="bubble-head">' +
-          '<span class="bubble-badge">' + esc(cfg.badge) + '</span>' +
-          '<button type="button" class="bubble-close" data-action="close-bubble" aria-label="Close">' + ico('close', 13) + '</button>' +
-        '</div>' +
+      '<div class="bubble-card' + (cfg.crimson ? ' is-crimson' : '') + '" role="dialog" aria-modal="false">' +
+        '<span class="bubble-arrow" aria-hidden="true"></span>' +
+        '<div class="bubble-badge">' + esc(cfg.badge) + '</div>' +
         '<h3 class="bubble-title">' + esc(cfg.title) + '</h3>' +
         rowsHTML +
         '<div class="bubble-body">' + esc(cfg.body).replace(/\n/g, '<br/>') + '</div>' +
+        actHTML +
       '</div>';
     host.classList.add('open');
     host.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(function() { host.classList.add('is-visible'); });
-  }
 
-  function closeInfoBubble() {
-    var host = document.getElementById('info-bubble-host');
-    if (!host || !host.classList.contains('open')) return;
-    host.classList.remove('open', 'is-visible');
-    host.setAttribute('aria-hidden', 'true');
-    host.innerHTML = '';
+    var card = host.querySelector('.bubble-card');
+    var arrow = host.querySelector('.bubble-arrow');
+    if (card) {
+      var vw = window.innerWidth || 390;
+      var vh = window.innerHeight || 844;
+      var rect = (triggerEl && typeof triggerEl.getBoundingClientRect === 'function')
+        ? triggerEl.getBoundingClientRect()
+        : { left: vw / 2 - 20, right: vw / 2 + 20, top: vh / 2 - 20, bottom: vh / 2 + 20, width: 40, height: 40 };
+
+      // Temporarily position off-flow to measure exact rendered height
+      card.style.left = '12px';
+      card.style.top = '0px';
+      var cw = card.offsetWidth || 280;
+      var ch = card.offsetHeight || 130;
+      var margin = 12;
+      var gap = 10;
+
+      var anchorCX = rect.left + (rect.width / 2);
+      var left = Math.round(anchorCX - (cw / 2));
+      if (left < margin) left = margin;
+      if (left + cw > vw - margin) left = Math.max(margin, vw - margin - cw);
+
+      var spaceBelow = vh - rect.bottom - margin;
+      var spaceAbove = rect.top - margin;
+      var placeAbove = (spaceBelow < ch + gap + 12) && (spaceAbove > spaceBelow);
+      var top = placeAbove ? Math.round(rect.top - ch - gap) : Math.round(rect.bottom + gap);
+      if (top < margin) top = margin;
+      if (top + ch > vh - margin) top = Math.max(margin, vh - margin - ch);
+
+      var arrowCenter = Math.round(anchorCX - left);
+      var arrowMin = 20, arrowMax = Math.max(arrowMin, cw - 20);
+      if (arrowCenter < arrowMin) arrowCenter = arrowMin;
+      if (arrowCenter > arrowMax) arrowCenter = arrowMax;
+
+      card.classList.add(placeAbove ? 'place-above' : 'place-below');
+      card.style.left = left + 'px';
+      card.style.top = top + 'px';
+      card.style.transformOrigin = arrowCenter + 'px ' + (placeAbove ? '100%' : '0%');
+      if (arrow) arrow.style.left = (arrowCenter - 5) + 'px';
+      void card.offsetHeight;
+    }
+
+    if (triggerEl) {
+      triggerEl.classList.add('is-pop-open');
+      ui.activePopEl = triggerEl;
+      ui.activePopKey = key;
+    }
+    requestAnimationFrame(function() {
+      if (host.classList.contains('open')) host.classList.add('is-visible');
+    });
   }
 
   function buildPaywallHTML() {
@@ -6208,12 +6474,12 @@
       ? (isEarlyExtend ? ('Extend ' + esc(gymNm) + ' early.') : ('Keep ' + esc(gymNm) + ' live.'))
       : (isEarlyExtend ? 'Extend GYMLY early.' : 'Renew GYMLY.');
     var proofPillTxt = (st30.checkins > 0 || st30.collected > 0)
-      ? ('<b>' + fmtINR(st30.collected) + ' tracked</b> &middot; 0% cut &middot; 30d stats &#8250;')
-      : '<b>Owner + Reception sync</b> &middot; 0% cut &#8250;';
+      ? ('<b>' + fmtINR(st30.collected) + ' tracked</b> &middot; ' + st30.checkins + (st30.checkins === 1 ? ' visit' : ' visits') + ' &middot; 30d stats &#8250;')
+      : '<b>Owner + Reception live sync</b> &middot; 0% cut &#8250;';
     var tierBadge = pr.tier === 'founding_599' ? 'Founding' : (pr.tier === 'pro_999' ? 'Pro' : 'Standard');
     var footSummary = cycle === 'annual'
-      ? ('<b>Annual &middot; ' + fmtINR(pr.annual) + '/yr</b> &middot; Unlocks right after payment')
-      : ('<b>Monthly &middot; ' + fmtINR(pr.monthly) + '/mo</b> &middot; Unlocks right after payment');
+      ? ('<b>Annual &middot; ' + fmtINR(pr.annual) + '/yr</b> &middot; No auto-debits')
+      : ('<b>Monthly &middot; ' + fmtINR(pr.monthly) + '/mo</b> &middot; No auto-debits');
 
     var bankCardHTML = '<div class="pw-pay-card">' +
       '<div class="row-between" style="margin-bottom:8px;"><b style="font-size:13px;">' + esc(BILLING_CONFIG.bankName) + '</b><span class="pill pill-volt" style="font-size:10.5px;padding:2px 8px;">' + fmtINR(selAmt) + '</span></div>' +
@@ -6269,6 +6535,7 @@
       '<div class="pw-scroll">' +
         '<div class="pw-hero">' +
           '<h1 class="pw-title">' + gymTitle + '</h1>' +
+          '<p class="pw-anchor-sub">Less than 1 monthly gym membership &middot; 0% cut on member UPI.</p>' +
           '<button type="button" class="pw-proof-pill" data-action="info-bubble" data-key="pw-proof">' + proofPillTxt + '</button>' +
         '</div>' +
         '<div class="pw-plan-stack">' +
@@ -6278,10 +6545,10 @@
               '<span class="pw-radio">' + (cycle === 'annual' ? ico('check', 12) : '') + '</span>' +
             '</div>' +
             '<div class="pw-hero-row">' +
-              '<div class="pw-hero-price">' + fmtINR(effMonthly) + '<span>/mo</span></div>' +
-              '<button type="button" class="pw-why-btn" data-action="info-bubble" data-key="pw-why-annual">Why yearly? &#9432;</button>' +
+              '<div class="pw-hero-price">' + fmtINR(pr.annual) + '<span>/yr</span></div>' +
+              '<button type="button" class="pw-why-btn" data-action="info-bubble" data-key="pw-why-annual"><span>' + fmtINR(effMonthly) + '/mo</span><span style="opacity:0.75;">&#9432;</span></button>' +
             '</div>' +
-            '<div class="pw-hero-sub"><span class="rg-strike">' + fmtINR(fullYearPrice) + '</span><b>' + fmtINR(pr.annual) + '</b> billed yearly &middot; 2 months free</div>' +
+            '<div class="pw-hero-sub"><span class="rg-strike">' + fmtINR(fullYearPrice) + '</span><b>2 months free</b> &middot; Billed once a year</div>' +
           '</div>' +
           '<div role="button" tabindex="0" class="pw-plan-compact ' + (cycle === 'monthly' ? 'active' : '') + '" data-action="rg-set-cycle" data-val="monthly">' +
             '<div>' +
@@ -6299,17 +6566,19 @@
           '<button type="button" class="rg-perk-btn" data-action="info-bubble" data-key="pw-perk-excel"><span class="rg-perk-left"><span class="rg-perk-ico">' + ico('check', 14) + '</span><span>Excel member sheet &amp; safe phone backup</span></span><span class="info-hint-dot">&#9432;</span></button>' +
           '<button type="button" class="rg-perk-btn" data-action="info-bubble" data-key="pw-perk-lock"><span class="rg-perk-left"><span class="rg-perk-ico">' + ico('check', 14) + '</span><span>' + esc(pr.name) + ' locked for life &middot; zero extra charges</span></span><span class="info-hint-dot">&#9432;</span></button>' +
         '</div>' +
+        '<div class="pw-steps"><span><b>1.</b> Pay ' + fmtINR(selAmt) + '</span><span class="pw-step-sep">&#8250;</span><span><b>2.</b> Send screenshot</span><span class="pw-step-sep">&#8250;</span><span><b>3.</b> Unlocks in 2m</span></div>' +
         paymentSectionHTML +
       '</div>' +
       '<div class="pw-foot">' +
         '<div class="pw-foot-meta">' + footSummary + '</div>' +
-        '<button class="auth-cta" data-action="renew-gymly-wa">' + ico('whatsapp', 16) + '<span>I\'ve Paid — Send Screenshot on WhatsApp &rarr;</span></button>' +
+        '<button class="auth-cta" data-action="renew-gymly-wa">' + ico('whatsapp', 16) + '<span>I\'ve Paid ' + fmtINR(selAmt) + ' — Send Screenshot &rarr;</span></button>' +
         '<div style="text-align:center;margin-top:9px;font-size:11.5px;color:var(--muted);">Questions? <button class="auth-link" style="font-size:11.5px;" data-action="open-billing-support">WhatsApp ' + esc(BILLING_CONFIG.supportPhoneDisplay) + '</button></div>' +
       '</div>' +
     '</div>';
   }
 
   function refreshPaywallView() {
+    closeInfoBubble(true);
     var pw = document.getElementById('paywall-view');
     if (!pw || !ui.paywallOpen) return;
     var scroller = pw.querySelector('.pw-scroll');
@@ -6320,6 +6589,7 @@
   }
 
   function closePaywallView(instant) {
+    closeInfoBubble(true);
     var pw = document.getElementById('paywall-view');
     ui.paywallOpen = false;
     document.body.classList.remove('paywall-open');
@@ -6781,6 +7051,7 @@
 
     // Navigation & Core Shell
     if (act === 'nav') {
+      closeInfoBubble(true);
       var nextTab = btn.dataset.tab;
       var curIdx = TAB_ORDER[ui.tab] != null ? TAB_ORDER[ui.tab] : 0;
       var nextIdx = TAB_ORDER[nextTab] != null ? TAB_ORDER[nextTab] : 0;
@@ -6844,11 +7115,16 @@
       return;
     }
     if (act === 'info-bubble') {
-      openInfoBubble(btn.dataset.key || '');
+      openInfoBubble(btn.dataset.key || '', btn, btn.dataset.id || '');
       return;
     }
     if (act === 'close-bubble') {
-      closeInfoBubble();
+      closeInfoBubble(false);
+      return;
+    }
+    if (act === 'pop-open-sync') {
+      closeInfoBubble(true);
+      openCloudAuthModal();
       return;
     }
     if (act === 'set-m-status') { ui.memberStatus = val; render(); return; }
@@ -8419,10 +8695,18 @@
     }
   });
 
+  // Auto-dismiss anchored popover if user scrolls or resizes so it never floats detached
+  window.addEventListener('scroll', function() {
+    if (ui.activePopEl) closeInfoBubble(true);
+  }, { capture: true, passive: true });
+  window.addEventListener('resize', function() {
+    if (ui.activePopEl) closeInfoBubble(true);
+  }, { passive: true });
+
   // Escape key pops top modal cleanly; Enter submits Developer Passcode
   document.addEventListener('keydown', function(e) {
     var bHost = document.getElementById('info-bubble-host');
-    if (e.key === 'Escape' && bHost && bHost.classList.contains('open')) closeInfoBubble();
+    if (e.key === 'Escape' && bHost && bHost.classList.contains('open')) closeInfoBubble(false);
     else if (e.key === 'Escape' && ui.paywallOpen) closePaywallView(false);
     else if (e.key === 'Escape' && getTopModal()) popModal(true);
     else if (e.key === 'Escape' && document.body.classList.contains('spotlight-active')) {
