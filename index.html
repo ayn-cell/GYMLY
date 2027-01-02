@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.2.3" />
+<meta name="gymly-build" content="v1.2.7" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -188,7 +188,7 @@
   }
   .amb-layer {
     position: absolute; inset: 0; opacity: 0; visibility: hidden;
-    transition: opacity 0.26s ease, visibility 0s linear 0.26s;
+    transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.38s;
   }
   .amb-desk {
     background-image:
@@ -244,7 +244,7 @@
   [data-tab="desk"] .amb-desk,
   [data-tab="members"] .amb-members,
   [data-tab="engage"] .amb-engage,
-  [data-tab="owner"] .amb-owner { opacity: 1; visibility: visible; transition: opacity 0.26s ease, visibility 0s; }
+  [data-tab="owner"] .amb-owner { opacity: 1; visibility: visible; transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
   .profile-phone-link {
     color: var(--mist); text-decoration: none;
     border-bottom: 1px dashed rgba(255, 255, 255, 0.30);
@@ -374,15 +374,15 @@
 
   /* GPU-Only Directional Tab Transitions & Micro-Animations (transform/opacity only) */
   @keyframes viewSlideIn {
-    0% { opacity: 0.4; transform: translate3d(0, 6px, 0); }
+    0% { opacity: 0; transform: translate3d(0, 8px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes viewSlideRight {
-    0% { opacity: 0.45; transform: translate3d(14px, 0, 0); }
+    0% { opacity: 0; transform: translate3d(18px, 0, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes viewSlideLeft {
-    0% { opacity: 0.45; transform: translate3d(-14px, 0, 0); }
+    0% { opacity: 0; transform: translate3d(-18px, 0, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes checkinSpring {
@@ -411,9 +411,9 @@
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
   }
   .main { padding: 14px 16px; flex: 1; position: relative; }
-  .main.view-enter { animation: viewSlideIn 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
-  .main.view-enter-right { animation: viewSlideRight 0.17s cubic-bezier(0.22, 1, 0.36, 1); }
-  .main.view-enter-left { animation: viewSlideLeft 0.17s cubic-bezier(0.22, 1, 0.36, 1); }
+  .main.view-enter { animation: viewSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .main.view-enter-right { animation: viewSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .main.view-enter-left { animation: viewSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .checkin-pop { animation: checkinSpring 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .checkin-pop .ico path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: checkDrawMini 0.30s 0.06s ease-out forwards; }
   .row-chev {
@@ -599,7 +599,7 @@
     position: absolute; top: 4px; bottom: 4px; left: 0;
     border-radius: 9px; background: var(--accent);
     box-shadow: 0 2px 10px var(--a20);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+    transition: transform 0.34s cubic-bezier(0.32, 1.24, 0.58, 1), opacity 0.16s ease;
     will-change: transform, opacity;
     pointer-events: none; z-index: 0; opacity: 0;
   }
@@ -607,12 +607,9 @@
     position: relative; z-index: 1; flex: 1; min-height: 38px; padding: 7px 6px;
     border-radius: 9px; font-size: 12px; font-weight: 800; color: var(--muted);
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    transition: color 0.12s ease;
+    transition: color 0.18s ease;
   }
-  .seg button.active {
-    color: var(--on-accent);
-    transition: color 0.14s 0.06s ease;
-  }
+  .seg button.active { color: var(--on-accent); }
   .seg.no-ind button.active { background: var(--accent); }
 
   /* Floating 4-Tab Frosted Bottom Dock with Sliding Pill (.ind) */
@@ -1193,7 +1190,7 @@
     margin: 0 0 14px;
   }
   .proof-tile {
-    width: 100%;
+    position: relative; width: 100%;
     background: linear-gradient(165deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.022) 100%);
     border: 1px solid rgba(255, 255, 255, 0.13);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.20);
@@ -1201,6 +1198,15 @@
     min-width: 0; transition: transform 0.12s ease, border-color 0.14s ease;
   }
   .proof-tile:active { transform: scale3d(0.96, 0.96, 1); border-color: rgba(255, 255, 255, 0.26); }
+  .proof-cue {
+    position: absolute; top: 5px; right: 6px;
+    font-size: 9px; line-height: 1; color: var(--muted); opacity: 0.42;
+    pointer-events: none; transition: opacity 0.14s ease;
+  }
+  .proof-tile.is-pop-open .proof-cue { opacity: 0.92; color: var(--danger-text); }
+  .pill-cue {
+    font-size: 9.5px; opacity: 0.56; margin-left: 1px; pointer-events: none;
+  }
   [data-theme="light"] .proof-tile {
     background: linear-gradient(165deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 100%);
     border-color: rgba(10, 10, 10, 0.10);
@@ -1220,112 +1226,128 @@
   }
   .banner-btn:active { transform: scale3d(0.985, 0.985, 1); }
 
-  /* Flagship Anchored Contextual Popover (Blooms from tapped element · 0 backdrop-filter · 120/60 FPS) */
+  /* Apple-Grade Anchored Contextual Popover (Curved SVG Beak · Single-Tap Switch · 0 backdrop-filter · 120/60 FPS) */
   .is-pop-open {
     border-color: var(--ink) !important;
-    box-shadow: 0 0 0 2px var(--a20), 0 4px 16px var(--a12) !important;
+    box-shadow: 0 0 0 2px var(--a20), 0 4px 18px var(--a12) !important;
   }
   .auth-card.is-locked .is-pop-open {
-    border-color: rgba(252, 165, 165, 0.52) !important;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.24), 0 4px 16px rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(252, 165, 165, 0.56) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.24), 0 4px 18px rgba(239, 68, 68, 0.16) !important;
   }
   #info-bubble-host {
     display: none; position: fixed; inset: 0; z-index: 120; pointer-events: none;
   }
-  #info-bubble-host.open { display: block; pointer-events: auto; }
-  .bubble-scrim {
-    position: fixed; inset: 0; background: transparent;
-  }
+  #info-bubble-host.open { display: block; pointer-events: none; }
   .bubble-card {
-    position: fixed; z-index: 1;
-    width: min(292px, calc(100vw - 24px));
-    border-radius: 17px; padding: 13px 14px;
-    background-color: #16181C;
-    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 100%);
+    position: fixed; z-index: 1; pointer-events: auto;
+    width: min(286px, calc(100vw - 24px));
+    border-radius: 19px; padding: 13px 15px 14px;
+    background-color: #16181D;
+    background-image: linear-gradient(160deg, rgba(46, 51, 61, 0.94) 0%, rgba(22, 24, 30, 0.98) 46%, rgba(14, 16, 20, 0.99) 100%);
     border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 16px 40px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+      0 22px 52px rgba(0, 0, 0, 0.68),
+      0 4px 14px rgba(0, 0, 0, 0.38);
     opacity: 0;
-    transform: scale3d(0.78, 0.78, 1);
-    transition: transform 0.21s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.15s ease;
+    transform: scale3d(0.82, 0.82, 1) translate3d(0, -3px, 0);
+    transition: transform 0.22s cubic-bezier(0.22, 1.22, 0.36, 1), opacity 0.15s ease;
     will-change: transform, opacity;
+    --beak-fill: #232730;
+    --beak-stroke: rgba(255, 255, 255, 0.22);
+  }
+  .bubble-card.place-above {
+    transform: scale3d(0.82, 0.82, 1) translate3d(0, 3px, 0);
+    --beak-fill: #111317;
+  }
+  .bubble-card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: var(--grain); opacity: 0.42; border-radius: inherit; z-index: 0;
+  }
+  .bubble-card::after {
+    content: ""; position: absolute; top: 0; left: 16%; right: 24%; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.54), rgba(199, 255, 46, 0.45), transparent);
+    pointer-events: none; z-index: 2;
   }
   .bubble-card.is-crimson {
     border-color: rgba(252, 165, 165, 0.28);
-    box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.26), 0 16px 40px rgba(0, 0, 0, 0.65);
+    box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.30), 0 22px 52px rgba(0, 0, 0, 0.70), 0 4px 14px rgba(0, 0, 0, 0.38);
+    --beak-stroke: rgba(252, 165, 165, 0.32);
+  }
+  .bubble-card.is-crimson::after {
+    background: linear-gradient(90deg, transparent, rgba(252, 165, 165, 0.58), transparent);
+  }
+  .bubble-card.is-cyan {
+    border-color: rgba(103, 232, 249, 0.28);
+    --beak-stroke: rgba(103, 232, 249, 0.30);
+  }
+  .bubble-card.is-cyan::after {
+    background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.55), transparent);
   }
   [data-theme="light"] .bubble-card {
     background-color: #FFFFFF;
-    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 246, 240, 0.96) 100%);
-    border-color: rgba(10, 10, 10, 0.13);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 14px 36px rgba(15, 23, 12, 0.18), 0 2px 6px rgba(15, 23, 12, 0.08);
+    background-image: linear-gradient(160deg, #FFFFFF 0%, #F4F6F0 100%);
+    border-color: rgba(10, 10, 10, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 18px 44px rgba(15, 23, 12, 0.18), 0 2px 8px rgba(15, 23, 12, 0.06);
+    --beak-fill: #FFFFFF;
+    --beak-stroke: rgba(10, 10, 10, 0.12);
+  }
+  [data-theme="light"] .bubble-card.place-above { --beak-fill: #F5F7F1; }
+  [data-theme="light"] .bubble-card::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.98), transparent);
   }
   #info-bubble-host.is-visible .bubble-card {
     opacity: 1;
-    transform: scale3d(1, 1, 1);
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
   }
   #info-bubble-host.is-closing .bubble-card {
     opacity: 0;
-    transform: scale3d(0.84, 0.84, 1);
+    transform: scale3d(0.86, 0.86, 1) translate3d(0, 0, 0);
     transition: transform 0.12s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.11s ease;
   }
-  .bubble-arrow {
-    position: absolute; width: 11px; height: 11px;
-    background: #1B1E23; transform: rotate(45deg);
-    pointer-events: none;
+  .bubble-inner { position: relative; z-index: 1; }
+  .bubble-beak {
+    position: absolute; width: 22px; height: 9px;
+    pointer-events: none; z-index: 2; display: block; overflow: visible;
   }
-  .bubble-card.place-below .bubble-arrow {
-    top: -6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.22);
-    border-left: 1px solid rgba(255, 255, 255, 0.22);
-  }
-  .bubble-card.place-above .bubble-arrow {
-    bottom: -6px;
-    background: #16181C;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-    border-right: 1px solid rgba(255, 255, 255, 0.18);
-  }
-  .bubble-card.is-crimson.place-below .bubble-arrow {
-    border-top-color: rgba(252, 165, 165, 0.30);
-    border-left-color: rgba(252, 165, 165, 0.30);
-  }
-  .bubble-card.is-crimson.place-above .bubble-arrow {
-    border-bottom-color: rgba(252, 165, 165, 0.28);
-    border-right-color: rgba(252, 165, 165, 0.28);
-  }
-  [data-theme="light"] .bubble-arrow { background: #FFFFFF !important; }
-  [data-theme="light"] .bubble-card.place-below .bubble-arrow {
-    border-top-color: rgba(10, 10, 10, 0.13); border-left-color: rgba(10, 10, 10, 0.13);
-  }
-  [data-theme="light"] .bubble-card.place-above .bubble-arrow {
-    border-bottom-color: rgba(10, 10, 10, 0.13); border-right-color: rgba(10, 10, 10, 0.13);
-  }
+  .bubble-card.place-below .bubble-beak { top: -8.5px; }
+  .bubble-card.place-above .bubble-beak { bottom: -8.5px; transform: rotate(180deg); }
   .bubble-badge {
-    display: inline-block; margin-bottom: 4px;
+    display: inline-flex; align-items: center; gap: 5px; margin-bottom: 5px;
     font-size: 9.5px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase;
     color: var(--ink);
   }
+  .bubble-dot {
+    width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0;
+    background: currentColor; box-shadow: 0 0 6px currentColor;
+  }
   .bubble-card.is-crimson .bubble-badge { color: var(--danger-text); }
+  .bubble-card.is-cyan .bubble-badge { color: var(--cyan-text); }
   .bubble-title {
-    margin: 0 0 4px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.25;
+    margin: 0 0 4px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.022em; color: var(--text); line-height: 1.24;
   }
   .bubble-body {
-    font-size: 12.2px; line-height: 1.44; color: var(--mist); font-weight: 500;
+    font-size: 12.2px; line-height: 1.45; color: var(--mist); font-weight: 500;
   }
   .bubble-rows {
-    margin: 8px 0 6px; padding: 7px 9px; border-radius: 11px;
-    background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09);
+    margin: 8px 0 6px; padding: 7px 10px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09);
     display: flex; flex-direction: column; gap: 5px;
+    font-variant-numeric: tabular-nums;
   }
   [data-theme="light"] .bubble-rows {
-    background: var(--e1); border-color: var(--border);
+    background: rgba(10, 10, 10, 0.035); border-color: rgba(10, 10, 10, 0.08);
   }
   .bubble-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
   }
   .bubble-action-btn {
-    margin-top: 9px; width: 100%; padding: 7px 10px; border-radius: 10px;
+    margin-top: 9px; width: 100%; padding: 8px 10px; border-radius: 11px;
     background: var(--a12); border: 1px solid var(--a20); color: var(--ink);
     font-size: 11.5px; font-weight: 800; text-align: center;
+    transition: transform 0.1s ease;
   }
   .bubble-action-btn:active { transform: scale3d(0.97, 0.97, 1); }
 
@@ -1648,17 +1670,7 @@
     .btn-sm { padding: 8px 10px; font-size: 12px; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .main.view-enter, .main.view-enter-right, .main.view-enter-left,
-    .checkin-pop, .checkin-pop .ico path, .chart-bars.bars-rise .bar-fill,
-    .spotlight-panel, .pw-pay-card, .pw-qr-drawer, .bubble-card, .done-circle, .done-path {
-      animation: none !important;
-      stroke-dashoffset: 0 !important;
-    }
-    .amb-layer, .desk-body, .modal-sheet, .modal-scrim, .paywall-view, .toast, .seg-ind, .dock-ind {
-      transition-duration: 0.01ms !important;
-    }
-  }
+  /* All core UI motion is pure GPU transform/opacity (safe even under iOS Low Power / Reduce Motion) */
 </style>
 </head>
 <body>
@@ -1685,7 +1697,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.2.3';
+  var APP_BUILD = 'v1.2.7';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -3953,7 +3965,7 @@
     setTimeout(fire, 300);
   }
 
-  function refreshModalItem(item) {
+  function refreshModalItem(item, segAnim) {
     if (!item || !item.el || typeof item.buildHtml !== 'function') return;
     var sheet = item.el.querySelector('.modal-sheet');
     if (!sheet) return;
@@ -3964,7 +3976,7 @@
     var nextBody = sheet.querySelector('.modal-body');
     if (nextBody && prevScroll) nextBody.scrollTop = prevScroll;
     if (typeof item.onMount === 'function') item.onMount();
-    syncAllSegs(sheet, false);
+    syncAllSegs(sheet, segAnim || false);
     if (typeof item.onAfterSlide === 'function') {
       requestAnimationFrame(function() {
         if (!item.closing && !item._removed) item.onAfterSlide(sheet);
@@ -4817,9 +4829,9 @@
     var totalSafeMembers = (state.members || []).filter(function(m) { return !m.archived; }).length;
     var proofTilesHTML = isOwnerAcc
       ? '<div class="proof-grid">' +
-          '<button type="button" class="proof-tile" data-action="info-bubble" data-key="paused-visits"><div class="proof-num">' + stats.checkins + '</div><div class="proof-lbl">30D Visits</div></button>' +
-          '<button type="button" class="proof-tile" data-action="info-bubble" data-key="paused-tracked"><div class="proof-num" style="color:var(--ink);">' + fmtINR(stats.collected) + '</div><div class="proof-lbl">30D Tracked</div></button>' +
-          '<button type="button" class="proof-tile" data-action="info-bubble" data-key="paused-members"><div class="proof-num">' + totalSafeMembers + '</div><div class="proof-lbl">Members</div></button>' +
+          '<button type="button" class="proof-tile" data-action="info-bubble" data-key="paused-visits"><span class="proof-cue" aria-hidden="true">&#9432;</span><div class="proof-num">' + stats.checkins + '</div><div class="proof-lbl">30D Visits</div></button>' +
+          '<button type="button" class="proof-tile" data-action="info-bubble" data-key="paused-tracked"><span class="proof-cue" aria-hidden="true">&#9432;</span><div class="proof-num" style="color:var(--ink);">' + fmtINR(stats.collected) + '</div><div class="proof-lbl">30D Tracked</div></button>' +
+          '<button type="button" class="proof-tile" data-action="info-bubble" data-key="paused-members"><span class="proof-cue" aria-hidden="true">&#9432;</span><div class="proof-num">' + totalSafeMembers + '</div><div class="proof-lbl">Members</div></button>' +
         '</div>'
       : '';
     return renderAuthBackdrop(true) +
@@ -4997,7 +5009,7 @@
 
       requestAnimationFrame(function() {
         syncAllSegs(main, 'from-prev');
-        setTimeout(function() { syncAllSegs(main, false); }, 280);
+        setTimeout(function() { syncAllSegs(main, false); }, 390);
       });
 
       var unsent = getPriorityAlerts().filter(function(a) { return !isSentToday('rem:' + a.member.id + ':' + a.primaryKind); }).length;
@@ -5415,8 +5427,8 @@
 
       return seg + renewPillHTML +
         '<div class="grid-3" style="margin-bottom:10px;">' +
-          '<div class="stat-tile"><div class="stat-lbl">Revenue</div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></div>' +
-          '<div class="stat-tile"><div class="stat-lbl">Expenses</div><div class="stat-val" style="font-size:16px;">' + fmtINR(exp) + '</div></div>' +
+          '<button type="button" class="stat-tile stat-tile-btn" data-action="info-bubble" data-key="owner-revenue"><div class="stat-lbl">Revenue <span class="info-hint-dot">&#9432;</span></div><div class="stat-val" style="color:var(--ink);font-size:16px;">' + fmtINR(rev) + '</div></button>' +
+          '<button type="button" class="stat-tile stat-tile-btn" data-action="info-bubble" data-key="owner-expenses"><div class="stat-lbl">Expenses <span class="info-hint-dot">&#9432;</span></div><div class="stat-val" style="font-size:16px;">' + fmtINR(exp) + '</div></button>' +
           '<button type="button" class="stat-tile stat-tile-btn" data-action="info-bubble" data-key="owner-profit"><div class="stat-lbl">Net Profit <span class="info-hint-dot">&#9432;</span></div><div class="stat-val" style="color:' + (rev - exp >= 0 ? 'var(--ink)' : 'var(--danger-text)') + ';font-size:16px;">' + fmtINR(rev - exp) + '</div></button>' +
         '</div>' +
         '<div class="card" style="padding:10px 14px;font-size:12px;">' +
@@ -5569,7 +5581,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.3 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.7 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -5609,7 +5621,7 @@
     return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + phoneMetaHTML + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
-          '<button type="button" class="pill pill-status pill-btn ' + st.cls + '" data-action="info-bubble" data-key="member-status" data-id="' + esc(m.id) + '">' + esc(st.label) + '</button>' +
+          '<button type="button" class="pill pill-status pill-btn ' + st.cls + '" data-action="info-bubble" data-key="member-status" data-id="' + esc(m.id) + '"><span>' + esc(st.label) + '</span><span class="pill-cue" aria-hidden="true">&#9432;</span></button>' +
           '<span class="pill pill-muted">' + esc(planLabel(m.planKey)) + '</span>' +
           '<button class="pill pill-muted" data-action="toggle-visits" data-id="' + esc(m.id) + '"><span>' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + '</span>' + ico('chevron', 13) + '</button>' +
           (m.balanceDue > 0 ? '<span class="pill pill-status pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
@@ -6148,7 +6160,32 @@
     try { return /android/i.test((navigator && navigator.userAgent) || ''); } catch (e) { return false; }
   }
 
+  var _popListenersBound = false;
+  function _onPopOutsideClick(e) {
+    if (!ui.activePopEl) return;
+    if (e.target && e.target.closest && (e.target.closest('.bubble-card') || e.target.closest('[data-action="info-bubble"]'))) return;
+    closeInfoBubble(false);
+  }
+  function _onPopViewportShift() {
+    if (ui.activePopEl) closeInfoBubble(true);
+  }
+  function bindPopListeners() {
+    if (_popListenersBound) return;
+    _popListenersBound = true;
+    document.addEventListener('click', _onPopOutsideClick, true);
+    window.addEventListener('scroll', _onPopViewportShift, { capture: true, passive: true });
+    window.addEventListener('resize', _onPopViewportShift, { passive: true });
+  }
+  function unbindPopListeners() {
+    if (!_popListenersBound) return;
+    _popListenersBound = false;
+    document.removeEventListener('click', _onPopOutsideClick, true);
+    window.removeEventListener('scroll', _onPopViewportShift, { capture: true });
+    window.removeEventListener('resize', _onPopViewportShift);
+  }
+
   function closeInfoBubble(instant) {
+    unbindPopListeners();
     var host = document.getElementById('info-bubble-host');
     if (ui.activePopEl) {
       ui.activePopEl.classList.remove('is-pop-open');
@@ -6170,7 +6207,7 @@
       host.classList.remove('open', 'is-closing');
       host.setAttribute('aria-hidden', 'true');
       host.innerHTML = '';
-    }, 135);
+    }, 130);
   }
 
   function openInfoBubble(key, triggerEl, extraId) {
@@ -6191,7 +6228,7 @@
     var today = getISTDate();
     var actCnt = (state.members || []).filter(function(m) { return !m.archived; }).length;
     var archCnt = (state.members || []).filter(function(m) { return m.archived; }).length;
-    var cfg = { badge: 'GYMLY', title: 'Quick Info', body: '', rows: null, crimson: false, action: null };
+    var cfg = { badge: 'GYMLY', title: 'Quick Info', body: '', rows: null, tone: 'volt', action: null };
 
     if (key === 'signin-shift') {
       cfg = {
@@ -6199,7 +6236,8 @@
         title: cloud.online ? 'Owner & Reception stay in sync' : 'Internet is currently off',
         body: cloud.online
           ? 'Sign in once on each phone. Every check-in and fee taken at reception shows up on your phone automatically — even if Wi-Fi drops and reconnects.'
-          : 'You need internet just once to sign in. After that, check-ins and receipts keep working offline and sync automatically when internet returns.'
+          : 'You need internet just once to sign in. After that, check-ins and receipts keep working offline and sync automatically when internet returns.',
+        tone: cloud.online ? 'volt' : 'crimson'
       };
     } else if (key === 'signin-id') {
       cfg = {
@@ -6209,21 +6247,22 @@
         rows: [
           ['Gym Owner', 'Email (e.g. name@gmail.com)'],
           ['Reception', 'Short ID (e.g. amit.apex)']
-        ]
+        ],
+        tone: 'volt'
       };
     } else if (key === 'paused-held') {
       cfg = {
         badge: 'ACCOUNT HELD',
         title: 'Paused, never deleted',
         body: 'New check-ins and edits pause until ' + gymNm + ' renews. Every member profile, expiry date, and payment receipt stays safely stored.',
-        crimson: true
+        tone: 'crimson'
       };
     } else if (key === 'paused-visits') {
       cfg = {
         badge: 'LAST 30 DAYS',
         title: st30.checkins + (st30.checkins === 1 ? ' visit logged' : ' visits logged'),
         body: 'Full attendance history for ' + gymNm + ' is safe and resumes the moment your plan unlocks.',
-        crimson: true
+        tone: 'crimson'
       };
     } else if (key === 'paused-tracked') {
       cfg = {
@@ -6234,7 +6273,7 @@
           ['Receipts logged', String(st30.receipts)],
           ['GYMLY commission', '₹0 (0%)']
         ],
-        crimson: true
+        tone: 'crimson'
       };
     } else if (key === 'paused-members') {
       cfg = {
@@ -6245,20 +6284,21 @@
           ['Active & due', String(actCnt)],
           ['Archived', String(archCnt)]
         ],
-        crimson: true
+        tone: 'crimson'
       };
     } else if (key === 'paused-unlock') {
       cfg = {
         badge: 'FAST UNLOCK',
         title: 'Back on the floor in 2 minutes',
         body: '1. Tap Renew GYMLY and pick Yearly or Monthly.\n2. Send your payment screenshot on WhatsApp — we unlock ' + gymNm + ' right away.',
-        crimson: true
+        tone: 'crimson'
       };
     } else if (key === 'pw-tier') {
       cfg = {
         badge: pr.name.toUpperCase(),
         title: 'First 5 Partner Gyms — Locked',
-        body: 'Your Founding rate (' + fmtINR(pr.annual) + '/yr or ' + fmtINR(pr.monthly) + '/mo) stays locked in for life. Regular pricing moves to ₹799/mo after our first 5 partner gyms.'
+        body: 'Your Founding rate (' + fmtINR(pr.annual) + '/yr or ' + fmtINR(pr.monthly) + '/mo) stays locked in for life. Regular pricing moves to ₹799/mo after our first 5 partner gyms.',
+        tone: 'volt'
       };
     } else if (key === 'pw-proof') {
       cfg = {
@@ -6269,32 +6309,37 @@
           ['Check-ins (30d)', String(st30.checkins)],
           ['Fees tracked (30d)', fmtINR(st30.collected)],
           ['GYMLY cut', '₹0 (0%)']
-        ]
+        ],
+        tone: 'volt'
       };
     } else if (key === 'pw-why-annual') {
       var saveYr = Math.max(0, (pr.monthly * 12) - pr.annual);
       cfg = {
         badge: 'BEST VALUE',
         title: '2 months completely free',
-        body: 'Paying ' + fmtINR(pr.annual) + ' once a year works out to ' + fmtINR(Math.round(pr.annual / 12)) + '/mo — saving ' + fmtINR(saveYr) + ' with zero monthly renewal reminders.'
+        body: 'Paying ' + fmtINR(pr.annual) + ' once a year works out to ' + fmtINR(Math.round(pr.annual / 12)) + '/mo — saving ' + fmtINR(saveYr) + ' with zero monthly renewal reminders.',
+        tone: 'volt'
       };
     } else if (key === 'pw-perk-sync') {
       cfg = {
         badge: 'LIVE PHONE SYNC',
         title: 'Owner & Reception in real time',
-        body: 'Every check-in and fee collected at your desk updates on your phone instantly. Works offline when Wi-Fi drops and syncs once back.'
+        body: 'Every check-in and fee collected at your desk updates on your phone instantly. Works offline when Wi-Fi drops and syncs once back.',
+        tone: 'cyan'
       };
     } else if (key === 'pw-perk-excel') {
       cfg = {
         badge: 'YOUR DATA',
         title: 'Excel Sheet & Safe Phone Backup',
-        body: 'Download your full member list to Excel anytime, plus save a backup copy right on your phone. You always own your data.'
+        body: 'Download your full member list to Excel anytime, plus save a backup copy right on your phone. You always own your data.',
+        tone: 'volt'
       };
     } else if (key === 'pw-perk-lock') {
       cfg = {
         badge: 'ZERO EXTRA CHARGES',
         title: 'One flat price for the whole gym',
-        body: 'Unlimited members, no SMS charges, and 0% commission on member UPI payments.'
+        body: 'Unlimited members, no SMS charges, and 0% commission on member UPI payments.',
+        tone: 'volt'
       };
     } else if (key === 'topbar-status') {
       var activeLive = getActiveMemberCount(today);
@@ -6318,7 +6363,43 @@
           ['Pending dues', String(duesCnt)],
           ['Sync', syncText]
         ],
+        tone: cloud.connected && !cloud.online ? 'crimson' : 'volt',
         action: cloud.connected ? { act: 'pop-open-sync', label: 'Open Cloud Sync Details ›' } : null
+      };
+    } else if (key === 'owner-revenue') {
+      var rTot = { cash: 0, upi: 0, card: 0 }, actRcpts = 0, revRcpts = 0;
+      (state.ledger || []).forEach(function(t) {
+        if (t.reversed) { revRcpts++; return; }
+        actRcpts++;
+        addTxModeBreakdown(t, rTot);
+      });
+      var rRows = [
+        ['UPI received', fmtINR(rTot.upi)],
+        ['Cash received', fmtINR(rTot.cash)],
+        ['Card received', fmtINR(rTot.card)],
+        ['Active receipts', String(actRcpts)]
+      ];
+      if (revRcpts > 0) rRows.push(['Reversed (excluded)', String(revRcpts)]);
+      cfg = {
+        badge: 'REVENUE BREAKDOWN',
+        title: fmtINR(rTot.upi + rTot.cash + rTot.card) + ' collected',
+        body: 'Includes all verified member payments across UPI, Cash, Card, and Split.',
+        rows: rRows,
+        tone: 'volt'
+      };
+    } else if (key === 'owner-expenses') {
+      var actExps = (state.expenses || []).filter(function(ex) { return !ex.voided; });
+      var voidExps = (state.expenses || []).length - actExps.length;
+      var expSum = actExps.reduce(function(s, ex) { return s + Number(ex.amount || 0); }, 0);
+      var topExps = actExps.slice().sort(function(a, b) { return Number(b.amount || 0) - Number(a.amount || 0); }).slice(0, 3);
+      var eRows = topExps.map(function(ex) { return [ex.title, '-' + fmtINR(ex.amount)]; });
+      if (voidExps > 0) eRows.push(['Voided (excluded)', String(voidExps)]);
+      cfg = {
+        badge: 'EXPENSE BREAKDOWN',
+        title: actExps.length ? (fmtINR(expSum) + ' across ' + actExps.length + (actExps.length === 1 ? ' entry' : ' entries')) : 'No expenses logged yet',
+        body: actExps.length ? 'Top expenses logged in your Owner Expenses tab.' : 'Log rent, electricity, or trainer payouts under Expenses to track true profit.',
+        rows: eRows.length ? eRows : null,
+        tone: actExps.length ? 'crimson' : 'volt'
       };
     } else if (key === 'owner-profit') {
       var revP = 0, expP = 0;
@@ -6332,7 +6413,8 @@
           ['Total Revenue', fmtINR(revP)],
           ['Total Expenses', '-' + fmtINR(expP)],
           ['Net Profit', fmtINR(revP - expP)]
-        ]
+        ],
+        tone: (revP - expP) >= 0 ? 'volt' : 'crimson'
       };
     } else if (key === 'settings-backups') {
       cfg = {
@@ -6342,7 +6424,8 @@
         rows: [
           ['Backup File', 'Full gym safety copy'],
           ['Excel List', 'Clean sheet of all members']
-        ]
+        ],
+        tone: 'volt'
       };
     } else if (key === 'member-status') {
       var mm = (state.members || []).filter(function(x) { return x.id === extraId; })[0];
@@ -6354,32 +6437,36 @@
           cfg = {
             badge: 'PLAN FROZEN',
             title: 'Paused till ' + fmtDate(mm.frozenUntil),
-            body: 'Paused for ' + pDays + (pDays === 1 ? ' day' : ' days') + ' so far. When ' + mm.name + ' unfreezes, paused days are automatically added to their expiry date.'
+            body: 'Paused for ' + pDays + (pDays === 1 ? ' day' : ' days') + ' so far. When ' + mm.name + ' unfreezes, paused days are automatically added to their expiry date.',
+            tone: 'cyan'
           };
         } else if (mst.code === 'expired') {
           cfg = {
             badge: 'PLAN EXPIRED',
             title: 'Ended ' + Math.abs(dLeft) + (Math.abs(dLeft) === 1 ? ' day' : ' days') + ' ago',
             body: 'Tap Renew Plan to extend their membership, or use Override In to allow a one-time desk entry without marking fees paid.',
-            crimson: true
+            tone: 'crimson'
           };
         } else if (mst.code === 'expiring') {
           cfg = {
             badge: 'EXPIRING SOON',
             title: dLeft === 0 ? 'Expires today' : (dLeft + (dLeft === 1 ? ' day left' : ' days left')),
-            body: 'Valid till ' + fmtDate(mm.expiryDate) + '. Renewing now adds the new plan right after their current expiry date — zero days lost.'
+            body: 'Valid till ' + fmtDate(mm.expiryDate) + '. Renewing now adds the new plan right after their current expiry date — zero days lost.',
+            tone: 'volt'
           };
         } else if (mst.code === 'archived') {
           cfg = {
             badge: 'ARCHIVED',
             title: 'Hidden from daily Desk',
-            body: 'All past receipts stay safe in your revenue totals. Tap Restore Member anytime to bring ' + mm.name + ' back.'
+            body: 'All past receipts stay safe in your revenue totals. Tap Restore Member anytime to bring ' + mm.name + ' back.',
+            tone: 'volt'
           };
         } else {
           cfg = {
             badge: 'ACTIVE MEMBER',
             title: dLeft + (dLeft === 1 ? ' day remaining' : ' days remaining'),
-            body: 'Plan valid till ' + fmtDate(mm.expiryDate) + (mm.balanceDue > 0 ? (' · Pending balance: ' + fmtINR(mm.balanceDue) + '.') : ' · All fees paid.')
+            body: 'Plan valid till ' + fmtDate(mm.expiryDate) + (mm.balanceDue > 0 ? (' · Pending balance: ' + fmtINR(mm.balanceDue) + '.') : ' · All fees paid.'),
+            tone: 'volt'
           };
         }
       }
@@ -6393,22 +6480,28 @@
     var actHTML = cfg.action
       ? '<button type="button" class="bubble-action-btn" data-action="' + esc(cfg.action.act) + '">' + esc(cfg.action.label) + '</button>'
       : '';
+    var toneCls = cfg.tone === 'crimson' ? ' is-crimson' : (cfg.tone === 'cyan' ? ' is-cyan' : '');
+    var beakSVG = '<svg class="bubble-beak" viewBox="0 0 22 9" aria-hidden="true">' +
+      '<path d="M0 9 C6 9 8.5 1.8 11 1.2 C13.5 1.8 16 9 22 9 Z" fill="var(--beak-fill)"/>' +
+      '<path d="M0.5 9 C6 9 8.5 1.8 11 1.2 C13.5 1.8 16 9 21.5 9" fill="none" stroke="var(--beak-stroke)" stroke-width="1" stroke-linecap="round"/>' +
+    '</svg>';
 
     host.classList.remove('is-closing', 'is-visible');
-    host.innerHTML = '<div class="bubble-scrim" data-action="close-bubble"></div>' +
-      '<div class="bubble-card' + (cfg.crimson ? ' is-crimson' : '') + '" role="dialog" aria-modal="false">' +
-        '<span class="bubble-arrow" aria-hidden="true"></span>' +
-        '<div class="bubble-badge">' + esc(cfg.badge) + '</div>' +
+    host.innerHTML = '<div class="bubble-card' + toneCls + '" role="dialog" aria-modal="false">' +
+      beakSVG +
+      '<div class="bubble-inner">' +
+        '<div class="bubble-badge"><span class="bubble-dot"></span><span>' + esc(cfg.badge) + '</span></div>' +
         '<h3 class="bubble-title">' + esc(cfg.title) + '</h3>' +
         rowsHTML +
         '<div class="bubble-body">' + esc(cfg.body).replace(/\n/g, '<br/>') + '</div>' +
         actHTML +
-      '</div>';
+      '</div>' +
+    '</div>';
     host.classList.add('open');
     host.setAttribute('aria-hidden', 'false');
 
     var card = host.querySelector('.bubble-card');
-    var arrow = host.querySelector('.bubble-arrow');
+    var beak = host.querySelector('.bubble-beak');
     if (card) {
       var vw = window.innerWidth || 390;
       var vh = window.innerHeight || 844;
@@ -6416,28 +6509,30 @@
         ? triggerEl.getBoundingClientRect()
         : { left: vw / 2 - 20, right: vw / 2 + 20, top: vh / 2 - 20, bottom: vh / 2 + 20, width: 40, height: 40 };
 
-      // Temporarily position off-flow to measure exact rendered height
       card.style.left = '12px';
       card.style.top = '0px';
       var cw = card.offsetWidth || 280;
       var ch = card.offsetHeight || 130;
       var margin = 12;
-      var gap = 10;
+      var gap = 11;
+      var inAppShell = !ui.paywallOpen && document.getElementById('app-shell') && document.getElementById('app-shell').style.display !== 'none';
+      var bottomSafe = inAppShell && !getActiveModals().length ? 92 : 14;
+      var topSafe = 12;
 
       var anchorCX = rect.left + (rect.width / 2);
       var left = Math.round(anchorCX - (cw / 2));
       if (left < margin) left = margin;
       if (left + cw > vw - margin) left = Math.max(margin, vw - margin - cw);
 
-      var spaceBelow = vh - rect.bottom - margin;
-      var spaceAbove = rect.top - margin;
-      var placeAbove = (spaceBelow < ch + gap + 12) && (spaceAbove > spaceBelow);
+      var spaceBelow = vh - rect.bottom - bottomSafe;
+      var spaceAbove = rect.top - topSafe;
+      var placeAbove = (spaceBelow < ch + gap + 8) && (spaceAbove > spaceBelow);
       var top = placeAbove ? Math.round(rect.top - ch - gap) : Math.round(rect.bottom + gap);
-      if (top < margin) top = margin;
-      if (top + ch > vh - margin) top = Math.max(margin, vh - margin - ch);
+      if (top < topSafe) top = topSafe;
+      if (top + ch > vh - bottomSafe) top = Math.max(topSafe, vh - bottomSafe - ch);
 
       var arrowCenter = Math.round(anchorCX - left);
-      var arrowMin = 20, arrowMax = Math.max(arrowMin, cw - 20);
+      var arrowMin = 24, arrowMax = Math.max(arrowMin, cw - 24);
       if (arrowCenter < arrowMin) arrowCenter = arrowMin;
       if (arrowCenter > arrowMax) arrowCenter = arrowMax;
 
@@ -6445,7 +6540,7 @@
       card.style.left = left + 'px';
       card.style.top = top + 'px';
       card.style.transformOrigin = arrowCenter + 'px ' + (placeAbove ? '100%' : '0%');
-      if (arrow) arrow.style.left = (arrowCenter - 5) + 'px';
+      if (beak) beak.style.left = (arrowCenter - 11) + 'px';
       void card.offsetHeight;
     }
 
@@ -6454,8 +6549,12 @@
       ui.activePopEl = triggerEl;
       ui.activePopKey = key;
     }
+    bindPopListeners();
+    var openGen = ui.popGen;
     requestAnimationFrame(function() {
-      if (host.classList.contains('open')) host.classList.add('is-visible');
+      requestAnimationFrame(function() {
+        if (ui.popGen === openGen && host.classList.contains('open')) host.classList.add('is-visible');
+      });
     });
   }
 
@@ -7648,7 +7747,7 @@
       ui.fastAddTab = val === 'lead' ? 'lead' : 'member';
       ui.fastAddQROpen = false;
       var topFa = getTopModal();
-      if (topFa) refreshModalItem(topFa);
+      if (topFa) refreshModalItem(topFa, 'from-prev');
       return;
     }
     if (act === 'ld-set-trial') {
@@ -8695,13 +8794,7 @@
     }
   });
 
-  // Auto-dismiss anchored popover if user scrolls or resizes so it never floats detached
-  window.addEventListener('scroll', function() {
-    if (ui.activePopEl) closeInfoBubble(true);
-  }, { capture: true, passive: true });
-  window.addEventListener('resize', function() {
-    if (ui.activePopEl) closeInfoBubble(true);
-  }, { passive: true });
+  // Popover scroll/resize dismissal is bound dynamically only while a popover is open (0 idle scroll cost)
 
   // Escape key pops top modal cleanly; Enter submits Developer Passcode
   document.addEventListener('keydown', function(e) {
