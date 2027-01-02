@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.1.4" />
+<meta name="gymly-build" content="v1.2.0" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -153,16 +153,18 @@
   .fatal-stage { position: relative; width: 100%; max-width: 420px; margin: auto; }
   .fatal-giant, .auth-giant-word {
     position: relative; z-index: 1; text-align: center;
-    font-size: clamp(62px, 17vw, 82px); font-weight: 900;
-    letter-spacing: 0.08em; line-height: 0.84;
-    margin: 0 0 -2px; padding-left: 0.08em;
-    color: rgba(252, 165, 165, 0.28);
-    text-shadow: 0 0 34px rgba(239, 68, 68, 0.36);
+    font-size: clamp(46px, 14.2vw, 68px); font-weight: 200;
+    letter-spacing: 0.24em; line-height: 0.92;
+    margin: 0 0 -5px; padding-left: 0.24em;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(252, 165, 165, 0.28) 58%, rgba(252, 165, 165, 0.02) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
     pointer-events: none; user-select: none; white-space: nowrap;
   }
   [data-theme="light"] .fatal-giant, [data-theme="light"] .auth-giant-word {
-    color: rgba(185, 28, 28, 0.24);
-    text-shadow: 0 0 24px rgba(220, 38, 38, 0.16);
+    background: linear-gradient(180deg, rgba(15, 23, 18, 0.54) 0%, rgba(185, 28, 28, 0.28) 62%, rgba(185, 28, 28, 0.02) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
   }
   .fatal-details {
     margin-top: 14px; text-align: left; font-size: 11.5px; color: var(--muted);
@@ -191,51 +193,51 @@
   }
   .amb-desk {
     background-image:
-      radial-gradient(ellipse 92% 40% at 88% 4%, rgba(199, 255, 46, 0.17), rgba(77, 124, 15, 0.06) 46%, transparent 74%),
-      radial-gradient(ellipse 78% 38% at 6% 48%, rgba(163, 230, 53, 0.085), transparent 72%),
-      radial-gradient(ellipse 88% 34% at 62% 94%, rgba(199, 255, 46, 0.11), transparent 72%);
+      radial-gradient(ellipse 94% 44% at 86% 2%, rgba(199, 255, 46, 0.27), rgba(101, 163, 13, 0.11) 42%, transparent 74%),
+      radial-gradient(ellipse 82% 40% at 4% 48%, rgba(77, 124, 15, 0.20), rgba(54, 83, 20, 0.06) 46%, transparent 74%),
+      radial-gradient(ellipse 90% 36% at 62% 96%, rgba(199, 255, 46, 0.16), transparent 72%);
   }
   .amb-members {
     background-image:
-      radial-gradient(ellipse 90% 40% at 14% 8%, rgba(6, 182, 212, 0.15), rgba(14, 116, 144, 0.05) 48%, transparent 74%),
-      radial-gradient(ellipse 82% 38% at 94% 46%, rgba(199, 255, 46, 0.11), transparent 72%),
-      radial-gradient(ellipse 84% 32% at 42% 94%, rgba(56, 189, 248, 0.095), transparent 72%);
+      radial-gradient(ellipse 92% 44% at 12% 6%, rgba(6, 182, 212, 0.28), rgba(14, 116, 144, 0.11) 44%, transparent 74%),
+      radial-gradient(ellipse 84% 40% at 96% 48%, rgba(56, 189, 248, 0.18), rgba(30, 58, 138, 0.07) 48%, transparent 74%),
+      radial-gradient(ellipse 88% 34% at 44% 96%, rgba(103, 232, 249, 0.14), transparent 72%);
   }
   .amb-engage {
     background-image:
-      radial-gradient(ellipse 90% 42% at 82% 10%, rgba(34, 197, 94, 0.15), rgba(21, 128, 61, 0.05) 48%, transparent 74%),
-      radial-gradient(ellipse 78% 38% at 12% 56%, rgba(199, 255, 46, 0.10), transparent 72%),
-      radial-gradient(ellipse 84% 32% at 68% 92%, rgba(6, 182, 212, 0.10), transparent 72%);
+      radial-gradient(ellipse 92% 44% at 84% 8%, rgba(34, 197, 94, 0.27), rgba(15, 118, 110, 0.11) 44%, transparent 74%),
+      radial-gradient(ellipse 82% 40% at 8% 54%, rgba(20, 184, 166, 0.19), rgba(17, 94, 89, 0.07) 48%, transparent 74%),
+      radial-gradient(ellipse 86% 34% at 66% 94%, rgba(52, 211, 153, 0.14), transparent 72%);
   }
   .amb-owner {
     background-image:
-      radial-gradient(ellipse 92% 40% at 50% 4%, rgba(199, 255, 46, 0.14), transparent 72%),
-      radial-gradient(ellipse 80% 40% at 92% 54%, rgba(245, 158, 11, 0.11), rgba(180, 83, 9, 0.04) 48%, transparent 74%),
-      radial-gradient(ellipse 86% 32% at 16% 92%, rgba(199, 255, 46, 0.09), transparent 72%);
+      radial-gradient(ellipse 94% 44% at 50% 2%, rgba(245, 158, 11, 0.28), rgba(180, 83, 9, 0.11) 44%, transparent 74%),
+      radial-gradient(ellipse 84% 42% at 94% 52%, rgba(217, 119, 6, 0.20), rgba(120, 53, 15, 0.07) 48%, transparent 74%),
+      radial-gradient(ellipse 88% 34% at 14% 94%, rgba(251, 191, 36, 0.14), transparent 72%);
   }
   [data-theme="light"] .amb-desk {
     background-image:
-      radial-gradient(ellipse 90% 36% at 88% 2%, rgba(199, 255, 46, 0.28), transparent 72%),
-      radial-gradient(ellipse 78% 36% at 6% 48%, rgba(70, 96, 0, 0.07), transparent 72%),
-      radial-gradient(ellipse 84% 30% at 62% 96%, rgba(199, 255, 46, 0.18), transparent 72%);
+      radial-gradient(ellipse 92% 38% at 88% 2%, rgba(199, 255, 46, 0.32), rgba(132, 204, 22, 0.08) 46%, transparent 72%),
+      radial-gradient(ellipse 78% 38% at 4% 48%, rgba(70, 96, 0, 0.10), transparent 72%),
+      radial-gradient(ellipse 86% 32% at 62% 96%, rgba(199, 255, 46, 0.22), transparent 72%);
   }
   [data-theme="light"] .amb-members {
     background-image:
-      radial-gradient(ellipse 90% 36% at 14% 6%, rgba(6, 182, 212, 0.14), transparent 72%),
-      radial-gradient(ellipse 80% 36% at 92% 46%, rgba(199, 255, 46, 0.20), transparent 72%),
-      radial-gradient(ellipse 84% 30% at 42% 96%, rgba(6, 182, 212, 0.10), transparent 72%);
+      radial-gradient(ellipse 92% 38% at 12% 4%, rgba(6, 182, 212, 0.22), rgba(14, 165, 233, 0.07) 46%, transparent 72%),
+      radial-gradient(ellipse 82% 38% at 94% 46%, rgba(56, 189, 248, 0.16), transparent 72%),
+      radial-gradient(ellipse 86% 32% at 42% 96%, rgba(6, 182, 212, 0.14), transparent 72%);
   }
   [data-theme="light"] .amb-engage {
     background-image:
-      radial-gradient(ellipse 90% 36% at 82% 8%, rgba(34, 197, 94, 0.14), transparent 72%),
-      radial-gradient(ellipse 78% 36% at 12% 54%, rgba(199, 255, 46, 0.20), transparent 72%),
-      radial-gradient(ellipse 84% 30% at 68% 96%, rgba(6, 182, 212, 0.10), transparent 72%);
+      radial-gradient(ellipse 92% 38% at 84% 6%, rgba(34, 197, 94, 0.22), rgba(13, 148, 136, 0.07) 46%, transparent 72%),
+      radial-gradient(ellipse 80% 38% at 10% 54%, rgba(20, 184, 166, 0.15), transparent 72%),
+      radial-gradient(ellipse 86% 32% at 68% 96%, rgba(16, 185, 129, 0.14), transparent 72%);
   }
   [data-theme="light"] .amb-owner {
     background-image:
-      radial-gradient(ellipse 90% 36% at 50% 4%, rgba(199, 255, 46, 0.24), transparent 72%),
-      radial-gradient(ellipse 80% 36% at 92% 54%, rgba(245, 158, 11, 0.13), transparent 72%),
-      radial-gradient(ellipse 84% 30% at 16% 96%, rgba(199, 255, 46, 0.16), transparent 72%);
+      radial-gradient(ellipse 92% 38% at 50% 2%, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.07) 46%, transparent 72%),
+      radial-gradient(ellipse 82% 38% at 94% 52%, rgba(251, 191, 36, 0.16), transparent 72%),
+      radial-gradient(ellipse 86% 32% at 16% 96%, rgba(245, 158, 11, 0.14), transparent 72%);
   }
   .amb-grain {
     position: absolute; inset: 0; background-image: var(--grain); opacity: 0.45; pointer-events: none;
@@ -305,72 +307,121 @@
     background: var(--base); z-index: 36; pointer-events: none;
   }
 
-  /* Sticky Topbar — Crisp Smoked Obsidian Glass */
+  /* Enforce strict <=2 active backdrop-filter surfaces on ₹8k-₹15k Android */
+  body.spotlight-active .bnav,
+  body.modal-open .topbar,
+  body.modal-open .bnav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Sticky Topbar — Flagship 2-Zone Smoked Obsidian Glass */
   .topbar {
-    position: sticky; top: env(safe-area-inset-top); z-index: 30;
+    position: sticky; top: env(safe-area-inset-top); z-index: 38;
     background-color: var(--bar-bg);
-    padding: 10px 14px;
+    padding: 9px 14px;
     border-bottom: var(--rim);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.22);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .brand-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .brand-left { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1; }
   .brand-name {
-    font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em;
-    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 16px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.18;
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .gymly-pill {
-    font-size: 11px; font-weight: 900; letter-spacing: 0.05em; padding: 2px 7px;
-    border-radius: var(--r8); background: var(--a12); color: var(--ink);
-    border: 1px solid var(--a20); flex-shrink: 0;
+  .brand-sub {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.2;
+    padding: 0; background: none; border: none; text-align: left;
   }
-  .active-pill {
-    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: var(--pill);
-    background: var(--e1); color: var(--ink); border: var(--rim);
-    white-space: nowrap; flex-shrink: 0;
+  .brand-sub.is-offline { color: var(--warn-text); cursor: pointer; }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block;
+    background: var(--ok); box-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
   }
-  .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .status-dot.is-offline { background: var(--warn); box-shadow: 0 0 6px rgba(245, 158, 11, 0.72); }
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .header-add-btn {
-    width: 40px; height: 38px; border-radius: var(--pill);
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(199, 255, 46, 0.26) 38%, rgba(199, 255, 46, 0.10) 100%);
-    color: var(--ink);
-    border: 1px solid rgba(199, 255, 46, 0.55);
-    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), inset 0 -6px 12px rgba(199, 255, 46, 0.16), 0 4px 18px rgba(199, 255, 46, 0.22);
-    /* Nested blur removed — inherits topbar glass cleanly at 60 FPS */
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 16px rgba(199, 255, 46, 0.28);
     display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
   }
   [data-theme="light"] .header-add-btn {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.85) 0%, rgba(199, 255, 46, 0.62) 45%, rgba(199, 255, 46, 0.28) 100%);
-    color: var(--ink);
-    border-color: rgba(70, 96, 0, 0.36);
-    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), 0 4px 14px rgba(70, 96, 0, 0.16);
+    border-color: rgba(10, 10, 10, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 12px rgba(70, 96, 0, 0.22);
   }
-  .header-add-btn:active {
-    transform: scale(0.90);
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.28), 0 0 24px rgba(199, 255, 46, 0.34);
-  }
+  .header-add-btn:active { transform: scale3d(0.90, 0.90, 1); opacity: 0.92; }
   .role-pill {
-    height: 38px; padding: 0 12px; border-radius: var(--pill); font-size: 11.5px; font-weight: 800;
-    background: var(--e1); color: var(--mist); border: var(--rim);
+    height: 36px; padding: 0 11px; border-radius: var(--pill); font-size: 11.5px; font-weight: 800;
+    background: rgba(255, 255, 255, 0.06); color: var(--mist); border: var(--rim);
     box-shadow: inset 0 1px 0 var(--card-spec);
     white-space: nowrap; flex-shrink: 0; gap: 5px;
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.12s ease;
   }
-  .role-pill:active { transform: scale(0.96); }
+  [data-theme="light"] .role-pill { background: rgba(10, 10, 10, 0.04); }
+  .role-pill:active { transform: scale3d(0.96, 0.96, 1); }
   .role-pill.owner { background: var(--a12); color: var(--ink); border-color: var(--a20); }
   .role-pill.staff { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.35); }
 
+  /* GPU-Only Directional Tab Transitions & Micro-Animations (transform/opacity only) */
   @keyframes viewSlideIn {
-    0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.992); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  .main { padding: 14px 16px; flex: 1; }
-  .main.view-enter {
-    animation: viewSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+  @keyframes viewSlideRight {
+    0% { opacity: 0; transform: translate3d(18px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes viewSlideLeft {
+    0% { opacity: 0; transform: translate3d(-18px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes cardEnter {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes checkinSpring {
+    0% { transform: scale3d(0.92, 0.92, 1); }
+    55% { transform: scale3d(1.05, 1.05, 1); }
+    100% { transform: scale3d(1, 1, 1); }
+  }
+  @keyframes checkDrawMini {
+    from { stroke-dashoffset: 30; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes barRise {
+    0% { opacity: 0.25; transform: scaleY(0.05); }
+    100% { opacity: 1; transform: scaleY(1); }
+  }
+  @keyframes spotlightIn {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0) scale3d(0.99, 0.99, 1); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+  }
+  .main { padding: 14px 16px; flex: 1; position: relative; }
+  .main.view-enter { animation: viewSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .main.view-enter-right { animation: viewSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .main.view-enter-left { animation: viewSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  /* Stagger capped strictly at first 6 visible cards (Android 60 FPS guardrail) */
+  .main.view-enter .rich-card:nth-child(-n+6),
+  .main.view-enter-right .rich-card:nth-child(-n+6),
+  .main.view-enter-left .rich-card:nth-child(-n+6) {
+    animation: cardEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .main.view-enter .rich-card:nth-child(2), .main.view-enter-right .rich-card:nth-child(2), .main.view-enter-left .rich-card:nth-child(2) { animation-delay: 20ms; }
+  .main.view-enter .rich-card:nth-child(3), .main.view-enter-right .rich-card:nth-child(3), .main.view-enter-left .rich-card:nth-child(3) { animation-delay: 40ms; }
+  .main.view-enter .rich-card:nth-child(4), .main.view-enter-right .rich-card:nth-child(4), .main.view-enter-left .rich-card:nth-child(4) { animation-delay: 60ms; }
+  .main.view-enter .rich-card:nth-child(5), .main.view-enter-right .rich-card:nth-child(5), .main.view-enter-left .rich-card:nth-child(5) { animation-delay: 80ms; }
+  .main.view-enter .rich-card:nth-child(6), .main.view-enter-right .rich-card:nth-child(6), .main.view-enter-left .rich-card:nth-child(6) { animation-delay: 100ms; }
+  .checkin-pop { animation: checkinSpring 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .checkin-pop .ico path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: checkDrawMini 0.30s 0.06s ease-out forwards; }
+  .row-chev {
+    color: var(--muted); font-size: 18px; font-weight: 500; line-height: 1;
+    opacity: 0.72; padding-left: 2px; flex-shrink: 0;
   }
 
   /* Cards — Smoked-Glass Sheen + Specular Top Rim (Zero backdrop-filter + layout containment for 60 FPS) */
@@ -420,18 +471,27 @@
   }
   .empty-title { font-size: 14.5px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
 
-  /* Clear Hairline Pills & Status Badges */
+  /* Sleek Translucent Dot-Indicator Status Pills */
   .pill {
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center; gap: 5px;
     padding: 4px 9px; border-radius: var(--pill); font-size: 11px; font-weight: 800;
     white-space: nowrap; border: var(--rim);
   }
-  .pill-green { background: var(--ok-soft); color: var(--ok-text); border-color: rgba(34,197,94,0.28); }
+  .pill-status::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+    background: currentColor;
+  }
+  .pill-green { background: rgba(34, 197, 94, 0.12); color: var(--ok-text); border-color: rgba(34, 197, 94, 0.24); }
   .pill-volt { background: var(--a12); color: var(--ink); border-color: var(--a20); }
-  .pill-warn { background: var(--warn-soft); color: var(--warn-text); border-color: rgba(245,158,11,0.30); }
-  .pill-danger { background: var(--danger-soft); color: var(--danger-text); border-color: rgba(239,68,68,0.30); }
-  .pill-cyan { background: var(--cyan-soft); color: var(--cyan-text); border-color: rgba(6,182,212,0.30); }
-  .pill-muted { background: var(--e1); color: var(--muted); border: var(--rim); }
+  .pill-warn { background: rgba(245, 158, 11, 0.13); color: var(--warn-text); border-color: rgba(245, 158, 11, 0.28); }
+  .pill-danger { background: rgba(239, 68, 68, 0.13); color: var(--danger-text); border-color: rgba(239, 68, 68, 0.28); }
+  .pill-cyan { background: rgba(6, 182, 212, 0.13); color: var(--cyan-text); border-color: rgba(6, 182, 212, 0.28); }
+  .pill-muted { background: rgba(255, 255, 255, 0.05); color: var(--muted); border: var(--rim); }
+  [data-theme="light"] .pill-green { background: var(--ok-soft); border-color: rgba(21, 128, 61, 0.24); }
+  [data-theme="light"] .pill-warn { background: var(--warn-soft); border-color: rgba(180, 83, 9, 0.26); }
+  [data-theme="light"] .pill-danger { background: var(--danger-soft); border-color: rgba(220, 38, 38, 0.24); }
+  [data-theme="light"] .pill-cyan { background: var(--cyan-soft); border-color: rgba(3, 105, 161, 0.24); }
+  [data-theme="light"] .pill-muted { background: var(--e1); }
 
   /* Buttons — 44px Min Tap Targets & Volt Lime Primary CTA */
   .btn {
@@ -643,9 +703,14 @@
     transform: translate3d(0, -10px, 0) scale3d(0.95, 0.95, 1);
     opacity: 0.72;
   }
+  .modal-sheet.is-dragging { transition: none !important; }
   .sheet-handle {
     width: 40px; height: 4px; border-radius: var(--pill);
     background: var(--e2); margin: 9px auto 0; flex-shrink: 0;
+    position: relative; touch-action: none; cursor: grab;
+  }
+  .sheet-handle::after {
+    content: ""; position: absolute; left: -36px; right: -36px; top: -10px; bottom: -14px;
   }
   .modal-head {
     padding: 12px 16px 14px; border-bottom: var(--rim);
@@ -752,6 +817,11 @@
     width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px;
     background: var(--accent); min-height: 3px;
     border: 1px solid var(--a20);
+    transform-origin: bottom center;
+  }
+  .chart-bars.bars-rise .bar-fill {
+    animation: barRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--bi, 0) * 25ms);
   }
   .bar-fill.zero { background: var(--e1); border-color: transparent; min-height: 4px; }
   .bar-col.sel .bar-fill { box-shadow: 0 0 0 2px var(--text); }
@@ -1134,20 +1204,100 @@
     background: var(--cyan-soft); border: 1px solid rgba(6, 182, 212, 0.30);
     color: var(--cyan-text); font-size: 12px; font-weight: 800; width: 100%; text-align: left;
   }
+  /* Spotlight Desk Search (60 FPS 6px Scrim + Frozen Underlying View) */
+  .desk-spotlight-scrim {
+    position: fixed; inset: 0; z-index: 34;
+    background: rgba(5, 6, 8, 0.64);
+    -webkit-backdrop-filter: blur(6px) saturate(135%);
+    backdrop-filter: blur(6px) saturate(135%);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.16s ease;
+    will-change: opacity;
+  }
+  [data-theme="light"] .desk-spotlight-scrim { background: rgba(238, 240, 233, 0.70); }
+  body.spotlight-active .desk-spotlight-scrim { opacity: 1; pointer-events: auto; }
+  .desk-search-stage { position: relative; z-index: 36; margin-bottom: 12px; }
+  .desk-body {
+    transition: opacity 0.18s ease, transform 0.20s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: top center;
+  }
+  body.spotlight-active .desk-body {
+    opacity: 0.24; transform: scale3d(0.985, 0.985, 1); pointer-events: none;
+  }
+  .spotlight-panel {
+    margin-top: 8px; border-radius: var(--r16); overflow: hidden;
+    background-color: var(--sheet-bg); background-image: var(--card-sheen);
+    border: var(--rim);
+    box-shadow: inset 0 1px 0 var(--spec-top), 0 18px 42px rgba(0, 0, 0, 0.48);
+    animation: spotlightIn 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  [data-theme="light"] .spotlight-panel {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 14px 34px rgba(15, 23, 12, 0.14);
+  }
+  .spotlight-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 14px; text-align: left; cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: transform 0.1s ease, background-color 0.12s ease;
+  }
+  .spotlight-row:last-child { border-bottom: none; }
+  .spotlight-row:active { transform: scale3d(0.985, 0.985, 1); background-color: var(--a6); }
+  .spotlight-main { min-width: 0; flex: 1; }
+  .spotlight-name { font-size: 14px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spotlight-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .spotlight-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .spotlight-empty {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px 10px 14px;
+  }
+  .spotlight-empty-txt {
+    font-size: 12.5px; font-weight: 700; color: var(--muted);
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .spotlight-empty-txt b { color: var(--text); }
+
+  /* Member Profile 3-Tier Hierarchy */
+  .profile-tier-label {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin: 0 2px 7px;
+  }
+  .profile-admin-tier {
+    margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border);
+  }
+  .profile-admin-tier .btn {
+    min-height: 40px; font-size: 12.5px; opacity: 0.92;
+  }
+
   @media (max-width: 420px) {
-    .topbar { padding: 8px 10px; gap: 6px; }
-    .topbar .gymly-pill { display: none; }
-    .brand-left { gap: 5px; }
-    .brand-name { font-size: 14.5px; }
-    .active-pill { font-size: 10.5px; padding: 3px 7px; }
-    .topbar-right { gap: 5px; }
-    .header-add-btn { width: 36px; height: 34px; }
-    .role-pill { height: 34px; padding: 0 9px; font-size: 11px; gap: 4px; }
+    .topbar { padding: 8px 12px; gap: 8px; }
+    .brand-name { font-size: 15px; }
+    .brand-sub { font-size: 10.5px; }
+    .topbar-right { gap: 6px; }
+    .header-add-btn { width: 36px; height: 36px; }
+    .role-pill { height: 34px; padding: 0 10px; font-size: 11px; gap: 4px; }
     .main { padding: 12px 12px; }
     .seg button { font-size: 11.5px; padding: 6px 4px; }
     .modal-body .grid-2 .btn { font-size: 12px; padding: 9px 8px; gap: 5px; }
     .card .grid-2 .btn-sm { font-size: 11.5px; padding: 8px 8px; }
     .btn-sm { padding: 8px 10px; font-size: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .desk-spotlight-scrim {
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+      background: rgba(5, 6, 8, 0.88);
+    }
+    [data-theme="light"] .desk-spotlight-scrim { background: rgba(238, 240, 233, 0.92); }
+    .main.view-enter, .main.view-enter-right, .main.view-enter-left,
+    .main.view-enter .rich-card, .main.view-enter-right .rich-card, .main.view-enter-left .rich-card,
+    .checkin-pop, .checkin-pop .ico path, .chart-bars.bars-rise .bar-fill,
+    .spotlight-panel, .done-circle, .done-path {
+      animation: none !important;
+      stroke-dashoffset: 0 !important;
+    }
+    .amb-layer, .desk-body, .modal-sheet, .modal-scrim, .toast, .seg-ind, .dock-ind {
+      transition-duration: 0.01ms !important;
+    }
   }
 </style>
 </head>
@@ -1172,7 +1322,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.1.4';
+  var APP_BUILD = 'v1.2.0';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -3188,10 +3338,17 @@
     lastUpdateCheck: 0,
     fastAddTab: 'member',
     fastAddLeadId: null,
+    fastAddPrefill: null,
     leadTrialDays: 0,
     renewGymlyCycle: 'annual',
-    renewGymlyUpiOpen: false
+    renewGymlyUpiOpen: false,
+    prevTabIdx: 0,
+    tabDir: 0,
+    justCheckedInId: null,
+    justCheckedInTimer: null,
+    chartAnimated: false
   };
+  var TAB_ORDER = { desk: 0, members: 1, engage: 2, owner: 3 };
   var FP_COOLDOWN_KEY = 'gymly_fp_cooldown_v1';
   function getForgotCooldownUntil() {
     var stored = 0;
@@ -3446,6 +3603,59 @@
     }
   }
 
+  function attachSheetSwipeDismiss(sheet, item) {
+    if (!sheet || sheet._swipeBound) return;
+    sheet._swipeBound = true;
+    var startY = 0, startX = 0, dy = 0, startTs = 0, dragging = false, tracking = false;
+    sheet.addEventListener('touchstart', function(ev) {
+      if (item.closing || item._removed || !ev.touches || !ev.touches[0]) return;
+      var t = ev.target;
+      if (t.closest('button, input, select, textarea, a')) return;
+      var inHandle = !!t.closest('.sheet-handle');
+      var inHead = !!t.closest('.modal-head');
+      if (!inHandle && !inHead) return;
+      startY = ev.touches[0].clientY;
+      startX = ev.touches[0].clientX;
+      startTs = Date.now();
+      dy = 0; dragging = false; tracking = true;
+    }, { passive: true });
+    sheet.addEventListener('touchmove', function(ev) {
+      if (!tracking || !ev.touches || !ev.touches[0]) return;
+      var curY = ev.touches[0].clientY - startY;
+      var curX = ev.touches[0].clientX - startX;
+      if (!dragging) {
+        if (curY > 6 && curY > Math.abs(curX)) {
+          dragging = true;
+          sheet.classList.add('is-dragging');
+        } else if (Math.abs(curX) > 12 || curY < -10) {
+          tracking = false;
+          return;
+        }
+      }
+      if (dragging) {
+        dy = Math.max(0, curY);
+        sheet.style.transform = 'translate3d(0, ' + dy + 'px, 0)';
+      }
+    }, { passive: true });
+    var finishDrag = function() {
+      if (!tracking) return;
+      tracking = false;
+      if (!dragging) return;
+      dragging = false;
+      sheet.classList.remove('is-dragging');
+      var elapsed = Math.max(1, Date.now() - startTs);
+      var velocity = dy / elapsed;
+      if (dy > 86 || (dy > 38 && velocity > 0.45)) {
+        sheet.style.transform = '';
+        popModal(true);
+      } else {
+        sheet.style.transform = '';
+      }
+    };
+    sheet.addEventListener('touchend', finishDrag, { passive: true });
+    sheet.addEventListener('touchcancel', finishDrag, { passive: true });
+  }
+
   function pushModal(opts) {
     var cfg = typeof opts === 'string'
       ? { key: 'modal-' + Date.now(), buildHtml: function() { return opts; } }
@@ -3484,6 +3694,7 @@
     host.appendChild(layer);
     host.classList.add('open');
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open');
 
     if (typeof item.onMount === 'function') item.onMount();
     syncAllSegs(layer, false);
@@ -3492,6 +3703,7 @@
     void layer.offsetHeight;
 
     var sheet = layer.querySelector('.modal-sheet');
+    attachSheetSwipeDismiss(sheet, item);
     if (typeof item.onAfterSlide === 'function') runAfterSlide(item, sheet);
 
     // Start scrim fade, under-sheet scale-back, and incoming slide on the EXACT SAME frame
@@ -3529,6 +3741,7 @@
       var host = document.getElementById('modal-host');
       if (host) host.classList.remove('open', 'has-active');
       document.body.style.overflow = '';
+      document.body.classList.remove('modal-open');
     } else {
       syncModalStackClasses();
     }
@@ -3581,6 +3794,7 @@
         host.querySelectorAll('.modal-layer').forEach(function(el) { if (el.parentNode) el.parentNode.removeChild(el); });
       }
       document.body.style.overflow = '';
+      document.body.classList.remove('modal-open');
       ui.collectQROpen = false;
       ui.renewQROpen = false;
       ui.fastAddQROpen = false;
@@ -4244,24 +4458,24 @@
         '<div class="auth-card is-locked">' +
           '<div class="auth-meta-bar">' +
             '<span class="auth-brand-mark">GYMLY</span>' +
-            '<span class="auth-shift-txt"><span class="pulse-dot bad"></span><span>Subscription Paused</span></span>' +
+            '<span class="auth-shift-txt"><span class="pulse-dot bad"></span><span>Account Held</span></span>' +
           '</div>' +
           '<div class="auth-head" style="margin-bottom:14px;">' +
-            '<h1 class="auth-title">' + (isOwnerAcc ? 'Workspace paused' : 'Desk paused') + '</h1>' +
+            '<h1 class="auth-title">' + (isOwnerAcc ? 'Your desk skipped renewal day.' : 'Desk on hold.') + '</h1>' +
             '<p class="auth-tagline">' +
               (isOwnerAcc
-                ? ('<b>' + esc(state.settings.gymName || 'Your gym') + '</b> needs an active plan to resume front-desk ops.')
+                ? ('All records for <b>' + esc(state.settings.gymName || 'your gym') + '</b> are safe and waiting.')
                 : ('Please ask your Gym Owner to renew GYMLY for <b>' + esc(state.settings.gymName || 'your gym') + '</b>. All member data is safe.')) +
             '</p>' +
           '</div>' +
-          (isOwnerAcc ? '<div class="wit-note">Your paper register misses you. Don\'t go back to it.</div>' : '') +
+          (isOwnerAcc ? '<div class="wit-note">Usually your members dodge the renewal date. Funny how the tables have turned.</div>' : '') +
           proofTilesHTML +
           '<div class="banner warn" style="margin-bottom:12px;">' +
             ((eb.paidUntil && eb.daysLeft !== null && eb.daysLeft < 0)
-              ? ('Plan expired on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly once confirmed.')
+              ? ('Plan ended on ' + fmtDate(eb.paidUntil) + ' &middot; Unlocks instantly once confirmed.')
               : (eb.paidUntil && eb.daysLeft === 0)
-              ? 'Plan expired today &middot; Unlocks instantly once confirmed.'
-              : 'Subscription paused &middot; Unlocks instantly once confirmed.') +
+              ? 'Plan ended today &middot; Unlocks instantly once confirmed.'
+              : 'All member data safe &middot; Unlocks instantly once confirmed.') +
           '</div>' +
           (isOwnerAcc
             ? '<button class="auth-cta" style="margin-bottom:9px;" data-action="open-renew-gymly">Renew GYMLY &rarr;</button>' +
@@ -4329,6 +4543,7 @@
       var shellEl = document.getElementById('app-shell');
       var isAllowedIn = (cloud.connected || ui.demoMode) && !ui.founderOverlay;
       if (!isAllowedIn) {
+        document.body.classList.remove('spotlight-active');
         if (shellEl) shellEl.style.display = 'none';
         if (gateEl) {
           gateEl.style.display = 'flex';
@@ -4338,6 +4553,7 @@
       }
       var ebShell = getEffectiveBilling();
       if (ebShell.isPaused) {
+        document.body.classList.remove('spotlight-active');
         if (shellEl) shellEl.style.display = 'none';
         if (gateEl) {
           gateEl.style.display = 'flex';
@@ -4354,13 +4570,12 @@
       }
       if (ui.demoMode && !cloud.connected) {
         topBanners += '<div class="demo-bar"><span>Demo Mode · Resets on Refresh</span><div class="row" style="gap:6px;"><button data-action="reset-demo">Reset</button><button data-action="exit-demo">Exit</button></div></div>';
-      } else if (cloud.connected && !cloud.online) {
-        topBanners += '<div class="demo-bar"><span>Offline · Saved locally, will sync automatically</span><button data-action="open-cloud-auth">Status</button></div>';
       }
       document.getElementById('demo-bar-host').innerHTML = topBanners;
 
       var activeCnt = getActiveMemberCount();
-      var topbarKey = state.settings.gymName + '|' + activeCnt + '|' + (ui.role || 'locked') + '|' + (isCloudStaff() ? 'cs' : (isCloudOwner() ? 'co' : 'dm'));
+      var isOffHeader = !!(cloud.connected && !cloud.online);
+      var topbarKey = state.settings.gymName + '|' + activeCnt + '|' + (ui.role || 'locked') + '|' + (isCloudStaff() ? 'cs' : (isCloudOwner() ? 'co' : 'dm')) + '|' + (isOffHeader ? 'off' : 'on');
       if (ui.lastTopbarKey !== topbarKey) {
         ui.lastTopbarKey = topbarKey;
         var roleBtn = isCloudStaff()
@@ -4373,11 +4588,14 @@
           ? '<button class="role-pill staff" data-action="lock-session">' + ico('lock', 13) + '<span>Staff · Lock</span></button>'
           : '<button class="role-pill" data-action="nav" data-tab="owner">' + ico('lock', 13) + '<span>Locked</span></button>';
 
+        var sublineHTML = isOffHeader
+          ? '<button class="brand-sub is-offline" data-action="open-cloud-auth"><span class="status-dot is-offline"></span><span>Offline &middot; ' + activeCnt + ' active</span></button>'
+          : '<div class="brand-sub"><span class="status-dot"></span><span>' + activeCnt + ' active</span></div>';
+
         document.getElementById('topbar').innerHTML =
           '<div class="brand-left">' +
             '<span class="brand-name">' + esc(state.settings.gymName) + '</span>' +
-            '<span class="gymly-pill">GYMLY</span>' +
-            '<span class="active-pill">' + activeCnt + ' Active</span>' +
+            sublineHTML +
           '</div>' +
           '<div class="topbar-right">' +
             '<button id="header-add-btn" class="header-add-btn" data-action="open-fast-add" aria-label="Add Member" title="Add Member">' + ico('plus', 19) + '</button>' +
@@ -4388,18 +4606,22 @@
       var main = document.getElementById('main');
       var viewKey = ui.tab + ':' + (ui.tab === 'engage' ? ui.engageSub : (ui.tab === 'owner' ? (ui.role ? ui.ownerSub : 'pin') : ''));
       var viewChanged = ui.lastViewKey !== '' && ui.lastViewKey !== viewKey;
+      ui.chartAnimated = (viewKey === 'owner:overview' && ui.lastViewKey !== 'owner:overview');
       ui.lastViewKey = viewKey;
       if (ui.tab === 'desk') main.innerHTML = renderDesk();
       else if (ui.tab === 'members') main.innerHTML = renderMembers();
       else if (ui.tab === 'engage') main.innerHTML = renderEngage();
       else main.innerHTML = renderOwner();
+      document.body.classList.toggle('spotlight-active', ui.tab === 'desk' && ui.deskSearch.trim().length > 0);
       if (ui.tab === 'owner' && ui.role === 'owner' && ui.ownerSub === 'settings' && document.getElementById('set-phone')) {
         validatePhoneField('set-phone', 'set-phone-badge', 'set-phone-hint', { optional: true, strictTen: true });
       }
       if (viewChanged) {
-        main.classList.remove('view-enter');
+        main.classList.remove('view-enter', 'view-enter-right', 'view-enter-left');
         void main.offsetWidth;
-        main.classList.add('view-enter');
+        var animCls = ui.tabDir > 0 ? 'view-enter-right' : (ui.tabDir < 0 ? 'view-enter-left' : 'view-enter');
+        ui.tabDir = 0;
+        main.classList.add(animCls);
       }
 
       requestAnimationFrame(function() {
@@ -4419,22 +4641,23 @@
     today = today || getISTDate();
     var hideActions = !!(opts && opts.hideActions);
     var st = getMemberStatus(m, today), shiftVisit = getMemberShiftVisit(m, today), primaryBtn = '';
+    var popCls = (ui.justCheckedInId && ui.justCheckedInId === m.id) ? ' checkin-pop' : '';
     if (m.archived) {
       primaryBtn = ui.role === 'owner'
         ? '<button class="btn btn-primary btn-sm" data-action="restore-member" data-id="' + esc(m.id) + '">Restore</button>'
-        : '<span class="sub-txt">Tap for profile</span>';
+        : '<span class="row-chev" aria-hidden="true">&#8250;</span>';
     } else if (m.balanceDue > 0) {
       primaryBtn = '<button class="btn btn-warn btn-sm" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + '</button>';
     } else if (st.code === 'expired') {
       primaryBtn = shiftVisit
-        ? '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>'
+        ? '<button class="btn btn-secondary btn-sm' + popCls + '" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>'
         : '<button class="btn btn-danger btn-sm" data-action="override-checkin" data-id="' + esc(m.id) + '">' + ico('warn', 15) + '<span>Override</span></button>';
     } else if (st.code === 'expiring') {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="open-renew" data-id="' + esc(m.id) + '">Renew</button>';
     } else if (st.code === 'frozen') {
       primaryBtn = '<button class="btn btn-info btn-sm" data-action="unfreeze-checkin" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>Unfreeze</span></button>';
     } else if (shiftVisit) {
-      primaryBtn = '<button class="btn btn-secondary btn-sm" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>';
+      primaryBtn = '<button class="btn btn-secondary btn-sm' + popCls + '" style="color:var(--ok-text);border-color:rgba(34,197,94,0.28);background:var(--ok-soft);" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('check', 15) + '<span>In · ' + esc(fmtTime12(shiftVisit.time)) + '</span></button>';
     } else {
       primaryBtn = '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-id="' + esc(m.id) + '">' + ico('checkin', 15) + '<span>Check In</span></button>';
     }
@@ -4444,34 +4667,49 @@
           '<div class="rich-title">' + esc(m.name) + '</div>' +
           '<div class="rich-meta">' + esc(m.id) + ' · ' + esc(planLabel(m.planKey)) + ' · <span class="nowrap-date">Valid till ' + fmtDate(m.expiryDate) + '</span></div>' +
         '</div>' +
-        '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
+        '<span class="pill pill-status ' + st.cls + '">' + esc(st.label) + '</span>' +
       '</div>' +
       '<div class="rich-actions">' +
-        '<div>' + (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '<span class="sub-txt">' + esc(m.batch.toUpperCase()) + '</span>') + '</div>' +
-        (hideActions ? '<span class="sub-txt" style="font-weight:700;">Tap for profile</span>' : ('<div class="row">' + primaryBtn + '</div>')) +
+        '<div>' + (m.balanceDue > 0 ? '<span class="pill pill-status pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '<span class="sub-txt">' + esc(m.batch.toUpperCase()) + '</span>') + '</div>' +
+        (hideActions ? '<span class="row-chev" aria-hidden="true">&#8250;</span>' : ('<div class="row">' + primaryBtn + '</div>')) +
       '</div>' +
     '</div>';
   }
 
   /* ---------- 12. TAB 1 — DESK ---------- */
   function renderDeskSearchHTML() {
-    var q = ui.deskSearch.trim().toLowerCase().replace(/^gymly:member:/i, '');
+    var rawQ = ui.deskSearch.trim();
+    var q = rawQ.toLowerCase().replace(/^gymly:member:/i, '');
     if (!q) return '';
+    var today = getISTDate();
     var hits = sortMembersAZ(state.members.filter(function(m) {
       return !m.archived && (m.name.toLowerCase().indexOf(q) !== -1 || m.id.toLowerCase().indexOf(q) !== -1 || m.phone.indexOf(q) !== -1);
     })).slice(0, 8);
     if (!hits.length) {
-      return '<div class="card empty-state" style="padding:20px 14px;">' +
-        '<div class="empty-ico">' + ico('search', 22) + '</div>' +
-        '<div class="empty-title">No results for "' + esc(ui.deskSearch) + '"</div>' +
-        '<div class="sub-txt" style="margin-bottom:12px;">Check the spelling or add them as a new member.</div>' +
-        '<div class="row" style="justify-content:center;">' +
-          '<button class="btn btn-secondary btn-sm" data-action="clear-desk-search">Clear Search</button>' +
-          '<button class="btn btn-primary btn-sm" data-action="open-fast-add">' + ico('plus', 15) + '<span>Add Member</span></button>' +
+      return '<div class="spotlight-panel">' +
+        '<div class="spotlight-empty">' +
+          '<span class="spotlight-empty-txt">No match for <b>"' + esc(rawQ) + '"</b></span>' +
+          '<button class="btn btn-primary btn-xs" data-action="open-fast-add-prefill">' + ico('plus', 13) + '<span>Add</span></button>' +
         '</div>' +
       '</div>';
     }
-    return hits.map(function(m) { return renderMemberCard(m, null, { hideActions: true }); }).join('');
+    return '<div class="spotlight-panel">' +
+      hits.map(function(m) {
+        var st = getMemberStatus(m, today);
+        var badgeCls = m.balanceDue > 0 ? 'pill-warn' : st.cls;
+        var badgeLbl = m.balanceDue > 0 ? ('Due ' + fmtINR(m.balanceDue)) : st.label;
+        return '<button class="spotlight-row" data-action="open-member" data-id="' + esc(m.id) + '">' +
+          '<div class="spotlight-main">' +
+            '<div class="spotlight-name">' + esc(m.name) + '</div>' +
+            '<div class="spotlight-meta">' + esc(m.id) + ' &middot; ' + esc(formatPhone91(m.phone)) + '</div>' +
+          '</div>' +
+          '<span class="spotlight-right">' +
+            '<span class="pill pill-status ' + badgeCls + '">' + esc(badgeLbl) + '</span>' +
+            '<span class="row-chev" aria-hidden="true">&#8250;</span>' +
+          '</span>' +
+        '</button>';
+      }).join('') +
+    '</div>';
   }
 
   function renderTrialLeadCard(l, today) {
@@ -4485,7 +4723,7 @@
             (l.trialEnds ? (' · Till ' + fmtDate(l.trialEnds)) : '') +
           '</div>' +
         '</div>' +
-        '<span class="pill ' + tb.cls + '">' + esc(tb.label) + '</span>' +
+        '<span class="pill pill-status ' + tb.cls + '">' + esc(tb.label) + '</span>' +
       '</div>' +
       '<div class="row" style="flex-wrap:wrap;margin-top:8px;">' +
         (l.stage !== 'Trial Done' ? '<button class="btn btn-info btn-xs" data-action="lead-trial" data-id="' + esc(l.id) + '">Mark Trial Done</button>' : '') +
@@ -4530,24 +4768,29 @@
            ? filtered.map(function(a) { return renderMemberCard(a.member, today); }).join('')
            : '<div class="card empty-state"><div class="empty-ico">' + ico('checkin', 22) + '</div><div class="empty-title">' + (ui.deskFilter === 'dues' ? 'Zero dues pending.' : 'All clear in this queue') + '</div><div>' + (ui.deskFilter === 'dues' ? 'Is this even a real gym?' : 'Nobody owes you money right now.') + '</div></div>'));
 
-    return '<div class="search-wrap" style="margin-bottom:12px;">' +
-      '<span class="search-ico">' + ico('search', 16) + '</span>' +
-      '<input id="desk-search-input" class="input" type="search" enterkeyhint="search" placeholder="Search name, phone, ID, or QR..." value="' + esc(ui.deskSearch) + '" />' +
-      '<button id="desk-search-clear" class="search-clear ' + clearDeskCls + '" data-action="clear-desk-search" aria-label="Clear search">' + ico('close', 14) + '</button>' +
-    '</div>' +
-    '<div id="desk-search-results">' + renderDeskSearchHTML() + '</div>' +
-    '<div class="card" style="padding:12px 14px;">' +
-      '<div class="section-head" style="margin:0 0 8px;"><span>Today\'s Check-Ins (IST)</span><span>Tap to inspect</span></div>' +
-      '<div class="grid-3">' +
-        '<button class="btn btn-secondary btn-sm" data-action="open-shift" data-shift="morning">Morning ' + mCnt + '</button>' +
-        '<button class="btn btn-secondary btn-sm" data-action="open-shift" data-shift="evening">Evening ' + eCnt + '</button>' +
-        '<button class="btn btn-primary btn-sm" data-action="open-shift" data-shift="all">Total ' + cis.length + '</button>' +
+    return '<div class="desk-spotlight-scrim" data-action="dismiss-desk-spotlight" aria-hidden="true"></div>' +
+    '<div class="desk-search-stage">' +
+      '<div class="search-wrap">' +
+        '<span class="search-ico">' + ico('search', 16) + '</span>' +
+        '<input id="desk-search-input" class="input" type="search" enterkeyhint="search" placeholder="Search member..." value="' + esc(ui.deskSearch) + '" />' +
+        '<button id="desk-search-clear" class="search-clear ' + clearDeskCls + '" data-action="clear-desk-search" aria-label="Clear search">' + ico('close', 14) + '</button>' +
       '</div>' +
+      '<div id="desk-search-results">' + renderDeskSearchHTML() + '</div>' +
     '</div>' +
-    '<div class="h-scroll-wrap"><div class="h-scroll">' +
-      pills.map(function(p) { return '<button class="chip ' + (ui.deskFilter === p[0] ? 'active' : '') + '" data-action="set-desk-filter" data-val="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
-    '</div></div>' +
-    queueHTML;
+    '<div class="desk-body">' +
+      '<div class="card" style="padding:12px 14px;">' +
+        '<div class="section-head" style="margin:0 0 8px;"><span>Today</span><span>' + cis.length + '</span></div>' +
+        '<div class="grid-3">' +
+          '<button class="btn btn-secondary btn-sm" data-action="open-shift" data-shift="morning">Morning ' + mCnt + '</button>' +
+          '<button class="btn btn-secondary btn-sm" data-action="open-shift" data-shift="evening">Evening ' + eCnt + '</button>' +
+          '<button class="btn btn-primary btn-sm" data-action="open-shift" data-shift="all">Total ' + cis.length + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="h-scroll-wrap"><div class="h-scroll">' +
+        pills.map(function(p) { return '<button class="chip ' + (ui.deskFilter === p[0] ? 'active' : '') + '" data-action="set-desk-filter" data-val="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
+      '</div></div>' +
+      queueHTML +
+    '</div>';
   }
 
   /* ---------- 13. TAB 2 — MEMBERS ---------- */
@@ -4590,15 +4833,10 @@
 
   function renderMembers() {
     var pills = [['all','All'],['active','Active'],['expiring','Expiring'],['expired','Expired'],['dues','Dues'],['frozen','Frozen'],['archived','Archived']];
-    var isFilt = ui.memberStatus !== 'all' || ui.memberSearch.trim() !== '';
     var clearMemCls = ui.memberSearch ? '' : 'hidden';
-    return '<div class="row-between" style="margin-bottom:10px;">' +
-      '<h2 style="margin:0;font-size:18px;font-weight:900;">Members <span class="sub-txt" style="font-weight:700;">(A–Z)</span></h2>' +
-      (isFilt ? '<button class="btn btn-secondary btn-xs" data-action="reset-member-filters">Reset Filters</button>' : '<span class="sub-txt">' + state.members.filter(function(m){return !m.archived;}).length + ' total</span>') +
-    '</div>' +
-    '<div class="search-wrap" style="margin-bottom:10px;">' +
+    return '<div class="search-wrap" style="margin-bottom:10px;">' +
       '<span class="search-ico">' + ico('search', 16) + '</span>' +
-      '<input id="member-search-input" class="input" type="search" enterkeyhint="search" placeholder="Search name, phone, or ID..." value="' + esc(ui.memberSearch) + '" />' +
+      '<input id="member-search-input" class="input" type="search" enterkeyhint="search" placeholder="Search member..." value="' + esc(ui.memberSearch) + '" />' +
       '<button id="member-search-clear" class="search-clear ' + clearMemCls + '" data-action="clear-member-search" aria-label="Clear search">' + ico('close', 14) + '</button>' +
     '</div>' +
     '<div class="h-scroll-wrap"><div class="h-scroll">' +
@@ -4633,12 +4871,12 @@
         return '<div class="rich-card">' +
           '<div class="rich-top">' +
             '<div><div class="rich-title">' + esc(a.member.name) + '</div><div class="rich-meta">' + esc(a.member.id) + ' · ' + esc(formatPhone91(a.member.phone)) + '</div></div>' +
-            (sent ? '<span class="pill pill-green">' + ico('check', 12) + '<span>Sent</span></span>' : '<span class="pill ' + a.status.cls + '">' + esc(a.status.label) + '</span>') +
+            (sent ? '<span class="pill pill-green">' + ico('check', 12) + '<span>Sent</span></span>' : '<span class="pill pill-status ' + a.status.cls + '">' + esc(a.status.label) + '</span>') +
           '</div>' +
           '<div class="sub-txt" style="background:var(--e1);padding:9px 10px;border-radius:10px;margin:8px 0;color:var(--mist);">' + esc(txt) + '</div>' +
           '<div class="grid-2">' +
             '<button class="btn btn-primary btn-sm" data-action="send-rem-wa" data-id="' + esc(a.member.id) + '" data-kind="' + esc(a.primaryKind) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button>' +
-            '<button class="btn btn-secondary btn-sm" data-action="share-rem-ios" data-id="' + esc(a.member.id) + '" data-kind="' + esc(a.primaryKind) + '">Share / Copy (iOS)</button>' +
+            '<button class="btn btn-secondary btn-sm" data-action="share-rem-ios" data-id="' + esc(a.member.id) + '" data-kind="' + esc(a.primaryKind) + '">Share</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -4655,7 +4893,7 @@
           return '<div class="rich-card">' +
             '<div class="rich-top">' +
               '<div style="min-width:0;flex:1;"><div class="rich-title">' + esc(l.name) + '</div><div class="rich-meta">' + esc(formatPhone91(l.phone)) + ' · ' + esc(planLabel(l.planKey)) + (l.trialEnds ? (' · Trial till ' + fmtDate(l.trialEnds)) : '') + '</div></div>' +
-              '<span class="pill ' + cls + '">' + esc(stageLbl) + '</span>' +
+              '<span class="pill pill-status ' + cls + '">' + esc(stageLbl) + '</span>' +
             '</div>' +
             '<div class="row" style="flex-wrap:wrap;margin-top:8px;">' +
               (l.stage !== 'Trial Done' && l.stage !== 'Lost' ? '<button class="btn btn-info btn-xs" data-action="lead-trial" data-id="' + esc(l.id) + '">Mark Trial Done</button>' : '') +
@@ -4672,7 +4910,7 @@
     var gLink = state.settings.waGroupLink || '';
     var defMsg = 'Notice from ' + state.settings.gymName + ': The gym will remain closed tomorrow for the public holiday. Regular timings resume the next day!';
     return seg + '<div class="card">' +
-      '<div class="row-between" style="margin-bottom:10px;"><div><b>' + esc(gName) + '</b><div class="sub-txt">1-Tap Post to Gym WhatsApp Group</div></div><span class="pill pill-green">Group Mode</span></div>' +
+      '<div style="margin-bottom:10px;"><b>' + esc(gName) + '</b></div>' +
       '<div class="h-scroll-wrap"><div class="h-scroll">' +
         '<button class="chip active" data-action="gp-chip" data-val="holiday">Holiday</button>' +
         '<button class="chip" data-action="gp-chip" data-val="timing">Timing</button>' +
@@ -4682,7 +4920,7 @@
       '<div class="field"><label>Group Message</label><textarea id="gp-msg" class="textarea" rows="4">' + esc(defMsg) + '</textarea></div>' +
       '<div class="grid-2">' +
         '<button class="btn btn-primary" data-action="gp-post-wa">' + ico('whatsapp', 16) + '<span>Post to Group (WA)</span></button>' +
-        '<button class="btn btn-secondary" data-action="gp-share-ios">Share / Copy (iOS)</button>' +
+        '<button class="btn btn-secondary" data-action="gp-share-ios">Share</button>' +
       '</div>' +
       (gLink ? '<div class="sub-txt" style="margin-top:10px;word-break:break-all;">Saved Group Link: ' + esc(gLink) + '</div>' : '') +
     '</div>';
@@ -4715,7 +4953,7 @@
     });
     var tCash = tTotals.cash, tUpi = tTotals.upi, tCard = tTotals.card;
     return '<div class="card">' +
-      '<div class="row-between" style="margin-bottom:12px;"><div><h2 style="margin:0;font-size:17px;font-weight:900;">Today\'s Desk Summary</h2><div class="sub-txt">' + fmtDate(today) + ' · Front-desk shift totals</div></div><span class="pill pill-cyan">Reception</span></div>' +
+      '<div class="row-between" style="margin-bottom:12px;"><div><h2 style="margin:0;font-size:17px;font-weight:900;">Today</h2><div class="sub-txt">' + fmtDate(today) + '</div></div><span class="pill pill-status pill-cyan">Reception</span></div>' +
       '<div class="grid-2">' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Check-Ins</div><div class="stat-val">' + cis.length + '</div></div>' +
         '<div class="stat-tile"><div class="stat-lbl">Today\'s Cash</div><div class="stat-val">' + fmtINR(tCash) + '</div></div>' +
@@ -4801,21 +5039,21 @@
           '<div class="row-between"><span class="sub-txt">UPI: <b>' + fmtINR(upiT) + '</b></span><span class="sub-txt">Cash: <b>' + fmtINR(cashT) + '</b></span><span class="sub-txt">Card: <b>' + fmtINR(cardT) + '</b></span></div>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="section-head" style="margin:0;"><span>6-Month Revenue (IST)</span><span>Tap bar</span></div>' +
-          '<div class="chart-bars">' +
-            chart.map(function(c) {
+          '<div class="section-head" style="margin:0;"><span>6-Month Revenue</span><span></span></div>' +
+          '<div class="chart-bars' + (ui.chartAnimated ? ' bars-rise' : '') + '">' +
+            chart.map(function(c, bi) {
               var h = c.rev > 0 ? Math.max(12, Math.round((c.rev / maxV) * 86)) : 4;
               var vLbl = c.rev >= 1000 ? ('\u20B9' + (c.rev / 1000).toFixed(c.rev % 1000 === 0 ? 0 : 1) + 'k') : (c.rev > 0 ? fmtINR(c.rev) : '');
               return '<div class="bar-col ' + (ui.chartSel === c.ym ? 'sel' : '') + '" data-action="select-bar" data-ym="' + c.ym + '">' +
                 '<div class="bar-val">' + vLbl + '</div>' +
-                '<div class="bar-fill ' + (c.rev === 0 ? 'zero' : '') + '" style="height:' + h + 'px;"></div>' +
+                '<div class="bar-fill ' + (c.rev === 0 ? 'zero' : '') + '" style="height:' + h + 'px;--bi:' + bi + ';"></div>' +
                 '<div class="bar-lbl">' + c.label + '</div>' +
               '</div>';
             }).join('') +
           '</div>' +
           (sel ? '<div class="banner ok" style="margin-top:12px;margin-bottom:0;">' + sel.label + ' (' + sel.ym + ') · Rev ' + fmtINR(sel.rev) + ' · Exp ' + fmtINR(sel.exp) + ' · Net ' + fmtINR(sel.net) + '</div>' : '') +
         '</div>' +
-        '<div class="section-head"><span>Chronological Ledger</span><span>' + txs.length + '</span></div>' +
+        '<div class="section-head"><span>Ledger</span><span>' + txs.length + '</span></div>' +
         (txs.length ? txs.map(function(t) {
           return '<div class="rich-card" style="' + (t.reversed ? 'opacity:0.55;' : '') + '">' +
             '<div class="row-between">' +
@@ -4947,7 +5185,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.1.4 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.0 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -4987,10 +5225,10 @@
     return '<div class="modal-head"><div><h3>' + esc(m.name) + '</h3><div class="sub-txt">' + esc(m.id) + ' · ' + phoneMetaHTML + '</div></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="row" style="flex-wrap:wrap;margin-bottom:10px;">' +
-          '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span>' +
+          '<span class="pill pill-status ' + st.cls + '">' + esc(st.label) + '</span>' +
           '<span class="pill pill-muted">' + esc(planLabel(m.planKey)) + '</span>' +
           '<button class="pill pill-muted" data-action="toggle-visits" data-id="' + esc(m.id) + '"><span>' + vCnt + (vCnt === 1 ? ' visit' : ' visits') + '</span>' + ico('chevron', 13) + '</button>' +
-          (m.balanceDue > 0 ? '<span class="pill pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
+          (m.balanceDue > 0 ? '<span class="pill pill-status pill-warn">Due ' + fmtINR(m.balanceDue) + '</span>' : '') +
         '</div>' +
         '<div id="visit-history-box" class="card" style="display:none;padding:10px 12px;" data-loaded="0"></div>' +
         '<div class="card" style="padding:10px 12px;">' +
@@ -5000,17 +5238,27 @@
         '</div>' +
         (m.archived
           ? '<div class="banner warn">Archived member (past payments preserved).</div>' + (canOwnerAct() ? '<div class="grid-2"><button class="btn btn-primary" data-action="restore-member" data-id="' + esc(m.id) + '">Restore Member</button><button class="btn btn-danger" data-action="open-delete-member-confirm" data-id="' + esc(m.id) + '">' + ico('trash', 14) + '<span>Delete Forever</span></button></div>' : '<div class="sub-txt" style="text-align:center;">' + ico('lock', 13) + ' Owner access required to restore or delete.</div>')
-          : (m.balanceDue > 0 ? '<button class="btn btn-warn btn-full" style="margin-bottom:8px;" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + ' Balance Due</button>' : '') +
-            '<div class="grid-2" style="margin-bottom:12px;">' +
-              checkBtn +
-              '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>' +
-              '<button class="btn btn-secondary" data-action="open-receipt" data-id="' + esc(m.id) + '">' + ico('receipt', 15) + '<span>Receipt PNG</span></button>' +
-              '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>QR Pass</span></button>' +
-              '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">' + ico('whatsapp', 15) + '<span>WA Reminder</span></button>' +
-              '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="open-freeze-confirm" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</span></button>' +
+          : '<div style="margin-bottom:12px;">' +
+              (m.balanceDue > 0 ? '<button class="btn btn-warn btn-full" style="margin-bottom:8px;" data-action="open-collect" data-id="' + esc(m.id) + '">Collect ' + fmtINR(m.balanceDue) + ' Balance Due</button>' : '') +
+              '<div class="grid-2" style="margin-bottom:12px;">' +
+                checkBtn +
+                '<button class="btn btn-secondary" data-action="open-renew" data-id="' + esc(m.id) + '">Renew Plan</button>' +
+              '</div>' +
+              '<div class="profile-tier-label">Member Tools</div>' +
+              '<div class="grid-2">' +
+                '<button class="btn btn-secondary" data-action="open-receipt" data-id="' + esc(m.id) + '">' + ico('receipt', 15) + '<span>Receipt PNG</span></button>' +
+                '<button class="btn btn-secondary" data-action="open-qr-pass" data-id="' + esc(m.id) + '">' + ico('qr', 15) + '<span>QR Pass</span></button>' +
+                '<button class="btn btn-secondary" data-action="wa-member-rem" data-id="' + esc(m.id) + '">' + ico('whatsapp', 15) + '<span>WA Reminder</span></button>' +
+                '<button class="btn btn-secondary" ' + (st.code === 'expired' ? 'disabled' : '') + ' data-action="open-freeze-confirm" data-id="' + esc(m.id) + '">' + ico('freeze', 15) + '<span>' + (st.code === 'frozen' ? 'Unfreeze Plan' : st.code === 'expired' ? 'Freeze (Expired)' : 'Freeze Plan') + '</span></button>' +
+              '</div>' +
               (!isCloudStaff()
-                ? '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? ico('edit', 14) + '<span>Edit Member</span>' : ico('lock', 13) + '<span>Edit</span>') + '</button>' +
-                  '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>'
+                ? '<div class="profile-admin-tier">' +
+                    '<div class="profile-tier-label">Admin Controls</div>' +
+                    '<div class="grid-2">' +
+                      '<button class="btn btn-secondary" data-action="open-edit-member" data-id="' + esc(m.id) + '">' + (isOwner ? ico('edit', 14) + '<span>Edit Member</span>' : ico('lock', 13) + '<span>Edit</span>') + '</button>' +
+                      '<button class="btn btn-danger" data-action="open-archive-confirm" data-id="' + esc(m.id) + '">' + (isOwner ? ico('archive', 14) + '<span>Archive</span>' : ico('lock', 13) + '<span>Archive</span>') + '</button>' +
+                    '</div>' +
+                  '</div>'
                 : '') +
             '</div>'
         ) +
@@ -5604,6 +5852,7 @@
     ui.fastAddQROpen = false;
     ui.fastAddTab = lead ? 'member' : (opts.tab === 'lead' ? 'lead' : 'member');
     ui.fastAddLeadId = lead ? lead.id : null;
+    ui.fastAddPrefill = (!lead && opts.prefill) ? opts.prefill : null;
     ui.leadTrialDays = 1;
     pushModal({
       key: lead ? ('fast-add-convert:' + lead.id) : 'fast-add',
@@ -5624,11 +5873,11 @@
           return '<div class="modal-head"><h3>' + headTitle + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               tabSwitch +
-              '<div class="field"><label>Visitor Full Name *</label><input id="ld-name" class="input" placeholder="e.g. Rohan Kapoor" /></div>' +
+              '<div class="field"><label>Visitor Full Name *</label><input id="ld-name" class="input" value="' + esc(ui.fastAddPrefill && ui.fastAddPrefill.name ? ui.fastAddPrefill.name : '') + '" placeholder="e.g. Rohan Kapoor" /></div>' +
               '<div class="field"><label>10-Digit Phone *</label>' +
                 '<div class="phone-wrap">' +
                   '<span class="phone-prefix">+91</span>' +
-                  '<input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" placeholder="9876543210" />' +
+                  '<input id="ld-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(ui.fastAddPrefill && ui.fastAddPrefill.phone ? ui.fastAddPrefill.phone : '') + '" placeholder="9876543210" />' +
                   '<span id="ld-phone-badge" class="phone-badge"></span>' +
                 '</div>' +
                 '<div id="ld-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
@@ -5652,11 +5901,11 @@
         return '<div class="modal-head"><h3>' + headTitle + '</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
           '<div class="modal-body">' +
             tabSwitch +
-            '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" value="' + esc(lead ? lead.name : '') + '" placeholder="e.g. Aarav Joshi" /></div>' +
+            '<div class="field"><label>Full Name *</label><input id="fa-name" class="input" value="' + esc(lead ? lead.name : (ui.fastAddPrefill && ui.fastAddPrefill.name ? ui.fastAddPrefill.name : '')) + '" placeholder="e.g. Aarav Joshi" /></div>' +
             '<div class="field"><label>10-Digit Phone *</label>' +
               '<div class="phone-wrap">' +
                 '<span class="phone-prefix">+91</span>' +
-                '<input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(lead ? lead.phone : '') + '" placeholder="9876543210" />' +
+                '<input id="fa-phone" class="input" type="tel" inputmode="tel" maxlength="14" value="' + esc(lead ? lead.phone : (ui.fastAddPrefill && ui.fastAddPrefill.phone ? ui.fastAddPrefill.phone : '')) + '" placeholder="9876543210" />' +
                 '<span id="fa-phone-badge" class="phone-badge"></span>' +
               '</div>' +
               '<div id="fa-phone-hint" class="phone-hint muted">Enter 10-digit Indian mobile number</div>' +
@@ -5702,7 +5951,7 @@
           updateFastAddQR();
         }
       },
-      onClose: function() { ui.fastAddQROpen = false; ui.fastAddLeadId = null; }
+      onClose: function() { ui.fastAddQROpen = false; ui.fastAddLeadId = null; ui.fastAddPrefill = null; }
     });
   }
 
@@ -6018,10 +6267,60 @@
     var act = btn.dataset.action, id = btn.dataset.id, val = btn.dataset.val;
 
     // Navigation & Core Shell
-    if (act === 'nav') { ui.tab = btn.dataset.tab; render(); return; }
+    if (act === 'nav') {
+      var nextTab = btn.dataset.tab;
+      var curIdx = TAB_ORDER[ui.tab] != null ? TAB_ORDER[ui.tab] : 0;
+      var nextIdx = TAB_ORDER[nextTab] != null ? TAB_ORDER[nextTab] : 0;
+      ui.tabDir = nextIdx > curIdx ? 1 : (nextIdx < curIdx ? -1 : 0);
+      ui.prevTabIdx = curIdx;
+      ui.tab = nextTab;
+      render();
+      return;
+    }
     if (act === 'set-desk-filter') { ui.deskFilter = val; render(); return; }
-    if (act === 'clear-desk-search') { ui.deskSearch = ''; render(); return; }
-    if (act === 'clear-member-search') { ui.memberSearch = ''; render(); return; }
+    if (act === 'clear-desk-search') {
+      ui.deskSearch = '';
+      var dInp = document.getElementById('desk-search-input');
+      var dBox = document.getElementById('desk-search-results');
+      var dClr = document.getElementById('desk-search-clear');
+      if (dInp) {
+        dInp.value = '';
+        if (dBox) dBox.innerHTML = '';
+        if (dClr) dClr.classList.add('hidden');
+        document.body.classList.remove('spotlight-active');
+        try { dInp.focus(); } catch (err) {}
+      } else {
+        document.body.classList.remove('spotlight-active');
+        render();
+      }
+      return;
+    }
+    if (act === 'dismiss-desk-spotlight') {
+      ui.deskSearch = '';
+      var dsInp = document.getElementById('desk-search-input');
+      var dsBox = document.getElementById('desk-search-results');
+      var dsClr = document.getElementById('desk-search-clear');
+      if (dsInp) { dsInp.value = ''; try { dsInp.blur(); } catch (err) {} }
+      if (dsBox) dsBox.innerHTML = '';
+      if (dsClr) dsClr.classList.add('hidden');
+      document.body.classList.remove('spotlight-active');
+      return;
+    }
+    if (act === 'clear-member-search') {
+      ui.memberSearch = '';
+      var mInp = document.getElementById('member-search-input');
+      var mBox = document.getElementById('members-list-container');
+      var mClr = document.getElementById('member-search-clear');
+      if (mInp) {
+        mInp.value = '';
+        if (mBox) mBox.innerHTML = renderMembersListHTML();
+        if (mClr) mClr.classList.add('hidden');
+        try { mInp.focus(); } catch (err) {}
+      } else {
+        render();
+      }
+      return;
+    }
     if (act === 'set-m-status') { ui.memberStatus = val; render(); return; }
     if (act === 'reset-member-filters') { ui.memberStatus = 'all'; ui.memberSearch = ''; render(); return; }
     if (act === 'set-engage') { ui.engageSub = val; render(); return; }
@@ -6512,6 +6811,22 @@
     if (act === 'close-modal') { popModal(true); return; }
     if (act === 'open-fast-add') { openFastAddModal(); return; }
     if (act === 'open-fast-add-lead') { openFastAddModal({ tab: 'lead' }); return; }
+    if (act === 'open-fast-add-prefill') {
+      var rawSearch = ui.deskSearch.trim();
+      var digitsOnly = rawSearch.replace(/\D/g, '');
+      var isPhoneLike = digitsOnly.length >= 6 && /^[\d\s+\-()]+$/.test(rawSearch);
+      var prefill = isPhoneLike ? { phone: normalizePhone(rawSearch) } : { name: rawSearch };
+      ui.deskSearch = '';
+      var dInpP = document.getElementById('desk-search-input');
+      var dBoxP = document.getElementById('desk-search-results');
+      var dClrP = document.getElementById('desk-search-clear');
+      if (dInpP) { dInpP.value = ''; try { dInpP.blur(); } catch (err) {} }
+      if (dBoxP) dBoxP.innerHTML = '';
+      if (dClrP) dClrP.classList.add('hidden');
+      document.body.classList.remove('spotlight-active');
+      openFastAddModal({ prefill: prefill });
+      return;
+    }
     if (act === 'fa-switch-tab') {
       ui.fastAddTab = val === 'lead' ? 'lead' : 'member';
       ui.fastAddQROpen = false;
@@ -6838,6 +7153,10 @@
       if (act === 'confirm-override-checkin') visitEntry.override = true;
       m.visits.push(visitEntry);
       m.lastCheckInIst = today;
+      ui.justCheckedInId = m.id;
+      clearTimeout(ui.justCheckedInTimer);
+      ui.justCheckedInTimer = setTimeout(function() { ui.justCheckedInId = null; }, 700);
+      try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (vibErr) {}
       saveState(); cloudSyncCheckIn(m, visitEntry); popModal(true); render();
       notifyCloudWrite(m.name + (act === 'confirm-override-checkin' ? ' override check-in logged' : (' checked in at ' + fmtTime12(visitEntry.time) + ' IST')), act === 'confirm-override-checkin' ? 'warn' : '');
       return;
@@ -6892,7 +7211,7 @@
           return '<div class="modal-head"><h3>Payment Recorded</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">' + ico('close', 16) + '</button></div>' +
             '<div class="modal-body">' +
               buildDoneHero(fmtINR(amt), 'Receipt ' + rNo + ' · ' + modeLabel) +
-              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share Sheet (iOS)</button></div>' +
+              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(cm.phone) + '" data-msg="' + esc(waMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waMsg) + '">Share</button></div>' +
               '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(cm.id) + '">' + ico('receipt', 15) + '<span>View Official Receipt PNG</span></button>' +
             '</div>';
         }
@@ -6958,7 +7277,7 @@
             '<div class="modal-body">' +
               buildDoneHero(fmtINR(amt), 'Valid till ' + fmtDate(newExp) + ' · ' + rNo) +
               (newBal > 0 ? '<div class="banner warn">Remaining Balance Due: ' + fmtINR(newBal) + '</div>' : '') +
-              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(rm.phone) + '" data-msg="' + esc(waRenMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waRenMsg) + '">Share Sheet (iOS)</button></div>' +
+              '<div class="grid-2"><button class="btn btn-primary" data-action="send-raw-wa" data-phone="' + esc(rm.phone) + '" data-msg="' + esc(waRenMsg) + '">' + ico('whatsapp', 15) + '<span>Send WA</span></button><button class="btn btn-secondary" data-action="share-raw-ios" data-msg="' + esc(waRenMsg) + '">Share</button></div>' +
               '<button class="btn btn-secondary btn-full" style="margin-top:8px;" data-action="open-receipt" data-id="' + esc(rm.id) + '">' + ico('receipt', 15) + '<span>View Official Receipt PNG</span></button>' +
             '</div>';
         }
@@ -7549,6 +7868,10 @@
   // Escape key pops top modal cleanly; Enter submits Developer Passcode
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && getTopModal()) popModal(true);
+    else if (e.key === 'Escape' && document.body.classList.contains('spotlight-active')) {
+      var scrim = document.querySelector('[data-action="dismiss-desk-spotlight"]');
+      if (scrim) scrim.click();
+    }
     else if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'dev-pass') {
       e.preventDefault();
       var vBtn = document.querySelector('[data-action="verify-dev-auth"]');
@@ -7576,6 +7899,8 @@
     var t = e.target;
     if (t.id === 'desk-search-input') {
       ui.deskSearch = t.value;
+      var hasQ = ui.deskSearch.trim().length > 0;
+      document.body.classList.toggle('spotlight-active', hasQ);
       var box = document.getElementById('desk-search-results');
       if (box) box.innerHTML = renderDeskSearchHTML();
       var clr = document.getElementById('desk-search-clear');
