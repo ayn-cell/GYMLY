@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GYMLY" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 <meta name="theme-color" content="#0A0A0A" id="meta-theme-color" />
-<meta name="gymly-build" content="v1.2.3" />
+<meta name="gymly-build" content="v1.2.4" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <title>Gymly — Gym OS</title>
@@ -134,6 +134,8 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; border: none; background: none; padding: 0; touch-action: manipulation; }
   button:disabled { opacity: 0.42; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: none; }
 
   /* Reusable ONYX 1.5px Inline SVG Icon */
   .ico {
@@ -520,6 +522,17 @@
     padding: 11px 13px; font-size: 16px; outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
+  .select {
+    -webkit-appearance: none; appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9D0D6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 15px 15px;
+  }
+  [data-theme="light"] .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23343A41' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  }
   .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 0.85; }
   .input:focus, .select:focus, .textarea:focus {
     border-color: var(--ink);
@@ -600,7 +613,6 @@
     border-radius: 9px; background: var(--accent);
     box-shadow: 0 2px 10px var(--a20);
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
-    will-change: transform, opacity;
     pointer-events: none; z-index: 0; opacity: 0;
   }
   .seg button {
@@ -630,8 +642,7 @@
     position: absolute; top: 6px; bottom: 6px; left: 0;
     border-radius: 18px;
     background: var(--a12); border: 1px solid var(--a20);
-    transition: transform 0.34s cubic-bezier(0.32, 1.24, 0.58, 1), opacity 0.16s ease;
-    will-change: transform, opacity;
+    transition: transform 0.32s cubic-bezier(0.32, 1.24, 0.58, 1), opacity 0.16s ease;
     pointer-events: none; z-index: 0; opacity: 0;
   }
   .bnav button {
@@ -662,8 +673,7 @@
     -webkit-backdrop-filter: blur(10px) saturate(140%);
     backdrop-filter: blur(10px) saturate(140%);
     opacity: 0; pointer-events: none;
-    transition: opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
-    will-change: opacity;
+    transition: opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1);
   }
   #modal-host.has-active .modal-scrim { opacity: 1; pointer-events: auto; }
   .modal-layer {
@@ -675,8 +685,7 @@
     position: absolute; inset: 0; z-index: 0;
     background-color: transparent;
     opacity: 0;
-    transition: opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1);
-    will-change: opacity;
+    transition: opacity 0.20s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .modal-layer.is-stacked .modal-dim { background-color: rgba(5, 6, 8, 0.36); }
   .modal-layer.is-stacked.is-open .modal-dim { opacity: 1; }
@@ -691,8 +700,7 @@
     box-shadow: inset 0 1.5px 0 var(--spec-top), 0 -14px 40px rgba(0, 0, 0, 0.46);
     display: flex; flex-direction: column; overflow: hidden;
     transform: translate3d(0, 102%, 0); opacity: 1;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-    will-change: transform, opacity;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease;
   }
   .modal-layer.is-open .modal-sheet { transform: translate3d(0, 0, 0); opacity: 1; }
   .modal-layer.is-closing .modal-sheet {
@@ -725,7 +733,7 @@
   }
   .icon-btn:active { transform: scale(0.92); }
   .modal-body {
-    padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1;
+    padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; flex: 1;
   }
   .modal-foot {
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
@@ -889,8 +897,7 @@
     display: flex; align-items: center; justify-content: center; gap: 10px;
     transform: translate3d(0, -28px, 0) scale3d(0.96, 0.96, 1);
     opacity: 0;
-    transition: transform 0.36s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.24s ease;
-    will-change: transform, opacity;
+    transition: transform 0.34s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.22s ease;
     user-select: none; -webkit-user-select: none;
   }
   .toast.is-swipeable { touch-action: none; cursor: grab; }
@@ -931,11 +938,10 @@
   .auth-wave-svg {
     position: absolute; inset: 0; width: 100%; height: 100%; display: block;
     pointer-events: none;
-    -webkit-filter: blur(18px); filter: blur(18px);
-    transform: scale(1.08) translate3d(0, 0, 0);
-    opacity: 0.78;
+    transform: scale(1.04) translate3d(0, 0, 0);
+    opacity: 0.70;
   }
-  [data-theme="light"] .auth-wave-svg { opacity: 0.56; }
+  [data-theme="light"] .auth-wave-svg { opacity: 0.48; }
   /* Subtle stippled analog grain + depth-of-field vignette so the Sign-In card stays hero */
   .auth-bg-waves::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -956,8 +962,8 @@
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.025) 40%, rgba(6, 8, 9, 0.50) 100%);
     background-color: rgba(8, 10, 10, 0.44);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    -webkit-backdrop-filter: blur(18px) saturate(180%);
-    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(165%);
+    backdrop-filter: blur(12px) saturate(165%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.36),
       inset 1px 0 0 rgba(255, 255, 255, 0.12),
@@ -1142,7 +1148,7 @@
     background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.36);
   }
   .tl-num {
-    font-size: 10px; font-weight: 900; letter-spacing: 0.04em;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.04em;
     text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
   }
   .tl-step.is-now .tl-num { color: var(--ink); }
@@ -1161,7 +1167,7 @@
     box-shadow: 0 0 18px var(--a12);
   }
   .plan-opt-tag {
-    font-size: 10px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
     color: var(--ink);
   }
   .plan-opt-price { font-size: 18px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
@@ -1211,8 +1217,8 @@
     color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .proof-lbl {
-    font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase;
-    letter-spacing: 0.07em; margin-top: 4px; white-space: nowrap;
+    font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.06em; margin-top: 4px; white-space: nowrap;
   }
   .banner-btn {
     width: 100%; display: block; text-align: center; cursor: pointer;
@@ -1220,7 +1226,7 @@
   }
   .banner-btn:active { transform: scale3d(0.985, 0.985, 1); }
 
-  /* Flagship Anchored Contextual Popover (Blooms from tapped element · 0 backdrop-filter · 120/60 FPS) */
+  /* Flagship Anchored Contextual Popover (Apple/Linear Craft · 0 backdrop-filter · 120/60 FPS) */
   .is-pop-open {
     border-color: var(--ink) !important;
     box-shadow: 0 0 0 2px var(--a20), 0 4px 16px var(--a12) !important;
@@ -1238,26 +1244,42 @@
   }
   .bubble-card {
     position: fixed; z-index: 1;
-    width: min(292px, calc(100vw - 24px));
-    border-radius: 17px; padding: 13px 14px;
-    background-color: #16181C;
-    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 16px 40px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.36);
+    width: min(296px, calc(100vw - 24px));
+    border-radius: 18px; padding: 14px 15px;
+    background-color: #131519;
+    background-image:
+      radial-gradient(ellipse 88% 48% at 14% 0%, rgba(199, 255, 46, 0.11), transparent 72%),
+      linear-gradient(168deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.012) 48%, rgba(0, 0, 0, 0.14) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.30),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.05),
+      0 20px 44px rgba(0, 0, 0, 0.68),
+      0 4px 12px rgba(0, 0, 0, 0.38);
     opacity: 0;
-    transform: scale3d(0.78, 0.78, 1);
-    transition: transform 0.21s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.15s ease;
-    will-change: transform, opacity;
+    transform: scale3d(0.80, 0.80, 1);
+    transition: transform 0.20s cubic-bezier(0.22, 1.24, 0.36, 1), opacity 0.14s ease;
   }
   .bubble-card.is-crimson {
-    border-color: rgba(252, 165, 165, 0.28);
-    box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.26), 0 16px 40px rgba(0, 0, 0, 0.65);
+    background-image:
+      radial-gradient(ellipse 88% 48% at 14% 0%, rgba(239, 68, 68, 0.15), transparent 72%),
+      linear-gradient(168deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.01) 52%, rgba(0, 0, 0, 0.16) 100%);
+    border-color: rgba(252, 165, 165, 0.26);
+    box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.28), 0 20px 44px rgba(0, 0, 0, 0.70);
   }
   [data-theme="light"] .bubble-card {
     background-color: #FFFFFF;
-    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 246, 240, 0.96) 100%);
-    border-color: rgba(10, 10, 10, 0.13);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 14px 36px rgba(15, 23, 12, 0.18), 0 2px 6px rgba(15, 23, 12, 0.08);
+    background-image:
+      radial-gradient(ellipse 86% 44% at 14% 0%, rgba(199, 255, 46, 0.20), transparent 72%),
+      linear-gradient(168deg, rgba(255, 255, 255, 1) 0%, rgba(244, 246, 240, 0.96) 100%);
+    border-color: rgba(10, 10, 10, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 16px 38px rgba(15, 23, 12, 0.18), 0 2px 6px rgba(15, 23, 12, 0.08);
+  }
+  [data-theme="light"] .bubble-card.is-crimson {
+    background-image:
+      radial-gradient(ellipse 86% 44% at 14% 0%, rgba(220, 38, 38, 0.11), transparent 72%),
+      linear-gradient(168deg, rgba(255, 255, 255, 1) 0%, rgba(252, 246, 246, 0.96) 100%);
+    border-color: rgba(220, 38, 38, 0.24);
   }
   #info-bubble-host.is-visible .bubble-card {
     opacity: 1;
@@ -1265,56 +1287,73 @@
   }
   #info-bubble-host.is-closing .bubble-card {
     opacity: 0;
-    transform: scale3d(0.84, 0.84, 1);
-    transition: transform 0.12s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.11s ease;
+    transform: scale3d(0.86, 0.86, 1);
+    transition: transform 0.11s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.10s ease;
   }
   .bubble-arrow {
-    position: absolute; width: 11px; height: 11px;
-    background: #1B1E23; transform: rotate(45deg);
+    position: absolute; width: 12px; height: 12px; border-radius: 2.5px;
+    background: #1B1F23; transform: rotate(45deg);
     pointer-events: none;
   }
   .bubble-card.place-below .bubble-arrow {
     top: -6px;
     border-top: 1px solid rgba(255, 255, 255, 0.22);
     border-left: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: -2px -2px 6px rgba(0, 0, 0, 0.22);
   }
   .bubble-card.place-above .bubble-arrow {
     bottom: -6px;
-    background: #16181C;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-    border-right: 1px solid rgba(255, 255, 255, 0.18);
+    background: #131519;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.17);
+    border-right: 1px solid rgba(255, 255, 255, 0.17);
+    box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.28);
   }
   .bubble-card.is-crimson.place-below .bubble-arrow {
+    background: #1E181B;
     border-top-color: rgba(252, 165, 165, 0.30);
     border-left-color: rgba(252, 165, 165, 0.30);
   }
   .bubble-card.is-crimson.place-above .bubble-arrow {
-    border-bottom-color: rgba(252, 165, 165, 0.28);
-    border-right-color: rgba(252, 165, 165, 0.28);
+    background: #141317;
+    border-bottom-color: rgba(252, 165, 165, 0.26);
+    border-right-color: rgba(252, 165, 165, 0.26);
   }
-  [data-theme="light"] .bubble-arrow { background: #FFFFFF !important; }
+  [data-theme="light"] .bubble-arrow { background: #FFFFFF !important; box-shadow: none; }
   [data-theme="light"] .bubble-card.place-below .bubble-arrow {
-    border-top-color: rgba(10, 10, 10, 0.13); border-left-color: rgba(10, 10, 10, 0.13);
+    border-top-color: rgba(10, 10, 10, 0.12); border-left-color: rgba(10, 10, 10, 0.12);
   }
   [data-theme="light"] .bubble-card.place-above .bubble-arrow {
-    border-bottom-color: rgba(10, 10, 10, 0.13); border-right-color: rgba(10, 10, 10, 0.13);
+    border-bottom-color: rgba(10, 10, 10, 0.12); border-right-color: rgba(10, 10, 10, 0.12);
   }
   .bubble-badge {
-    display: inline-block; margin-bottom: 4px;
-    font-size: 9.5px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: var(--pill); margin-bottom: 7px;
+    background: var(--a12); border: 1px solid var(--a20);
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--ink);
   }
-  .bubble-card.is-crimson .bubble-badge { color: var(--danger-text); }
-  .bubble-title {
-    margin: 0 0 4px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.25;
+  .bubble-badge::before {
+    content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0;
   }
+  .bubble-card.is-crimson .bubble-badge {
+    background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.30); color: var(--danger-text);
+  }
+  .bubble-title {
+    margin: 0 0 5px; font-size: 15px; font-weight: 800; letter-spacing: -0.025em; color: var(--text); line-height: 1.24;
+  }
+  .bubble-details {
+    opacity: 0; transform: translate3d(0, 3px, 0);
+    transition: opacity 0.16s 0.03s ease, transform 0.18s 0.03s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #info-bubble-host.is-visible .bubble-details { opacity: 1; transform: translate3d(0, 0, 0); }
   .bubble-body {
-    font-size: 12.2px; line-height: 1.44; color: var(--mist); font-weight: 500;
+    font-size: 12.5px; line-height: 1.46; color: var(--mist); font-weight: 500;
   }
   .bubble-rows {
-    margin: 8px 0 6px; padding: 7px 9px; border-radius: 11px;
+    margin: 9px 0 7px; padding: 8px 10px; border-radius: 12px;
     background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09);
-    display: flex; flex-direction: column; gap: 5px;
+    display: flex; flex-direction: column; gap: 6px;
+    font-variant-numeric: tabular-nums;
   }
   [data-theme="light"] .bubble-rows {
     background: var(--e1); border-color: var(--border);
@@ -1322,10 +1361,12 @@
   .bubble-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
   }
+  .bubble-row b { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
   .bubble-action-btn {
-    margin-top: 9px; width: 100%; padding: 7px 10px; border-radius: 10px;
+    margin-top: 10px; width: 100%; padding: 8px 10px; border-radius: 11px;
     background: var(--a12); border: 1px solid var(--a20); color: var(--ink);
-    font-size: 11.5px; font-weight: 800; text-align: center;
+    font-size: 12px; font-weight: 800; text-align: center;
+    transition: transform 0.1s ease;
   }
   .bubble-action-btn:active { transform: scale3d(0.97, 0.97, 1); }
 
@@ -1384,7 +1425,7 @@
   }
   .pw-tier-pill:active { transform: scale3d(0.95, 0.95, 1); }
   .pw-scroll {
-    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     padding: 18px 18px 22px;
   }
   .pw-hero { margin-bottom: 15px; }
@@ -1438,7 +1479,7 @@
   .rg-save-badge {
     display: inline-block; padding: 3px 9px; border-radius: var(--pill);
     background: var(--accent); color: var(--on-accent);
-    font-size: 10px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
   }
   .pw-radio {
     width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
@@ -1637,7 +1678,7 @@
   @media (max-width: 420px) {
     .topbar { padding: 8px 12px; gap: 8px; }
     .brand-name { font-size: 15px; }
-    .brand-sub { font-size: 10.5px; }
+    .brand-sub { font-size: 11px; }
     .topbar-right { gap: 6px; }
     .header-add-btn { width: 36px; height: 36px; }
     .role-pill { height: 34px; padding: 0 10px; font-size: 11px; gap: 4px; }
@@ -1648,15 +1689,57 @@
     .btn-sm { padding: 8px 10px; font-size: 12px; }
   }
 
+  /* Low Power Mode (auto-detected iOS 30Hz cap / throttled device) & Reduced Motion Fast Path */
+  [data-low-power="1"] .topbar,
+  [data-low-power="1"] .bnav,
+  [data-low-power="1"] .modal-scrim,
+  [data-low-power="1"] .toast,
+  [data-low-power="1"] .auth-card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  [data-low-power="1"] .topbar { background-color: rgba(12, 13, 16, 0.98); }
+  [data-low-power="1"] .bnav { background-color: rgba(18, 20, 24, 0.97); }
+  [data-low-power="1"] .toast { background-color: rgba(18, 20, 24, 0.97); }
+  [data-low-power="1"] .auth-card { background-color: rgba(14, 16, 19, 0.92); }
+  [data-low-power="1"][data-theme="light"] .topbar { background-color: rgba(242, 244, 238, 0.98); }
+  [data-low-power="1"][data-theme="light"] .bnav,
+  [data-low-power="1"][data-theme="light"] .toast { background-color: rgba(255, 255, 255, 0.98); }
+  [data-low-power="1"][data-theme="light"] .auth-card { background-color: rgba(255, 255, 255, 0.94); }
+  [data-low-power="1"] .main.view-enter,
+  [data-low-power="1"] .main.view-enter-right,
+  [data-low-power="1"] .main.view-enter-left,
+  [data-low-power="1"] .spotlight-panel.is-fresh,
+  [data-low-power="1"] .pw-pay-card,
+  [data-low-power="1"] .pw-qr-drawer {
+    animation: none !important;
+  }
+  [data-low-power="1"] .amb-layer { transition-duration: 0.12s !important; }
+  [data-low-power="1"] .modal-sheet { transition-duration: 0.16s !important; }
+  [data-low-power="1"] .modal-scrim,
+  [data-low-power="1"] .paywall-view,
+  [data-low-power="1"] .bubble-card,
+  [data-low-power="1"] .bubble-details,
+  [data-low-power="1"] .seg-ind,
+  [data-low-power="1"] .dock-ind,
+  [data-low-power="1"] .desk-body {
+    transition-duration: 0.12s !important;
+    transition-delay: 0s !important;
+  }
   @media (prefers-reduced-motion: reduce) {
+    .topbar, .bnav, .modal-scrim, .toast, .auth-card {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
     .main.view-enter, .main.view-enter-right, .main.view-enter-left,
     .checkin-pop, .checkin-pop .ico path, .chart-bars.bars-rise .bar-fill,
     .spotlight-panel, .pw-pay-card, .pw-qr-drawer, .bubble-card, .done-circle, .done-path {
       animation: none !important;
       stroke-dashoffset: 0 !important;
     }
-    .amb-layer, .desk-body, .modal-sheet, .modal-scrim, .paywall-view, .toast, .seg-ind, .dock-ind {
+    .amb-layer, .desk-body, .modal-sheet, .modal-scrim, .paywall-view, .toast, .seg-ind, .dock-ind, .bubble-card, .bubble-details {
       transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
     }
   }
 </style>
@@ -1685,7 +1768,7 @@
   'use strict';
 
   /* ---------- 1. INLINE ERROR BOUNDARY & CLIENT ERROR LOG ---------- */
-  var APP_BUILD = 'v1.2.3';
+  var APP_BUILD = 'v1.2.4';
   var UPDATE_CHECK_COOLDOWN_MS = 60000;
   // Strip cache-busting ?v= query after an in-app PWA refresh while keeping ?demo=1 intact
   (function cleanRefreshParam() {
@@ -5569,7 +5652,7 @@
         : '') +
       '<input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />' +
     '</div>' +
-    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.3 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
+    '<div class="version-footer" data-action="tap-version">GYMLY v1.2.4 · ' + (cloud.connected ? 'Cloud Sync' : (ui.demoMode ? 'Pitch Demo' : 'Local Gym OS')) + '</div>';
   }
 
   /* ---------- 16. MODALS (STACK-AWARE) ---------- */
@@ -5577,7 +5660,7 @@
     var visits = m.visits || [], vCnt = visits.length;
     return '<div class="sub-txt" style="margin-bottom:6px;"><b>Check-In History</b></div>' +
       (vCnt ? visits.slice().reverse().slice(0, 8).map(function(v) {
-        return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' at ' + esc(fmtTime12(v.time)) + ' IST</span>' +
+        return '<div class="row-between sub-txt" style="padding:3px 0;"><span>&bull; ' + fmtDate(v.date) + ' &middot; ' + esc(fmtTime12(v.time)) + '</span>' +
           (v.override ? '<span class="pill pill-danger" style="font-size:10px;padding:1px 6px;">Override</span>' : '') +
         '</div>';
       }).join('') : '<div class="sub-txt">No check-ins recorded yet.</div>');
@@ -5902,7 +5985,7 @@
               '</div>' +
             '</div>' +
             '<div class="banner ok">New Valid Till: <b id="ren-preview">' + fmtDate(preview) + '</b></div>' +
-            '<div class="row-between" style="margin-bottom:12px;"><span class="sub-txt">Backdate from old expiry?</span><input id="ren-backdate" type="checkbox" data-change="ren-recalc" style="width:18px;height:18px;" /></div>' +
+            '<div class="toggle-row"><div><div style="font-size:13px;font-weight:800;">Backdate from old expiry</div><div class="sub-txt" style="font-size:11.5px;">Count renewal from old expiry date instead of today</div></div><label class="toggle-switch"><input id="ren-backdate" type="checkbox" data-change="ren-recalc" /><span class="toggle-slider"></span></label></div>' +
             '<div class="field"><label id="ren-amt-lbl">Amount Paid (\u20B9) · Total ' + fmtINR(price) + '</label><input id="ren-amt" class="input" type="number" inputmode="numeric" value="' + price + '" data-max="' + price + '" /></div>' +
             '<div class="field"><label>Payment Mode</label>' +
               '<input id="ren-mode" type="hidden" value="UPI" />' +
@@ -6400,9 +6483,11 @@
         '<span class="bubble-arrow" aria-hidden="true"></span>' +
         '<div class="bubble-badge">' + esc(cfg.badge) + '</div>' +
         '<h3 class="bubble-title">' + esc(cfg.title) + '</h3>' +
-        rowsHTML +
-        '<div class="bubble-body">' + esc(cfg.body).replace(/\n/g, '<br/>') + '</div>' +
-        actHTML +
+        '<div class="bubble-details">' +
+          rowsHTML +
+          '<div class="bubble-body">' + esc(cfg.body).replace(/\n/g, '<br/>') + '</div>' +
+          actHTML +
+        '</div>' +
       '</div>';
     host.classList.add('open');
     host.setAttribute('aria-hidden', 'false');
@@ -6416,28 +6501,42 @@
         ? triggerEl.getBoundingClientRect()
         : { left: vw / 2 - 20, right: vw / 2 + 20, top: vh / 2 - 20, bottom: vh / 2 + 20, width: 40, height: 40 };
 
+      // Measure real safe-area top cap & floating bottom dock clearance so popover never collides
+      var capEl = document.querySelector('.status-bar-cap');
+      var capH = capEl ? Math.round(capEl.getBoundingClientRect().height || 0) : 0;
+      var topSafe = Math.max(12, capH + 10);
+      var bnavEl = document.getElementById('bnav');
+      var shellVis = document.getElementById('app-shell') && document.getElementById('app-shell').style.display !== 'none';
+      var bottomSafe = 18;
+      if (shellVis && !ui.paywallOpen && !getActiveModals().length && bnavEl) {
+        var bRect = bnavEl.getBoundingClientRect();
+        if (bRect && bRect.height > 0 && bRect.top < vh) {
+          bottomSafe = Math.max(18, Math.round(vh - bRect.top + 10));
+        }
+      }
+
       // Temporarily position off-flow to measure exact rendered height
       card.style.left = '12px';
       card.style.top = '0px';
-      var cw = card.offsetWidth || 280;
-      var ch = card.offsetHeight || 130;
+      var cw = card.offsetWidth || 284;
+      var ch = card.offsetHeight || 132;
       var margin = 12;
-      var gap = 10;
+      var gap = 11;
 
       var anchorCX = rect.left + (rect.width / 2);
       var left = Math.round(anchorCX - (cw / 2));
       if (left < margin) left = margin;
       if (left + cw > vw - margin) left = Math.max(margin, vw - margin - cw);
 
-      var spaceBelow = vh - rect.bottom - margin;
-      var spaceAbove = rect.top - margin;
-      var placeAbove = (spaceBelow < ch + gap + 12) && (spaceAbove > spaceBelow);
+      var spaceBelow = vh - rect.bottom - bottomSafe;
+      var spaceAbove = rect.top - topSafe;
+      var placeAbove = (spaceBelow < ch + gap + 6) && (spaceAbove > spaceBelow);
       var top = placeAbove ? Math.round(rect.top - ch - gap) : Math.round(rect.bottom + gap);
-      if (top < margin) top = margin;
-      if (top + ch > vh - margin) top = Math.max(margin, vh - margin - ch);
+      if (top < topSafe) top = topSafe;
+      if (top + ch > vh - bottomSafe) top = Math.max(topSafe, vh - bottomSafe - ch);
 
       var arrowCenter = Math.round(anchorCX - left);
-      var arrowMin = 20, arrowMax = Math.max(arrowMin, cw - 20);
+      var arrowMin = 22, arrowMax = Math.max(arrowMin, cw - 22);
       if (arrowCenter < arrowMin) arrowCenter = arrowMin;
       if (arrowCenter > arrowMax) arrowCenter = arrowMax;
 
@@ -6445,7 +6544,7 @@
       card.style.left = left + 'px';
       card.style.top = top + 'px';
       card.style.transformOrigin = arrowCenter + 'px ' + (placeAbove ? '100%' : '0%');
-      if (arrow) arrow.style.left = (arrowCenter - 5) + 'px';
+      if (arrow) arrow.style.left = (arrowCenter - 6) + 'px';
       void card.offsetHeight;
     }
 
@@ -8892,13 +8991,51 @@
     } else { go(); }
   }
 
+  // Passive 8-frame cadence probe detects iOS Low Power Mode (30Hz cap) or throttled devices (zero continuous loop)
+  var _powerProbing = false;
+  function probePowerMode() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.setAttribute('data-low-power', '1');
+        return;
+      }
+      if (_powerProbing || typeof requestAnimationFrame !== 'function') return;
+      _powerProbing = true;
+      var deltas = [], lastTs = 0, count = 0;
+      function step(ts) {
+        if (lastTs) {
+          var d = ts - lastTs;
+          if (d > 2 && d < 120) deltas.push(d);
+        }
+        lastTs = ts;
+        count++;
+        if (count < 8 && document.visibilityState !== 'hidden') {
+          requestAnimationFrame(step);
+        } else {
+          _powerProbing = false;
+          if (deltas.length >= 4) {
+            deltas.sort(function(a, b) { return a - b; });
+            var med = deltas[Math.floor(deltas.length / 2)];
+            if (med >= 27) document.documentElement.setAttribute('data-low-power', '1');
+            else if (med <= 23) document.documentElement.removeAttribute('data-low-power');
+          }
+        }
+      }
+      requestAnimationFrame(step);
+    } catch (e) { _powerProbing = false; }
+  }
+
   document.addEventListener('visibilitychange', function() {
     if (document.visibilityState === 'visible') {
       checkForAppUpdate(false);
+      setTimeout(probePowerMode, 180);
     }
   });
   window.addEventListener('pageshow', function(ev) {
-    if (ev && ev.persisted) checkForAppUpdate(false);
+    if (ev && ev.persisted) {
+      checkForAppUpdate(false);
+      setTimeout(probePowerMode, 180);
+    }
   });
   window.addEventListener('online', function() {
     setTimeout(function() { checkForAppUpdate(false); }, 1200);
@@ -8906,6 +9043,7 @@
 
   /* ---------- 19. BOOT ---------- */
   render();
+  setTimeout(probePowerMode, 240);
   // Non-blocking background Firebase v13.5.1 SDK init (zero impact on instant Demo Mode boot)
   setTimeout(function() {
     loadFirebaseSDK().catch(function() {});
